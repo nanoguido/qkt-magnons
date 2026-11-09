@@ -1,0 +1,36 @@
+# Honeycomb ferromagnet with DMI: the magnon thermal Hall effect (Berry curvature at linear order).
+
+[model]
+name = "FM honeycomb"
+S = 1.0
+
+[lattice]
+a1 = [1.7320508075688772, 0.0]
+a2 = [0.8660254037844386, 1.5]
+sites = [[0.0, 0.0], [0.0, -1.0]]
+spins = [1, 1]
+
+[[interaction]]
+type = "heisenberg"
+J = -1.0                           # ferromagnetic
+shell = 1
+
+[[interaction]]
+type = "dmi"
+D = 0.2
+shell = 2
+
+[field]
+Bz = 0.1                           # opens a gap at k = 0
+
+[calculation]
+temperatures = { start = 0.2, stop = 2.0, num = 10 }
+
+[bulk]
+N = 100
+observables = ["heat", "spin"]
+drives = ["gradient"]
+orders = [1]
+
+[output]
+folder = "results/fm_honeycomb"

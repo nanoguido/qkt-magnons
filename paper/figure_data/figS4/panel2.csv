@@ -1,0 +1,25 @@
+# figure figS4, axes 2 of 3
+# title: (b) thermal Hall, $B_z$-odd
+# x: $\tau$
+# y: $\kappa$ / bulk transport
+# kind: line | points | errorbar (value2 = error) | band (value = lower, value2 = upper) | scatter (value2 = color value) | reference_line
+# units: hbar = k_B = 1, energies and temperatures in J1 (or meV / K where the axis says so); coefficients per unit cell
+kind,series,label,x,value,value2
+line,line0,bulk transport$(\tau)$,1.0,0.8415500556466862,
+line,line0,bulk transport$(\tau)$,2.0,0.9593791793895783,
+line,line0,bulk transport$(\tau)$,5.0,0.9934536866343187,
+line,line1,flake $N=48$,1.0,0.7448792317053929,
+line,line1,flake $N=48$,2.0,0.7137900668426508,
+line,line1,flake $N=48$,5.0,0.3061156966236896,
+line,line2,flake $N=64$,1.0,0.7690469814477268,
+line,line2,flake $N=64$,2.0,0.7752075809005532,
+line,line2,flake $N=64$,5.0,0.48243498041794447,
+line,line3,flake $N=80$,1.0,0.7835476304265252,
+line,line3,flake $N=80$,2.0,0.8120427922952925,
+line,line3,flake $N=80$,5.0,0.5863514039517538,
+line,line4,flake $N=96$,1.0,0.7932147297489752,
+line,line4,flake $N=96$,2.0,0.836598925618497,
+line,line4,flake $N=96$,5.0,0.654723070651178,
+points,points5,flake $N\to\infty$,1.0,0.8415502263612258,
+points,points5,flake $N\to\infty$,2.0,0.959379592234519,
+points,points5,flake $N\to\infty$,5.0,0.9965814041482987,

@@ -1,0 +1,21 @@
+# figure fig4, axes 4 of 6
+# title: (d) width
+# x: $N_y$
+# y: $\kappa^{(2)}_{xyy}$ (center)
+# kind: line | points | errorbar (value2 = error) | band (value = lower, value2 = upper) | scatter (value2 = color value) | reference_line
+# units: hbar = k_B = 1, energies and temperatures in J1 (or meV / K where the axis says so); coefficients per unit cell
+kind,series,label,x,value,value2
+line,line0,gradient,20.0,-0.11270681239169943,
+line,line0,gradient,40.0,0.008169005812073542,
+line,line0,gradient,80.0,0.1903543728679667,
+line,line0,gradient,160.0,0.20258381914963003,
+line,line0,gradient,320.0,0.20259879524672383,
+reference_line,reference_line1,Boltzmann,0.0,0.20258,
+reference_line,reference_line1,Boltzmann,1.0,0.20258,
+line,line2,force,20.0,-0.3927640102263547,
+line,line2,force,40.0,0.07005400200751681,
+line,line2,force,80.0,0.2735762305780643,
+line,line2,force,160.0,0.2792480302229963,
+line,line2,force,320.0,0.2792510684317795,
+reference_line,reference_line3,Ref. Eq. (15),0.0,0.27925,
+reference_line,reference_line3,Ref. Eq. (15),1.0,0.27925,

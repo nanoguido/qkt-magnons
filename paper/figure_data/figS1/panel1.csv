@@ -1,0 +1,97 @@
+# figure figS1, axes 1 of 2
+# title: (a) spin Nernst, AFM
+# x: $k_BT/J_1$
+# y: $\alpha_{xy}$
+# kind: line | points | errorbar (value2 = error) | band (value = lower, value2 = upper) | scatter (value2 = color value) | reference_line
+# units: hbar = k_B = 1, energies and temperatures in J1 (or meV / K where the axis says so); coefficients per unit cell
+kind,series,label,x,value,value2
+line,line0,local current,0.2,0.0009119072010089651,
+line,line0,local current,0.3,0.007167718069494624,
+line,line0,local current,0.4,0.017564824770006336,
+line,line0,local current,0.5,0.02759624063032314,
+line,line0,local current,0.6,0.0352590636307257,
+line,line0,local current,0.7,0.040451554700843245,
+line,line0,local current,0.8,0.04370606305358875,
+line,line0,local current,0.9,0.04560546421575225,
+line,line0,local current,1.0,0.04661165557460963,
+line,line0,local current,1.1,0.047050340175006956,
+line,line0,local current,1.2,0.04713896625669814,
+line,line0,local current,1.3,0.04701856234186402,
+line,line0,local current,1.4,0.04677901634568689,
+line,line0,local current,1.5,0.04647688472578733,
+line,line0,local current,1.6,0.04614729171640389,
+line,line0,local current,1.7,0.045811680036587824,
+line,line0,local current,1.8,0.04548279888463429,
+line,line0,local current,1.9,0.04516789762611413,
+line,line0,local current,2.0,0.04487076743911289,
+line,line1,"magnetization, $\partial_TM$",0.2,-0.0009899459748861706,
+line,line1,"magnetization, $\partial_TM$",0.3,-0.008087256723089013,
+line,line1,"magnetization, $\partial_TM$",0.4,-0.020637636568238603,
+line,line1,"magnetization, $\partial_TM$",0.5,-0.033748778080817506,
+line,line1,"magnetization, $\partial_TM$",0.6,-0.044811469932526264,
+line,line1,"magnetization, $\partial_TM$",0.7,-0.053308635984943585,
+line,line1,"magnetization, $\partial_TM$",0.8,-0.05956833880355582,
+line,line1,"magnetization, $\partial_TM$",0.9,-0.0641049262377416,
+line,line1,"magnetization, $\partial_TM$",1.0,-0.06738255158691124,
+line,line1,"magnetization, $\partial_TM$",1.1,-0.0697602483076,
+line,line1,"magnetization, $\partial_TM$",1.2,-0.07149886496539327,
+line,line1,"magnetization, $\partial_TM$",1.3,-0.072782891162552,
+line,line1,"magnetization, $\partial_TM$",1.4,-0.07374155432328687,
+line,line1,"magnetization, $\partial_TM$",1.5,-0.07446532378731173,
+line,line1,"magnetization, $\partial_TM$",1.6,-0.07501782312466838,
+line,line1,"magnetization, $\partial_TM$",1.7,-0.07544412832442143,
+line,line1,"magnetization, $\partial_TM$",1.8,-0.07577646216397954,
+line,line1,"magnetization, $\partial_TM$",1.9,-0.07603808482584458,
+line,line1,"magnetization, $\partial_TM$",2.0,-0.07624595646449697,
+line,line2,"transport = local $+\,\partial_TM$",0.2,-7.803877387720548e-05,
+line,line2,"transport = local $+\,\partial_TM$",0.3,-0.0009195386535943897,
+line,line2,"transport = local $+\,\partial_TM$",0.4,-0.0030728117982322667,
+line,line2,"transport = local $+\,\partial_TM$",0.5,-0.006152537450494367,
+line,line2,"transport = local $+\,\partial_TM$",0.6,-0.009552406301800563,
+line,line2,"transport = local $+\,\partial_TM$",0.7,-0.01285708128410034,
+line,line2,"transport = local $+\,\partial_TM$",0.8,-0.01586227574996707,
+line,line2,"transport = local $+\,\partial_TM$",0.9,-0.01849946202198935,
+line,line2,"transport = local $+\,\partial_TM$",1.0,-0.020770896012301608,
+line,line2,"transport = local $+\,\partial_TM$",1.1,-0.02270990813259304,
+line,line2,"transport = local $+\,\partial_TM$",1.2,-0.024359898708695135,
+line,line2,"transport = local $+\,\partial_TM$",1.3,-0.02576432882068798,
+line,line2,"transport = local $+\,\partial_TM$",1.4,-0.026962537977599982,
+line,line2,"transport = local $+\,\partial_TM$",1.5,-0.0279884390615244,
+line,line2,"transport = local $+\,\partial_TM$",1.6,-0.028870531408264496,
+line,line2,"transport = local $+\,\partial_TM$",1.7,-0.02963244828783361,
+line,line2,"transport = local $+\,\partial_TM$",1.8,-0.030293663279345254,
+line,line2,"transport = local $+\,\partial_TM$",1.9,-0.030870187199730448,
+line,line2,"transport = local $+\,\partial_TM$",2.0,-0.03137518902538408,
+points,points3,band formula,0.2,-7.756264872517478e-05,
+points,points3,band formula,0.4,-0.0030727349571736946,
+points,points3,band formula,0.6,-0.00955398289220639,
+points,points3,band formula,0.8,-0.01586410741431544,
+points,points3,band formula,1.0,-0.02077238206409392,
+points,points3,band formula,1.2,-0.024360978796562863,
+points,points3,band formula,1.4,-0.02696329810590705,
+points,points3,band formula,1.6,-0.028871065340791084,
+points,points3,band formula,1.8,-0.030294042329368116,
+points,points3,band formula,2.0,-0.031375462338978255,
+points,points4,ribbon,0.95,-0.020831600734277304,
+points,points5,flake ($\tau=5$),1.05,-0.02089156617844714,
+reference_line,reference_line6,,0.0,0.0,
+reference_line,reference_line6,,1.0,0.0,
+band,band0,,0.2,0.0009119072010089651,-7.803877387720548e-05
+band,band0,,0.3,0.007167718069494624,-0.0009195386535943897
+band,band0,,0.4,0.017564824770006336,-0.0030728117982322667
+band,band0,,0.5,0.02759624063032314,-0.006152537450494367
+band,band0,,0.6,0.0352590636307257,-0.009552406301800563
+band,band0,,0.7,0.040451554700843245,-0.01285708128410034
+band,band0,,0.8,0.04370606305358875,-0.01586227574996707
+band,band0,,0.9,0.04560546421575225,-0.01849946202198935
+band,band0,,1.0,0.04661165557460963,-0.020770896012301608
+band,band0,,1.1,0.047050340175006956,-0.02270990813259304
+band,band0,,1.2,0.04713896625669814,-0.024359898708695135
+band,band0,,1.3,0.04701856234186402,-0.02576432882068798
+band,band0,,1.4,0.04677901634568689,-0.026962537977599982
+band,band0,,1.5,0.04647688472578733,-0.0279884390615244
+band,band0,,1.6,0.04614729171640389,-0.028870531408264496
+band,band0,,1.7,0.045811680036587824,-0.02963244828783361
+band,band0,,1.8,0.04548279888463429,-0.030293663279345254
+band,band0,,1.9,0.04516789762611413,-0.030870187199730448
+band,band0,,2.0,0.04487076743911289,-0.03137518902538408

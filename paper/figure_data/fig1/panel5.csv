@@ -1,0 +1,19 @@
+# figure fig1, axes 5 of 6
+# title: (d)
+# x: $k_x$
+# y: $k_y$
+# kind: line | points | errorbar (value2 = error) | band (value = lower, value2 = upper) | scatter (value2 = color value) | reference_line
+# units: hbar = k_B = 1, energies and temperatures in J1 (or meV / K where the axis says so); coefficients per unit cell
+kind,series,label,x,value,value2
+line,line0,,2.4183991523122903,0.0,
+line,line0,,1.2091995761561454,2.0943951023931953,
+line,line0,,-1.2091995761561447,2.0943951023931957,
+line,line0,,-2.4183991523122903,2.9616847809399187e-16,
+line,line0,,-1.2091995761561463,-2.094395102393195,
+line,line0,,1.2091995761561454,-2.0943951023931953,
+line,line0,,2.4183991523122903,-5.923369561879837e-16,
+line,line1,,-0.5,-0.5,
+line,line1,,0.5,-0.5,
+line,line1,,0.5,0.5,
+line,line1,,-0.5,0.5,
+line,line1,,-0.5,-0.5,

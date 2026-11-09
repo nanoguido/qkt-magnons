@@ -1,0 +1,170 @@
+# qkt-magnons
+
+**Quantum kinetic theory of magnon heat, spin and light responses in collinear magnets.**
+
+Describe a magnet in a plain-text file (lattice, spins, interactions) and choose the responses you want. `qkt`
+builds the spin-wave Hamiltonian, solves the quantum kinetic equation order by order and writes tables and figures:
+
+* **Thermal transport, linear and second order** in the temperature gradient: thermal Hall and spin Nernst
+  coefficients, Drude terms, the Berry-curvature dipole and the intrinsic (quantum-metric) response.
+* **Two drives**: a real temperature gradient (statistical drive, reproduces the Boltzmann equation) or Luttinger's
+  gravitational potential (mechanical drive). The two agree at linear order and differ at second order.
+* **Three geometries**: the bulk, ribbons with the real temperature profile on every site, and finite flakes, all
+  without a gradient expansion.
+* **Light**: absorption and DC (shift and injection) photocurrents of spin or heat.
+
+The method and its conventions are those of G. Sáez and R. E. Troncoso, *From Berry curvature to quantum metric:
+nonlinear magnon heat transport in PT-symmetric antiferromagnets* (2026). The test suite reproduces Table III of that
+paper.
+
+## Install
+
+```bash
+git clone https://github.com/nanoguido/qkt-magnons.git
+cd qkt-magnons
+pip install -e .            # Python >= 3.9; installs numpy, scipy, matplotlib (and tomli on Python < 3.11)
+```
+
+## Quick start
+
+```bash
+qkt check examples/afm_honeycomb.toml    # model summary: neighbour shells, magnon gap, stability
+qkt bands examples/afm_honeycomb.toml    # magnon bands -> results/afm_honeycomb/bands.png
+qkt run   examples/afm_honeycomb.toml    # all calculations in the file -> results/afm_honeycomb/
+```
+
+Each run writes `bulk.json`, `bulk_<observable>_<drive>.csv`, `ribbon.json`, `flake.json`, `light.json` (whichever
+are requested) and the figures (`.png` and `.pdf`). Heat is drawn in orange, spin in blue and light in green.
+
+## The input file
+
+Plain text in [TOML](https://toml.io) format; `#` starts a comment. A complete example:
+
+```toml
+[model]
+name = "Neel AFM, honeycomb"
+S = 1.0
+quantum_anisotropy = true          # K (S^z)^2 -> -K (2S-1) n ; false: classical -2 K S n
+
+[lattice]
+a1 = [1.7320508075688772, 0.0]     # primitive vectors (a1 along x for ribbons and flakes)
+a2 = [0.8660254037844386, 1.5]
+sites = [[0.0, 0.0], [0.0, -1.0]]  # basis positions
+spins = [1, -1]                    # collinear order: +1 up, -1 down (along z)
+
+[[interaction]]                    # one table per interaction
+type = "heisenberg"                # J S_i.S_j, J > 0 antiferromagnetic
+J = 1.0
+shell = 1                          # n-th neighbour shell (found automatically from the lattice)
+
+[[interaction]]
+type = "dmi"                       # D nu_ij z.(S_i x S_j)
+D = 0.3
+shell = 2
+
+[anisotropy]
+K = -0.1                           # K (S^z)^2 on every site (or a list, one value per site); K < 0 easy axis
+
+[field]
+Bz = 0.0                           # -Bz S^z (energy units), or a list per site
+
+[calculation]
+temperatures = { start = 0.2, stop = 2.0, num = 10 }   # or a number, or a list
+
+[bulk]
+N = 120                            # k grid N x N
+observables = ["heat", "spin"]
+drives = ["gradient"]              # and/or "force"
+orders = [1, 2]
+tau = [1.0, 5.0]                   # optional: also sum_n tau^n kappa^(n)
+
+[output]
+folder = "results/afm_honeycomb"
+plots = true
+```
+
+### Interactions
+
+| key | meaning |
+|---|---|
+| `type` | `"heisenberg"` (value `J`) or `"dmi"` (value `D`, out-of-plane component) |
+| `shell = n` | all bonds of the n-th neighbour shell |
+| `bonds = [[i, j, n1, n2], ...]` | explicit bonds from site `i` in cell 0 to site `j` in cell `n1 a1 + n2 a2` (each bond once) |
+| `direction = [dx, dy]` | keep only bonds parallel to this vector (e.g. a strain on one bond direction) |
+| `sites = [i, ...]` | keep only bonds whose two ends are in this list |
+
+**DMI orientation.** With `shell`, the sign `nu_ij = ±1` of each bond follows the Kane–Mele convention:
+`nu_ij = sign[(d1 × d2)_z]`, where `d1, d2` go from `i` to the common nearest neighbour and from there to `j`. If a
+bond has no unique common neighbour, give the signs explicitly: `bonds = [[i, j, n1, n2, nu], ...]`.
+
+**Collinear order.** The spins are along ±z and every term conserves the total S^z, so the magnon Hamiltonian is
+written in the reduced Nambu basis `(a_up, b†_down)` without doubling. `qkt check` stops if the order you give is not
+stable for the interactions (the magnon Hamiltonian must be positive).
+
+### Calculations
+
+| table | keys |
+|---|---|
+| `[bulk]` | `N`, `observables` (`heat`, `spin`), `drives` (`gradient`, `force`), `orders` (`1`, `2`), `transport` (default true), `tau` |
+| `[ribbon]` | `Ny` (cells across), `Nkx`, `tau` (list), `observables`, `drives` |
+| `[flake]` | `Nx`, `Ny`, `tau`, `gradient_axis` (`"x"` or `"y"`) |
+| `[light]` | `omega` (number, list or `{start, stop, num}`), `polarization` (`"x"`, `"y"`, `"sigma+"`, `"sigma-"`), `gamma`, `observables`, `N` |
+
+## Conventions and units
+
+* `hbar = k_B = 1`. Energies and temperatures are in the unit of the couplings (e.g. J1, or meV); lengths in the unit
+  of the lattice vectors.
+* Coefficients are **per unit cell** (densities times the cell area).
+* Heat current `j = -kappa grad T` (linear) and `j_c = -sum_n tau^n kappa^(n)_{c;ab} d_aT d_bT` (second order); the
+  spin current is the same with `alpha`. Spin is counted in units of `-hbar z`: the spin each magnon removes from the
+  order (+1 for a magnon on a spin-up site).
+* `n = 2` is the Drude term, `n = 1` the Berry-curvature dipole, `n = 0` the intrinsic term (quantum metric).
+* *Transport* coefficients: at linear order the magnetization current is removed (local coefficient plus `d_T M`). At
+  second order the current carried by the local equilibrium itself is included (gradient drive), or the force's own
+  current (force drive, heat only).
+* Coefficients forbidden by symmetry come out of order `1e-8` at `N = 150`. This is the k-grid error and it falls as
+  `N^-4`.
+* Ribbons: the centre reaches the bulk value when the ribbon is much wider than the mean free path (the edge channels
+  are about `v tau` wide). Increase `Ny` until the centre value stops changing.
+
+## Python use
+
+```python
+from qktmag import config, responses, QKTGrid
+
+model = config.model_from_config(config.load("examples/afm_honeycomb.toml"))
+g = QKTGrid(model, N=150)
+kappa = responses.second_order(g, T=1.0, observable="heat", drive="gradient")
+print(kappa[2][0, 1, 1], kappa[0][0, 1, 1])     # Drude and intrinsic kappa_{x;yy}
+```
+
+## Tests
+
+```bash
+pip install -e ".[test]"
+pytest                    # includes Table III of the paper and the ribbon -> bulk convergence
+```
+
+## Examples
+
+| file | what it shows |
+|---|---|
+| `afm_honeycomb.toml` | PT-symmetric Néel antiferromagnet: no thermal Hall, spin Nernst, second-order heat response |
+| `afm_ribbon_light.toml` | the same in a ribbon (gradient vs Luttinger force) and a flake, and its photocurrents |
+| `fm_honeycomb.toml` | honeycomb ferromagnet: magnon thermal Hall effect from the Berry curvature |
+| `mnps3.toml` | monolayer MnPS3 with exchange constants from neutron scattering (meV) |
+| `square_afm.toml` | a different lattice (square Néel antiferromagnet) |
+
+## Data of the article
+
+`paper/figure_data/` holds the data of every figure of the article and its Supplemental Material, one CSV file
+per panel; `paper/README.md` describes them.
+
+## How to cite
+
+If you use this code, please cite G. Sáez and R. E. Troncoso, *From Berry curvature to quantum metric: nonlinear
+magnon heat transport in PT-symmetric antiferromagnets* (2026).
+
+## License
+
+MIT (see `LICENSE`).

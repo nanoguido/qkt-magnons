@@ -1,0 +1,161 @@
+# figure fig4, axes 6 of 6
+# title: (f) intrinsic
+# x: $k_BT/J_1$
+# y: $\kappa^{(0)}_{xyy}\times10^2$
+# kind: line | points | errorbar (value2 = error) | band (value = lower, value2 = upper) | scatter (value2 = color value) | reference_line
+# units: hbar = k_B = 1, energies and temperatures in J1 (or meV / K where the axis says so); coefficients per unit cell
+kind,series,label,x,value,value2
+line,line0,"gradient, bulk",0.05,-0.003603552377057571,
+line,line0,"gradient, bulk",0.075,-0.2280908127092141,
+line,line0,"gradient, bulk",0.1,-1.507130711819821,
+line,line0,"gradient, bulk",0.125,-4.155904924124614,
+line,line0,"gradient, bulk",0.15,-7.416579392295949,
+line,line0,"gradient, bulk",0.175,-10.30383899591901,
+line,line0,"gradient, bulk",0.2,-12.252622973378607,
+line,line0,"gradient, bulk",0.25,-13.300232042564048,
+line,line0,"gradient, bulk",0.3,-12.205459803138584,
+line,line0,"gradient, bulk",0.35,-10.676442729064032,
+line,line0,"gradient, bulk",0.4,-9.416489582816514,
+line,line0,"gradient, bulk",0.45,-8.523724349419128,
+line,line0,"gradient, bulk",0.5,-7.8961964701655045,
+line,line0,"gradient, bulk",0.6,-7.002625629844,
+line,line0,"gradient, bulk",0.7,-6.224224409989466,
+line,line0,"gradient, bulk",0.8,-5.452585623988126,
+line,line0,"gradient, bulk",0.9,-4.711290372876734,
+line,line0,"gradient, bulk",1.0,-4.034563676141645,
+line,line0,"gradient, bulk",1.1,-3.4399711793104104,
+line,line0,"gradient, bulk",1.2,-2.930159391034563,
+line,line0,"gradient, bulk",1.3,-2.4992530191160425,
+line,line0,"gradient, bulk",1.4,-2.1377595370630886,
+line,line0,"gradient, bulk",1.5,-1.8354109245154349,
+line,line0,"gradient, bulk",1.6,-1.5825565386083622,
+line,line0,"gradient, bulk",1.7,-1.3707188858198105,
+line,line0,"gradient, bulk",1.8,-1.1927176055305615,
+line,line0,"gradient, bulk",1.9,-1.042593863750693,
+line,line0,"gradient, bulk",2.0,-0.9154579123437322,
+line,line1,"force, bulk",0.05,-2.723348762548589e-05,
+line,line1,"force, bulk",0.075,-0.003683093645164058,
+line,line1,"force, bulk",0.1,-0.04112330562354045,
+line,line1,"force, bulk",0.125,-0.17079424329059859,
+line,line1,"force, bulk",0.15,-0.43263310564605734,
+line,line1,"force, bulk",0.175,-0.82499297363369,
+line,line1,"force, bulk",0.2,-1.3164118451901001,
+line,line1,"force, bulk",0.25,-2.4338821447999965,
+line,line1,"force, bulk",0.3,-3.5230368131334053,
+line,line1,"force, bulk",0.35,-4.458008499190271,
+line,line1,"force, bulk",0.4,-5.209021491177294,
+line,line1,"force, bulk",0.45,-5.789367602267588,
+line,line1,"force, bulk",0.5,-6.22566268822948,
+line,line1,"force, bulk",0.6,-6.771979199960077,
+line,line1,"force, bulk",0.7,-7.021124979487485,
+line,line1,"force, bulk",0.8,-7.086334926737598,
+line,line1,"force, bulk",0.9,-7.038478168731064,
+line,line1,"force, bulk",1.0,-6.92199582383518,
+line,line1,"force, bulk",1.1,-6.765025951991845,
+line,line1,"force, bulk",1.2,-6.585530966887747,
+line,line1,"force, bulk",1.3,-6.39502819909555,
+line,line1,"force, bulk",1.4,-6.200898595847618,
+line,line1,"force, bulk",1.5,-6.00783931577764,
+line,line1,"force, bulk",1.6,-5.818791302110823,
+line,line1,"force, bulk",1.7,-5.635539300876298,
+line,line1,"force, bulk",1.8,-5.459104397051141,
+line,line1,"force, bulk",1.9,-5.290003322026303,
+line,line1,"force, bulk",2.0,-5.128421155297287,
+points,points3,,0.075,-0.22791657469897383,
+points,points3,,0.1,-1.5039854225592788,
+points,points3,,0.125,-4.140392716035014,
+points,points3,,0.15,-7.379856676974531,
+points,points3,,0.175,-10.242997291320222,
+points,points3,,0.2,-12.170034826240407,
+points,points3,,0.25,-13.192606101840912,
+points,points3,,0.3,-12.102393226865525,
+points,points3,,0.4,-9.374186276686999,
+points,points3,,0.5,-7.919828374651572,
+points,points3,,0.6,-7.068441034416297,
+points,points3,,0.8,-5.590576670449497,
+points,points3,,1.0,-4.1735073998235235,
+points,points3,,1.25,-2.8154887259505346,
+points,points3,,1.5,-1.9167714424284605,
+points,points3,,2.0,-0.9595899215385065,
+points,points4,,0.075,-0.22758424646254186,
+points,points4,,0.1,-1.5022554321554926,
+points,points4,,0.125,-4.138606315562691,
+points,points4,,0.15,-7.373848443325037,
+points,points4,,0.175,-10.222403284463024,
+points,points4,,0.2,-12.125486229437847,
+points,points4,,0.25,-13.09394580150537,
+points,points4,,0.3,-11.96736355525123,
+points,points4,,0.4,-9.24623335042423,
+points,points4,,0.5,-7.8511282133847144,
+points,points4,,0.6,-7.056709610019039,
+points,points4,,0.8,-5.542972641950454,
+points,points4,,1.0,-4.114915042737485,
+points,points4,,1.25,-2.7651921979192027,
+points,points4,,1.5,-1.8782785471683499,
+points,points4,,2.0,-0.9380625049869248,
+points,points6,,0.075,-0.0036818264866570493,
+points,points6,,0.1,-0.041100574535247715,
+points,points6,,0.125,-0.1706454615509702,
+points,points6,,0.15,-0.4320510472085413,
+points,points6,,0.175,-0.8233672085702523,
+points,points6,,0.2,-1.312842838120792,
+points,points6,,0.25,-2.423239980400633,
+points,points6,,0.3,-3.50165807750724,
+points,points6,,0.4,-5.161596325040386,
+points,points6,,0.5,-6.153950699319862,
+points,points6,,0.6,-6.681239360825947,
+points,points6,,0.8,-6.972693747580203,
+points,points6,,1.0,-6.799323451502632,
+points,points6,,1.25,-6.367340181264236,
+points,points6,,1.5,-5.888081132432816,
+points,points6,,2.0,-5.021032373211145,
+points,points7,,0.075,-0.0036802284000956417,
+points,points7,,0.1,-0.041066892076328125,
+points,points7,,0.125,-0.1704316863645416,
+points,points7,,0.15,-0.431326472030326,
+points,points7,,0.175,-0.8216723061726786,
+points,points7,,0.2,-1.3097135134377356,
+points,points7,,0.25,-2.4162936979889404,
+points,points7,,0.3,-3.4905661986824446,
+points,points7,,0.4,-5.14388013101031,
+points,points7,,0.5,-6.132612617909973,
+points,points7,,0.6,-6.65852358539612,
+points,points7,,0.8,-6.95083079406374,
+points,points7,,1.0,-6.780220087225677,
+points,points7,,1.25,-6.352046532003557,
+points,points7,,1.5,-5.87611307566787,
+points,points7,,2.0,-5.013815041366786,
+reference_line,reference_line8,,0.0,0.0,
+reference_line,reference_line8,,1.0,0.0,
+errorbar,errorbar0,"gradient, ribbon",0.075,-0.22775041058075784,0.0001661641182159907
+errorbar,errorbar0,"gradient, ribbon",0.1,-1.5031204273573857,0.0008649952018930165
+errorbar,errorbar0,"gradient, ribbon",0.125,-4.139499515798852,0.0008932002361614066
+errorbar,errorbar0,"gradient, ribbon",0.15,-7.376852560149784,0.0030041168247466055
+errorbar,errorbar0,"gradient, ribbon",0.175,-10.232700287891623,0.010297003428599849
+errorbar,errorbar0,"gradient, ribbon",0.2,-12.147760527839127,0.02227429840127998
+errorbar,errorbar0,"gradient, ribbon",0.25,-13.143275951673141,0.04933015016777009
+errorbar,errorbar0,"gradient, ribbon",0.3,-12.034878391058378,0.06751483580714757
+errorbar,errorbar0,"gradient, ribbon",0.4,-9.310209813555614,0.06397646313138355
+errorbar,errorbar0,"gradient, ribbon",0.5,-7.885478294018143,0.03435008063342876
+errorbar,errorbar0,"gradient, ribbon",0.6,-7.062575322217668,0.005865712198628581
+errorbar,errorbar0,"gradient, ribbon",0.8,-5.566774656199976,0.023802014249521553
+errorbar,errorbar0,"gradient, ribbon",1.0,-4.1442112212805045,0.029296178543018747
+errorbar,errorbar0,"gradient, ribbon",1.25,-2.7903404619348686,0.025148264015665764
+errorbar,errorbar0,"gradient, ribbon",1.5,-1.8975249947984052,0.019246447630055438
+errorbar,errorbar0,"gradient, ribbon",2.0,-0.9488262132627157,0.010763708275790887
+errorbar,errorbar1,"force, ribbon",0.075,-0.0036810274433763455,7.990432807039214e-07
+errorbar,errorbar1,"force, ribbon",0.1,-0.04108373330578792,1.6841229459791957e-05
+errorbar,errorbar1,"force, ribbon",0.125,-0.1705385739577559,0.0001068875932143127
+errorbar,errorbar1,"force, ribbon",0.15,-0.43168875961943365,0.00036228758910766823
+errorbar,errorbar1,"force, ribbon",0.175,-0.8225197573714654,0.0008474511987868402
+errorbar,errorbar1,"force, ribbon",0.2,-1.3112781757792638,0.0015646623415282307
+errorbar,errorbar1,"force, ribbon",0.25,-2.4197668391947866,0.003473141205846339
+errorbar,errorbar1,"force, ribbon",0.3,-3.4961121380948423,0.005545939412397727
+errorbar,errorbar1,"force, ribbon",0.4,-5.152738228025348,0.008858097015038147
+errorbar,errorbar1,"force, ribbon",0.5,-6.143281658614917,0.010669040704944233
+errorbar,errorbar1,"force, ribbon",0.6,-6.669881473111033,0.011357887714913417
+errorbar,errorbar1,"force, ribbon",0.8,-6.961762270821971,0.01093147675823164
+errorbar,errorbar1,"force, ribbon",1.0,-6.789771769364155,0.009551682138476958
+errorbar,errorbar1,"force, ribbon",1.25,-6.359693356633897,0.007646824630339055
+errorbar,errorbar1,"force, ribbon",1.5,-5.882097104050343,0.005984028382473305
+errorbar,errorbar1,"force, ribbon",2.0,-5.017423707288965,0.0036086659221792883

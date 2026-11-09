@@ -1,0 +1,47 @@
+# Monolayer MnPS3 (exchange constants of Wildes et al. 1998, convention of Cheng et al. 2016).
+# Energies in meV, temperatures in meV/k_B (1 K = 0.08617 meV), lengths in units of the Mn-Mn distance.
+
+[model]
+name = "MnPS3 monolayer"
+S = 2.5
+
+[lattice]
+a1 = [1.7320508075688772, 0.0]
+a2 = [0.8660254037844386, 1.5]
+sites = [[0.0, 0.0], [0.0, -1.0]]
+spins = [1, -1]
+
+[[interaction]]
+type = "heisenberg"
+J = 1.54
+shell = 1
+
+[[interaction]]
+type = "heisenberg"
+J = 0.14
+shell = 2
+
+[[interaction]]
+type = "heisenberg"
+J = 0.36
+shell = 3
+
+[[interaction]]
+type = "dmi"
+D = 0.36                           # not known experimentally; 0.21-0.36 meV as in Cheng et al.
+shell = 2
+
+[anisotropy]
+K = -0.00344                       # K S = -0.0086 meV
+
+[calculation]
+temperatures = [0.43, 0.86, 1.72, 2.59]   # 5, 10, 20, 30 K
+
+[bulk]
+N = 120
+observables = ["heat"]
+drives = ["gradient"]
+orders = [1, 2]
+
+[output]
+folder = "results/mnps3"

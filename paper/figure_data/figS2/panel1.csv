@@ -1,0 +1,40 @@
+# figure figS2, axes 1 of 1
+# title: 
+# x: $1/N$
+# y: boundary moment / closed form
+# kind: line | points | errorbar (value2 = error) | band (value = lower, value2 = upper) | scatter (value2 = color value) | reference_line
+# units: hbar = k_B = 1, energies and temperatures in J1 (or meV / K where the axis says so); coefficients per unit cell
+kind,series,label,x,value,value2
+line,line0,"$M_S$, AFM",0.03125,0.9660773577903381,
+line,line0,"$M_S$, AFM",0.020833333333333332,0.9775051473549304,
+line,line0,"$M_S$, AFM",0.015625,0.9831739594431853,
+line,line0,"$M_S$, AFM",0.0125,0.9865608202340436,
+line,line1,,0.0,1.000108263397477,
+line,line1,,0.0125,0.9865608202340436,
+line,line2,"$M_S$, AFM$+u$",0.03125,0.9674933828240139,
+line,line2,"$M_S$, AFM$+u$",0.020833333333333332,0.9784679186505446,
+line,line2,"$M_S$, AFM$+u$",0.015625,0.9839030704693126,
+line,line2,"$M_S$, AFM$+u$",0.0125,0.9871474844103335,
+line,line3,,0.0,1.0001251401744173,
+line,line3,,0.0125,0.9871474844103335,
+line,line4,"$M_S$, AFM$+B_z$",0.03125,0.9662894683179242,
+line,line4,"$M_S$, AFM$+B_z$",0.020833333333333332,0.9776551976679709,
+line,line4,"$M_S$, AFM$+B_z$",0.015625,0.983289738413456,
+line,line4,"$M_S$, AFM$+B_z$",0.0125,0.9866549992032932,
+line,line5,,0.0,1.000116042362642,
+line,line5,,0.0125,0.9866549992032932,
+line,line6,"$M_E$, AFM$+B_z$",0.03125,0.9312796104485471,
+line,line6,"$M_E$, AFM$+B_z$",0.020833333333333332,0.9539643666739221,
+line,line6,"$M_E$, AFM$+B_z$",0.015625,0.9653900180124859,
+line,line6,"$M_E$, AFM$+B_z$",0.0125,0.9722720562479608,
+line,line7,,0.0,0.9998002091898597,
+line,line7,,0.0125,0.9722720562479608,
+line,line8,"$M_E$, AFM$+B_z+u$",0.03125,0.9311719819406956,
+line,line8,"$M_E$, AFM$+B_z+u$",0.020833333333333332,0.953893078343843,
+line,line8,"$M_E$, AFM$+B_z+u$",0.015625,0.9653367253744745,
+line,line8,"$M_E$, AFM$+B_z+u$",0.0125,0.9722295052181491,
+line,line9,,0.0,0.999800624592848,
+line,line9,,0.0125,0.9722295052181491,
+points,points10,closed form,0.0,1.0,
+reference_line,reference_line11,,0.0,1.0,
+reference_line,reference_line11,,1.0,1.0,

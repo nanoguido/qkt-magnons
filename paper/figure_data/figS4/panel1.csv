@@ -1,0 +1,27 @@
+# figure figS4, axes 1 of 3
+# title: (a) spin Nernst
+# x: $\tau$
+# y: $\alpha$ / bulk transport
+# kind: line | points | errorbar (value2 = error) | band (value = lower, value2 = upper) | scatter (value2 = color value) | reference_line
+# units: hbar = k_B = 1, energies and temperatures in J1 (or meV / K where the axis says so); coefficients per unit cell
+kind,series,label,x,value,value2
+line,line0,bulk transport$(\tau)$,1.0,1.0690204036364908,
+line,line0,bulk transport$(\tau)$,2.0,1.0177034832009886,
+line,line0,bulk transport$(\tau)$,5.0,1.0028534725718283,
+reference_line,reference_line1,bulk local,0.0,-2.244084970961487,
+reference_line,reference_line1,bulk local,1.0,-2.244084970961487,
+line,line2,flake $N=48$,1.0,0.9670253136199377,
+line,line2,flake $N=48$,2.0,0.7867196752380975,
+line,line2,flake $N=48$,5.0,0.3738378884786276,
+line,line3,flake $N=64$,1.0,0.9925420275129215,
+line,line3,flake $N=64$,2.0,0.8445020474907615,
+line,line3,flake $N=64$,5.0,0.5352676294010931,
+line,line4,flake $N=80$,1.0,1.0078520550635592,
+line,line4,flake $N=80$,2.0,0.8791574709930773,
+line,line4,flake $N=80$,5.0,0.6303809539120744,
+line,line5,flake $N=96$,1.0,1.018058740092887,
+line,line5,flake $N=96$,2.0,0.9022604653082585,
+line,line5,flake $N=96$,5.0,0.6929523914657358,
+points,points6,flake $N\to\infty$,1.0,1.0690921652395255,
+points,points6,flake $N\to\infty$,2.0,1.0177754368841645,
+points,points6,flake $N\to\infty$,5.0,1.0058095792340431,

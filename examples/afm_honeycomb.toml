@@ -1,0 +1,52 @@
+# Neel antiferromagnet on the honeycomb lattice: the model of Saez & Troncoso (2026).
+# Energies in units of J1, temperatures in J1/k_B, lengths in the nearest-neighbour distance.
+# With these values the bulk run at k_BT = 1 reproduces Table III of the paper.
+
+[model]
+name = "Neel AFM, honeycomb"
+S = 1.0
+quantum_anisotropy = true          # K (S^z)^2 -> -K (2S-1) n
+
+[lattice]
+a1 = [1.7320508075688772, 0.0]     # a1 must point along x for ribbons and flakes
+a2 = [0.8660254037844386, 1.5]
+sites = [[0.0, 0.0], [0.0, -1.0]]
+names = ["A", "B"]
+spins = [1, -1]                    # collinear order along z: A up, B down
+
+[[interaction]]                    # H = sum_<ij> J S_i.S_j  (J > 0 antiferromagnetic)
+type = "heisenberg"
+J = 1.0
+shell = 1                          # nearest neighbours
+
+[[interaction]]                    # H = sum_<<ij>> D nu_ij z.(S_i x S_j), nu_ij = +-1 (Kane-Mele convention)
+type = "dmi"
+D = 0.3
+shell = 2
+
+# Strain on one bond direction (breaks C3, keeps PT): uncomment
+# [[interaction]]
+# type = "heisenberg"
+# J = 0.1
+# shell = 1
+# direction = [0.0, 1.0]
+
+[anisotropy]
+K = -0.1                           # K (S^z)^2, K < 0: easy axis
+
+[field]
+Bz = 0.0                           # -Bz S^z; Bz = 0.2 breaks PT and switches on the thermal Hall effect
+
+[calculation]
+temperatures = { start = 0.2, stop = 2.0, num = 10 }
+
+[bulk]
+N = 120                            # k grid N x N (150 for paper-level accuracy)
+observables = ["heat", "spin"]
+drives = ["gradient"]              # add "force" for the Luttinger-potential drive
+orders = [1, 2]
+tau = [1.0, 5.0]                   # also print sum_n tau^n kappa^(n) for these relaxation times
+
+[output]
+folder = "results/afm_honeycomb"
+plots = true

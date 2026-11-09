@@ -1,0 +1,97 @@
+# figure figS1, axes 2 of 2
+# title: (b) thermal Hall, AFM$+B_z$
+# x: $k_BT/J_1$
+# y: $\kappa_{xy}$
+# kind: line | points | errorbar (value2 = error) | band (value = lower, value2 = upper) | scatter (value2 = color value) | reference_line
+# units: hbar = k_B = 1, energies and temperatures in J1 (or meV / K where the axis says so); coefficients per unit cell
+kind,series,label,x,value,value2
+line,line0,local current,0.2,0.001228958078433155,
+line,line0,local current,0.3,0.0061276694376612255,
+line,line0,local current,0.4,0.011633417506821776,
+line,line0,local current,0.5,0.015751668466221776,
+line,line0,local current,0.6,0.018444911011993328,
+line,line0,local current,0.7,0.020107287070710758,
+line,line0,local current,0.8,0.021086367127859457,
+line,line0,local current,0.9,0.021625604206270625,
+line,line0,local current,1.0,0.021886343865106725,
+line,line0,local current,1.1,0.021973661359161116,
+line,line0,local current,1.2,0.02195539991933397,
+line,line0,local current,1.3,0.02187506407265673,
+line,line0,local current,1.4,0.021760346110007586,
+line,line0,local current,1.5,0.02162870737678271,
+line,line0,local current,1.6,0.021491010038730274,
+line,line0,local current,1.7,0.021353871884125457,
+line,line0,local current,1.8,0.021221190369351765,
+line,line0,local current,1.9,0.021095128347077587,
+line,line0,local current,2.0,0.020976751559229966,
+line,line1,"magnetization, $\partial_TM$",0.2,-0.001103574370347131,
+line,line1,"magnetization, $\partial_TM$",0.3,-0.005201416041750744,
+line,line1,"magnetization, $\partial_TM$",0.4,-0.009432196484659434,
+line,line1,"magnetization, $\partial_TM$",0.5,-0.012410800306020698,
+line,line1,"magnetization, $\partial_TM$",0.6,-0.0143606202796879,
+line,line1,"magnetization, $\partial_TM$",0.7,-0.015665593725901802,
+line,line1,"magnetization, $\partial_TM$",0.8,-0.016572522373944465,
+line,line1,"magnetization, $\partial_TM$",0.9,-0.017221945133578016,
+line,line1,"magnetization, $\partial_TM$",1.0,-0.0176965953982618,
+line,line1,"magnetization, $\partial_TM$",1.1,-0.018048557337148486,
+line,line1,"magnetization, $\partial_TM$",1.2,-0.01831252482762154,
+line,line1,"magnetization, $\partial_TM$",1.3,-0.018512475313916872,
+line,line1,"magnetization, $\partial_TM$",1.4,-0.0186653514028186,
+line,line1,"magnetization, $\partial_TM$",1.5,-0.0187832926808313,
+line,line1,"magnetization, $\partial_TM$",1.6,-0.018875084654061115,
+line,line1,"magnetization, $\partial_TM$",1.7,-0.01894713885475404,
+line,line1,"magnetization, $\partial_TM$",1.8,-0.019004171000054807,
+line,line1,"magnetization, $\partial_TM$",1.9,-0.019049676286607732,
+line,line1,"magnetization, $\partial_TM$",2.0,-0.019086265299773572,
+line,line2,"transport = local $+\,\partial_TM$",0.2,0.00012538370808602402,
+line,line2,"transport = local $+\,\partial_TM$",0.3,0.0009262533959104816,
+line,line2,"transport = local $+\,\partial_TM$",0.4,0.002201221022162341,
+line,line2,"transport = local $+\,\partial_TM$",0.5,0.0033408681602010784,
+line,line2,"transport = local $+\,\partial_TM$",0.6,0.004084290732305427,
+line,line2,"transport = local $+\,\partial_TM$",0.7,0.004441693344808956,
+line,line2,"transport = local $+\,\partial_TM$",0.8,0.004513844753914992,
+line,line2,"transport = local $+\,\partial_TM$",0.9,0.00440365907269261,
+line,line2,"transport = local $+\,\partial_TM$",1.0,0.004189748466844924,
+line,line2,"transport = local $+\,\partial_TM$",1.1,0.00392510402201263,
+line,line2,"transport = local $+\,\partial_TM$",1.2,0.0036428750917124296,
+line,line2,"transport = local $+\,\partial_TM$",1.3,0.003362588758739859,
+line,line2,"transport = local $+\,\partial_TM$",1.4,0.0030949947071889847,
+line,line2,"transport = local $+\,\partial_TM$",1.5,0.0028454146959514086,
+line,line2,"transport = local $+\,\partial_TM$",1.6,0.0026159253846691592,
+line,line2,"transport = local $+\,\partial_TM$",1.7,0.002406733029371416,
+line,line2,"transport = local $+\,\partial_TM$",1.8,0.0022170193692969582,
+line,line2,"transport = local $+\,\partial_TM$",1.9,0.0020454520604698545,
+line,line2,"transport = local $+\,\partial_TM$",2.0,0.0018904862594563941,
+points,points3,band formula,0.2,0.0001256396730820708,
+points,points3,band formula,0.4,0.0022008557805983215,
+points,points3,band formula,0.6,0.004083912051376893,
+points,points3,band formula,0.8,0.004513574967293811,
+points,points3,band formula,1.0,0.004189546312791811,
+points,points3,band formula,1.2,0.003642722831659918,
+points,points3,band formula,1.4,0.0030948814862015368,
+points,points3,band formula,1.6,0.002615841762732948,
+points,points3,band formula,1.8,0.0022169575134792195,
+points,points3,band formula,2.0,0.00189044017311356,
+points,points4,ribbon,0.95,0.0041621076698030515,
+points,points5,flake ($\tau=5$),1.05,0.004175425410116495,
+reference_line,reference_line6,,0.0,0.0,
+reference_line,reference_line6,,1.0,0.0,
+band,band0,,0.2,0.001228958078433155,0.00012538370808602402
+band,band0,,0.3,0.0061276694376612255,0.0009262533959104816
+band,band0,,0.4,0.011633417506821776,0.002201221022162341
+band,band0,,0.5,0.015751668466221776,0.0033408681602010784
+band,band0,,0.6,0.018444911011993328,0.004084290732305427
+band,band0,,0.7,0.020107287070710758,0.004441693344808956
+band,band0,,0.8,0.021086367127859457,0.004513844753914992
+band,band0,,0.9,0.021625604206270625,0.00440365907269261
+band,band0,,1.0,0.021886343865106725,0.004189748466844924
+band,band0,,1.1,0.021973661359161116,0.00392510402201263
+band,band0,,1.2,0.02195539991933397,0.0036428750917124296
+band,band0,,1.3,0.02187506407265673,0.003362588758739859
+band,band0,,1.4,0.021760346110007586,0.0030949947071889847
+band,band0,,1.5,0.02162870737678271,0.0028454146959514086
+band,band0,,1.6,0.021491010038730274,0.0026159253846691592
+band,band0,,1.7,0.021353871884125457,0.002406733029371416
+band,band0,,1.8,0.021221190369351765,0.0022170193692969582
+band,band0,,1.9,0.021095128347077587,0.0020454520604698545
+band,band0,,2.0,0.020976751559229966,0.0018904862594563941

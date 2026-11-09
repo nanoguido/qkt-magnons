@@ -1,0 +1,245 @@
+"""
+Finite geometries for BdG magnon models (metric eta): ribbons (periodic along a1, N_y cells along a2) and
+rectangular flakes, solved without any gradient expansion.
+
+Adapted from the research code of G. Saez and R. E. Troncoso (bdg_realspace.py) to a general lattice.
+Requirement: a1 must point along x (ribbons and flakes are cut along x).
+
+Dynamical object (as in the bulk engine):  N = <Psi Psi^dag> eta,  i dN/dt = [K, N],  K = eta H,
+relaxing to the LOCAL equilibrium N_loc at rate 1/tau:
+    N_qp = (N_loc)_qp / (1 + i tau (L_q - L_p))      in the eigenbasis of K  (para-unitary, Colpa).
+Local equilibrium for T(r) = T0 + g s(r) (midpoint rule):
+    N_loc = F0 + g F1 + g^2 F2,  F0 = diag w,  F1 = (1/2){P, X1},  F2 = (1/8)(P^2 X2 + 2 P X2 P + X2 P^2),
+    P = T^-1 s T,  X_n = d_T^n w(L).
+"""
+import numpy as np
+
+from . import engine as E
+
+
+# ------------------------------------------------------------------ para-unitary diagonalisation
+def colpa(H, eta):
+    """K = eta H = T diag(L) T^-1 with H > 0 (stable magnet).  Returns L, T, Ti."""
+    Lc = np.linalg.cholesky(0.5 * (H + H.conj().T))
+    C = Lc.conj().T
+    Wm = (C * eta[None, :]) @ C.conj().T
+    L, U = np.linalg.eigh(0.5 * (Wm + Wm.conj().T))
+    T = np.linalg.solve(C, U)
+    Ti = U.conj().T @ C
+    return L, T, Ti
+
+
+def occupations(L, T, h=None):
+    """w, d_T w, d_T^2 w (analytic unless a finite-difference step h is given)."""
+    if h is None:
+        X1, X2 = E.w_occ_dT(L, T)
+        return E.w_occ(L, T), X1, X2
+    w0 = E.w_occ(L, T)
+    X1 = (E.w_occ(L, T + h) - E.w_occ(L, T - h)) / (2 * h)
+    X2 = (E.w_occ(L, T + h) - 2 * w0 + E.w_occ(L, T - h)) / h ** 2
+    return w0, X1, X2
+
+
+def local_eq(P, w0, X1, X2):
+    P2 = P @ P
+    return [np.diag(w0).astype(complex),
+            0.5 * (P * X1[None, :] + X1[:, None] * P),
+            0.125 * (P2 * X2[None, :] + 2 * (P * X2[None, :]) @ P + X2[:, None] * P2)]
+
+
+def _check_a1(lat):
+    if abs(lat.a1[1]) > 1e-12 or lat.a1[0] <= 0:
+        raise ValueError("finite geometries need a1 along +x; rotate the lattice vectors in the input file")
+
+
+# ------------------------------------------------------------------ ribbon
+class Ribbon:
+    """Ribbon periodic along a1 (= x), N_y cells along a2."""
+
+    def __init__(self, model, Ny):
+        lat = model["lattice"]; _check_a1(lat)
+        self.lat, self.Ny = lat, Ny
+        self.d = np.asarray(model["metric"]).shape[0]
+        self.eta1 = np.diag(np.asarray(model["metric"], float))
+        self.t = model["hoppings"]
+        pos = np.asarray(model["pos"])
+        self.r = np.array([n2 * lat.a2 + pos[s] for n2 in range(Ny) for s in range(self.d)])
+        self.M = len(self.r)
+        self.eta = np.tile(self.eta1, Ny)
+        self.W = Ny * lat.a2[1]
+        self.y0 = 0.5 * (self.r[:, 1].max() + self.r[:, 1].min())
+        self.nambu = model.get("nambu", 1.0)
+        self.Q1 = np.diag(np.asarray(model["metric"], float) @ np.asarray(model["Sz"], float))
+
+    def H(self, kx):
+        M, d = self.M, self.d
+        H = np.zeros((M, M), complex); dH = np.zeros((M, M), complex)
+        a1x = self.lat.a1[0]
+        for (n1, n2), tt in self.t.items():
+            for i2 in range(self.Ny):
+                j2 = i2 + n2
+                if j2 < 0 or j2 >= self.Ny:
+                    continue
+                for s in range(d):
+                    for sp in range(d):
+                        if tt[s, sp] == 0:
+                            continue
+                        a, b = i2 * d + s, j2 * d + sp
+                        dx = self.r[b, 0] + n1 * a1x - self.r[a, 0]
+                        ph = np.exp(1j * kx * dx)
+                        H[a, b] += tt[s, sp] * ph
+                        dH[a, b] += 1j * dx * tt[s, sp] * ph
+        return H, dH
+
+
+def ribbon_profile(rib, T, tau, Nkx=160, s=None, kind="heat"):
+    """
+    Current j_x per row at orders 0, 1, 2 in g for the REAL temperature profile T = T0 + g y (or T0 + g s, s per site).
+    Returns yrow (Ny,), rows (3, Ny) [current density per order], I (3,) [total current through the cut / width].
+    """
+    y = rib.r[:, 1] - rib.y0 if s is None else s
+    Lx = rib.lat.a1[0]; d = rib.d; eta = rib.eta
+    j = np.zeros((3, rib.M)); I = np.zeros(3)
+    for kx in (np.arange(Nkx) + 0.5) / Nkx * 2 * np.pi / Lx:
+        H, dH = rib.H(kx)
+        L, Tm, Ti = colpa(H, eta)
+        P = Ti @ (y[:, None] * Tm)
+        F = local_eq(P, *occupations(L, T))
+        den = 1.0 + 1j * tau * (L[:, None] - L[None, :])
+        K = eta[:, None] * H; dK = eta[:, None] * dH
+        if kind == "heat":
+            J0 = 0.5 * (K @ dK + dK @ K)
+        else:
+            Q = np.tile(rib.Q1, rib.Ny)
+            J0 = 0.5 * (Q[:, None] * dK + dK * Q[None, :])
+        for n in range(3):
+            Ns = Tm @ (F[n] / den) @ Ti
+            loc = np.real(np.einsum("ij,ji->i", J0, Ns))
+            j[n] += loc; I[n] += loc.sum()
+    j *= rib.nambu / (Nkx * Lx * rib.lat.a2[1]); I *= rib.nambu / (Nkx * Lx * rib.W)
+    rows = j.reshape(3, rib.Ny, d).sum(-1)
+    yrow = rib.r[:, 1].reshape(rib.Ny, d).mean(-1) - rib.y0
+    return yrow, rows, I
+
+
+def ribbon_force_profile(rib, T, tau, Nkx=160, s=None):
+    """
+    Heat current per row for the FORCE drive (uniform T, Luttinger potential psi = -E_T y), adiabatic switching
+    (order n relaxes at n/tau).  Orders 1 and 2 per E_T.  Returns yrow, rows (3, Ny).
+    """
+    y = rib.r[:, 1] - rib.y0 if s is None else s; psi = -y
+    Lx = rib.lat.a1[0]; d = rib.d; eta = rib.eta; ieta = 1.0 / tau
+    j = np.zeros((3, rib.M))
+    anti = lambda X, Y: 0.5 * (X @ Y + Y @ X)
+    loc = lambda Jm, Nm: np.real(np.einsum("ij,ji->i", Jm, Nm))
+    for kx in (np.arange(Nkx) + 0.5) / Nkx * 2 * np.pi / Lx:
+        H, dH = rib.H(kx)
+        L, Tm, Ti = colpa(H, eta)
+        K = eta[:, None] * H; dK = eta[:, None] * dH
+        KT = 0.5 * (K * psi[None, :] + psi[:, None] * K); dKT = 0.5 * (dK * psi[None, :] + psi[:, None] * dK)
+        KTq = Ti @ KT @ Tm
+        w0 = E.w_occ(L, T); dL = L[:, None] - L[None, :]
+        N0q = np.diag(w0).astype(complex)
+        N1q = (KTq @ N0q - N0q @ KTq) / (1j * ieta - dL)
+        N2q = (KTq @ N1q - N1q @ KTq) / (2j * ieta - dL)
+        N0s, N1s, N2s = (Tm @ X @ Ti for X in (N0q, N1q, N2q))
+        J0 = anti(K, dK); J1 = anti(KT, dK) + anti(K, dKT); J2 = anti(KT, dKT)
+        j[1] += loc(J0, N1s) + loc(J1, N0s)
+        j[2] += loc(J0, N2s) + loc(J1, N1s) + loc(J2, N0s)
+    j *= rib.nambu / (Nkx * Lx * rib.lat.a2[1])
+    rows = j.reshape(3, rib.Ny, d).sum(-1)
+    yrow = rib.r[:, 1].reshape(rib.Ny, d).mean(-1) - rib.y0
+    return yrow, rows
+
+
+# ------------------------------------------------------------------ flake
+class Flake:
+    """Rectangular flake of Nx x Ny cells (straight edges along x), real-space H and metric."""
+
+    def __init__(self, model, Nx, Ny):
+        lat = model["lattice"]; _check_a1(lat)
+        self.d = np.asarray(model["metric"]).shape[0]
+        eta1 = np.diag(np.asarray(model["metric"], float))
+        t = model["hoppings"]
+        pos = np.asarray(model["pos"])
+        shear = lat.a2[0] / lat.a1[0]
+        cells = [(n1 - int(np.floor(n2 * shear)), n2) for n2 in range(Ny) for n1 in range(Nx)]
+        idx = {c: i for i, c in enumerate(cells)}
+        self.r = np.array([lat.R(*c) + pos[s] for c in cells for s in range(self.d)])
+        self.eta = np.tile(eta1, len(cells))
+        self.M = len(self.r); self.Nx, self.Ny = Nx, Ny
+        self.x0 = 0.5 * (self.r[:, 0].max() + self.r[:, 0].min())
+        self.y0 = 0.5 * (self.r[:, 1].max() + self.r[:, 1].min())
+        d = self.d
+        H = np.zeros((self.M, self.M), complex)
+        for (n1, n2), c in idx.items():
+            for (m1, m2), tt in t.items():
+                cp = (n1 + m1, n2 + m2)
+                if cp in idx:
+                    H[c * d:c * d + d, idx[cp] * d:idx[cp] * d + d] += tt
+        if np.abs(H - H.conj().T).max() > 1e-10:
+            raise RuntimeError("flake Hamiltonian is not Hermitian")
+        self.H = 0.5 * (H + H.conj().T)
+
+
+def flake_steady(fl, T, tau, axis=1, h=None):
+    """
+    Steady state at orders 0, 1, 2 in g for T = T0 + g (r_axis - r0).
+    Returns spin accumulation ds, bond spin currents J (b -> a), coarse spin-current density j per site,
+    energy accumulation de and the continuity error.
+    """
+    L, Tm, Ti = colpa(fl.H, fl.eta)
+    P = Ti @ ((fl.r[:, axis] - (fl.x0, fl.y0)[axis])[:, None] * Tm)
+    F = local_eq(P, *occupations(L, T, h)); del P
+    den = 1.0 + 1j * tau * (L[:, None] - L[None, :])
+    K = fl.eta[:, None] * fl.H
+    nz = np.argwhere(np.abs(fl.H) > 1e-12); nz = nz[nz[:, 0] != nz[:, 1]]
+    a, b = nz[:, 0], nz[:, 1]; dr = fl.r[b] - fl.r[a]
+    out = dict(ds=[], de=[], J=[], j=[], cont_err=[], bonds=nz)
+    for n in range(3):
+        Ns = Tm @ (F[n] / den) @ Ti
+        dN = Tm @ (F[n] * (1.0 / den - 1.0)) @ Ti
+        Jab = np.real(1j * (K[a, b] * Ns[b, a] - Ns[a, b] * K[b, a]))
+        jvec = np.zeros((fl.M, 2)); np.add.at(jvec, a, -0.5 * Jab[:, None] * dr)
+        ds = -np.real(np.diag(dN))
+        out["de"].append(np.real(np.einsum("ij,ji->i", fl.H, dN * fl.eta[None, :])))
+        cont = np.zeros(fl.M); np.add.at(cont, a, Jab)
+        out["ds"].append(ds); out["J"].append(Jab); out["j"].append(jvec)
+        out["cont_err"].append(float(np.abs(cont - ds / tau).max()))
+    return out
+
+
+def flake_light(fl, omega, pol, T, gamma=0.05, tol=1e-9, envelope=None):
+    """
+    DC second-order response to light in the flake (uniform T), Aharonov-Casher coupling on every bond,
+    K_ij -> K_ij e^{i A.d_ij}; same equations as engine.photocurrent in real space.
+    Returns spin accumulation ds, bond spin currents J, coarse density j, bonds and the continuity error.
+    envelope: optional function a(r) for non-uniform illumination (evaluated at bond midpoints).
+    """
+    pol = np.asarray(pol, complex); pol = pol / np.linalg.norm(pol)
+    L, Tm, Ti = colpa(fl.H, fl.eta)
+    K = fl.eta[:, None] * fl.H
+    nz = np.argwhere(np.abs(fl.H) > 1e-12); nz = nz[nz[:, 0] != nz[:, 1]]
+    a, b = nz[:, 0], nz[:, 1]; d = fl.r[b] - fl.r[a]
+    amp = np.ones(len(a)) if envelope is None else envelope(0.5 * (fl.r[a] + fl.r[b]))
+    Ad, Acd = amp * (d @ pol), amp * (d @ np.conj(pol))
+    K1m = np.zeros_like(K); K1p = np.zeros_like(K); K2 = np.zeros_like(K)
+    K1m[a, b] = 1j * Ad * K[a, b]; K1p[a, b] = 1j * Acd * K[a, b]; K2[a, b] = -np.abs(Ad) ** 2 * K[a, b]
+    qp = lambda X: Ti @ X @ Tm
+    st = lambda X: Tm @ X @ Ti
+    W = E.bose(L, T)
+    dW = W[None, :] - W[:, None]
+    Lqp = L[:, None] - L[None, :]
+    deg = np.abs(Lqp) < tol
+    N1m = st(-1j * qp(K1m) * dW / (1j * (Lqp - omega) + gamma))
+    N1p = st(-1j * qp(K1p) * dW / (1j * (Lqp + omega) + gamma))
+    N0 = st(np.diag(W).astype(complex))
+    com = lambda X, Y: X @ Y - Y @ X
+    S2t = qp(-1j * (com(K1m, N1p) + com(K1p, N1m) + com(K2, N0)))
+    N2 = st(np.where(deg, S2t / gamma, S2t / (1j * Lqp + gamma)))
+    bond = lambda X, Y: 1j * (X[a, b] * Y[b, a] - Y[a, b] * X[b, a])
+    Jab = np.real(bond(K, N2) + bond(K1m, N1p) + bond(K1p, N1m) + bond(K2, N0))
+    ds = -np.real(np.diag(N2))
+    jvec = np.zeros((fl.M, 2)); np.add.at(jvec, a, -0.5 * Jab[:, None] * d)
+    cont = np.zeros(fl.M); np.add.at(cont, a, Jab)
+    return dict(ds=ds, J=Jab, j=jvec, bonds=nz, cont_err=float(np.abs(cont - gamma * ds).max()))

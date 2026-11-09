@@ -1,0 +1,50 @@
+# Same antiferromagnet: a zigzag ribbon and a flake with the real temperature profile, and the light response.
+
+[model]
+name = "Neel AFM, honeycomb (ribbon + light)"
+S = 1.0
+
+[lattice]
+a1 = [1.7320508075688772, 0.0]
+a2 = [0.8660254037844386, 1.5]
+sites = [[0.0, 0.0], [0.0, -1.0]]
+spins = [1, -1]
+
+[[interaction]]
+type = "heisenberg"
+J = 1.0
+shell = 1
+
+[[interaction]]
+type = "dmi"
+D = 0.3
+shell = 2
+
+[anisotropy]
+K = -0.1
+
+[calculation]
+temperatures = [1.0]
+
+[ribbon]
+Ny = 40                            # cells across the ribbon
+Nkx = 80
+tau = [5.0]
+observables = ["heat"]
+drives = ["gradient", "force"]     # real temperature profile vs Luttinger potential
+
+[flake]                            # square flake, full para-unitary diagonalisation (cost grows as sites^3)
+Nx = 14
+Ny = 14
+tau = 5.0
+gradient_axis = "y"
+
+[light]
+omega = { start = 2.0, stop = 7.0, num = 26 }
+polarization = ["x", "sigma+"]
+gamma = 0.2
+observables = ["spin"]
+N = 80
+
+[output]
+folder = "results/afm_ribbon_light"
