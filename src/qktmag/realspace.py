@@ -122,10 +122,11 @@ def ribbon_profile(rib, T, tau, Nkx=160, s=None, kind="heat"):
     return yrow, rows, I
 
 
-def ribbon_force_profile(rib, T, tau, Nkx=160, s=None, relaxation="same"):
+def ribbon_force_profile(rib, T, tau, Nkx=160, s=None, relaxation="same", kind="heat"):
     """
     Heat current per row for the FORCE drive (uniform T, Luttinger potential psi = -E_T y).  relaxation 'same':
     every order relaxes at 1/tau; 'adiabatic': order n at n/tau (Varshney et al.).  Orders 1 and 2 per E_T.
+    kind 'heat': current (1/2){K_psi, V_psi} with K_psi = K + (1/2){K, psi}; 'spin': (1/2){Q, V_psi}.
     Returns yrow, rows (3, Ny).
     """
     m2 = E.relaxation_rate(relaxation, 2)
@@ -145,7 +146,11 @@ def ribbon_force_profile(rib, T, tau, Nkx=160, s=None, relaxation="same"):
         N1q = (KTq @ N0q - N0q @ KTq) / (1j * ieta - dL)
         N2q = (KTq @ N1q - N1q @ KTq) / (m2 * 1j * ieta - dL)
         N0s, N1s, N2s = (Tm @ X @ Ti for X in (N0q, N1q, N2q))
-        J0 = anti(K, dK); J1 = anti(KT, dK) + anti(K, dKT); J2 = anti(KT, dKT)
+        if kind == "heat":
+            J0 = anti(K, dK); J1 = anti(KT, dK) + anti(K, dKT); J2 = anti(KT, dKT)
+        else:
+            Q = np.diag(np.tile(rib.Q1, rib.Ny)).astype(complex)
+            J0 = anti(Q, dK); J1 = anti(Q, dKT); J2 = np.zeros_like(J0)
         j[1] += loc(J0, N1s) + loc(J1, N0s)
         j[2] += loc(J0, N2s) + loc(J1, N1s) + loc(J2, N0s)
     j *= rib.nambu / (Nkx * Lx * rib.lat.a2[1])
@@ -184,11 +189,15 @@ class Flake:
         self.H = 0.5 * (H + H.conj().T)
 
 
-def flake_steady(fl, T, tau, axis=1, h=None):
+def flake_steady(fl, T, tau, axis=1, h=None, cut_axis=None):
     """
     Steady state at orders 0, 1, 2 in g for T = T0 + g (r_axis - r0).
     Returns spin accumulation ds, bond spin currents J (b -> a), coarse spin-current density j per site,
-    energy accumulation de and the continuity error.
+    energy accumulation de and the continuity errors (spin: cont_err, energy: cont_err_energy).
+    cut_axis = 0 or 1: also the net spin and energy (heat) currents through the straight line through the centre
+    perpendicular to that axis, from the side r_cut < centre to the other ('cut_spin', 'cut_heat', per order).
+    The energy current between sites i and r is J^E_{r->i} = Im[(H eta H)_{ir} (N eta)_{ri}] (it joins sites up to
+    two bonds apart).
     """
     L, Tm, Ti = colpa(fl.H, fl.eta)
     P = Ti @ ((fl.r[:, axis] - (fl.x0, fl.y0)[axis])[:, None] * Tm)
@@ -197,7 +206,10 @@ def flake_steady(fl, T, tau, axis=1, h=None):
     K = fl.eta[:, None] * fl.H
     nz = np.argwhere(np.abs(fl.H) > 1e-12); nz = nz[nz[:, 0] != nz[:, 1]]
     a, b = nz[:, 0], nz[:, 1]; dr = fl.r[b] - fl.r[a]
-    out = dict(ds=[], de=[], J=[], j=[], cont_err=[], bonds=nz)
+    out = dict(ds=[], de=[], J=[], j=[], cont_err=[], cont_err_energy=[], bonds=nz, cut_spin=[], cut_heat=[])
+    HeH = fl.H @ (fl.eta[:, None] * fl.H)
+    if cut_axis is not None:
+        left = fl.r[:, cut_axis] < (fl.x0, fl.y0)[cut_axis]
     for n in range(3):
         Ns = Tm @ (F[n] / den) @ Ti
         dN = Tm @ (F[n] * (1.0 / den - 1.0)) @ Ti
@@ -208,6 +220,12 @@ def flake_steady(fl, T, tau, axis=1, h=None):
         cont = np.zeros(fl.M); np.add.at(cont, a, Jab)
         out["ds"].append(ds); out["J"].append(Jab); out["j"].append(jvec)
         out["cont_err"].append(float(np.abs(cont - ds / tau).max()))
+        JE = np.imag(HeH * (Ns * fl.eta[None, :]).T)                # JE[i, r]: energy flowing r -> i
+        out["cont_err_energy"].append(float(np.abs(JE.sum(1) - out["de"][-1] / tau).max()))
+        if cut_axis is not None:
+            Jsp = np.real(1j * (K * Ns.T - Ns * K.T))               # Jsp[i, r]: spin flowing r -> i
+            out["cut_spin"].append(float(-np.sum(Jsp[np.ix_(left, ~left)])))
+            out["cut_heat"].append(float(-np.sum(JE[np.ix_(left, ~left)])))
     return out
 
 

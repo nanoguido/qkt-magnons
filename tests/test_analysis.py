@@ -58,8 +58,21 @@ def test_mnps3_physical_units():
     assert p["ratio"] < 3.5e-5                     # at most about 3e-5 of the linear magnon current
 
 
-def test_flake_cut_runs(afm_cfg):
-    fl = RS.Flake(afm_model(afm_cfg), 6, 6)
-    st = RS.flake_steady(fl, T, 2.0, axis=1)
-    cut = AN.flake_cut_current(fl, st, axis=0)
-    assert len(cut) == 3 and all(np.isfinite(cut))
+def test_flake_cut_spin_and_heat(afm_cfg):
+    fl = RS.Flake(afm_model(afm_cfg), 8, 8)
+    st = RS.flake_steady(fl, T, 2.0, axis=1, cut_axis=0)
+    assert max(st["cont_err"]) < 1e-10 and max(st["cont_err_energy"]) < 1e-10      # spin and energy continuity
+    bonds = AN.flake_cut_current(fl, st, axis=0)
+    assert np.allclose(bonds, st["cut_spin"], atol=1e-12)                           # two ways to the same spin flux
+    assert abs(st["cut_heat"][0]) < 1e-12 and abs(st["cut_spin"][0]) < 1e-12        # nothing crosses in equilibrium
+
+
+def test_orbital_moments(afm_cfg):
+    # PT: opposite moments, no orbital Drude current; B_z: SM value 2.5e-4; strain: branch polarization -+6.6e-3 (SM)
+    o = AN.orbital_response(QKTGrid(afm_model(afm_cfg), N=150), T)
+    assert abs(o["drude2"][0, 1, 1]) < 1e-10
+    ob = AN.orbital_response(QKTGrid(afm_model(afm_cfg, Bz=0.2), N=150), T)
+    assert abs(ob["drude2"][0, 1, 1] - 2.5e-4) < 5e-6
+    ou = AN.orbital_response(QKTGrid(afm_model(afm_cfg, u=0.1), N=150), T)
+    px, mx = ou["polarization"]["eta+"][0], ou["polarization"]["eta-"][0]
+    assert abs(px - 6.6e-3) < 5e-5 and abs(px + mx) < 1e-12

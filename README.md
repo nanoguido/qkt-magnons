@@ -105,7 +105,7 @@ stable for the interactions (the magnon Hamiltonian must be positive).
 
 | table | keys |
 |---|---|
-| `[bulk]` | `N`, `observables` (`heat`, `spin`), `drives` (`gradient`, `force`), `orders` (`1`, `2`), `transport` (default true), `tau`, `relaxation`, `exact_tau`, `decompose`, `component` |
+| `[bulk]` | `N`, `observables` (`heat`, `spin`), `drives` (`gradient`, `force`), `orders` (`1`, `2`), `transport` (default true), `tau`, `relaxation`, `exact_tau`, `decompose`, `component`, `orbital` |
 | `[ribbon]` | `Ny` (cells across), `Nkx`, `tau` (list), `observables`, `drives`, `relaxation`, `profile` (`"linear"` or `"plateau"`), `fade` |
 | `[flake]` | `Nx`, `Ny`, `tau`, `gradient_axis` (`"x"` or `"y"`) |
 | `[units]` | `energy_meV`, `length_A`, `temperature` (`"K"` or `"code"`), `tau_ps`, `gradT_K_per_um`, `phonon_sheet_conductance` |
@@ -118,7 +118,11 @@ stable for the interactions (the magnon Hamiltonian must be positive).
 * Ribbons with `profile = "plateau"`: the slope of `T` is uniform in the central part and fades to zero at the edges
   (`fade` = fraction of the half width on each side), as in Fig. 3 of the paper. With the gradient drive the run also
   gives the equilibrium magnetization profile `M(y)` and its value at the centre (the bulk magnetization).
-* Flakes: the run also gives the net spin current through the central cut, order by order.
+* `orbital = true`: orbital angular momentum of the magnons (wave-packet self-rotation, Go *et al.*): its Drude
+  current and the polarization of each branch by a gradient, `dL = p tau d_aT` -> `bulk_orbital.csv`. With PT the
+  two branches carry opposite moments; strain polarizes them oppositely, a field gives a net orbital current.
+* Flakes: the run also gives the net spin and heat currents through the central cut, order by order (the energy
+  current joins sites up to two bonds apart; both continuity equations hold to machine precision).
 * `[units]`: currents per unit width in W/m for a gradient in K/um and relaxation times in ps -> `physical.csv`
   (second-order current, Drude and intrinsic parts, linear current and their ratio; with a phonon sheet conductance
   in W/K, also the coefficient `c` of the transverse temperature difference, `|dT_perp| = c dT_par^2 W / L^2`).
@@ -136,7 +140,8 @@ stable for the interactions (the magnon Hamiltonian must be positive).
 * `n = 2` is the Drude term, `n = 1` the Berry-curvature dipole, `n = 0` the intrinsic term (quantum metric).
 * *Transport* coefficients: at linear order the magnetization current is removed (local coefficient plus `d_T M`). At
   second order the current carried by the local equilibrium itself is included (gradient drive), or the force's own
-  current (force drive, heat only).
+  current (force drive; for spin only the change of the state, since the spin current operator is not
+  corrected).
 * Coefficients forbidden by symmetry come out of order `1e-8` at `N = 150`. This is the k-grid error and it falls as
   `N^-4`.
 * Relaxation of the force drive: `relaxation = "same"` (default) relaxes every order at `1/tau`, as the
@@ -150,7 +155,7 @@ stable for the interactions (the magnon Hamiltonian must be positive).
 ## Python use
 
 The analysis tools are in `qktmag.analysis`: `kappa0_sectors`, `second_order_exact`, `physical_currents`,
-`ribbon_magnetization`, `plateau_profile`, `flake_cut_current`.
+`orbital_moments`, `orbital_response`, `ribbon_magnetization`, `plateau_profile`, `flake_cut_current`.
 
 
 ```python

@@ -104,19 +104,24 @@ def moyal_tensor(g, T, observable="heat"):
     return C
 
 
-def _force_tau0_correction(g, T, e, c, tau_inf=200.0, relaxation="same"):
-    """Heat current of order tau^0 that the force drive adds beyond the engine (own current of the local state):
-    [dZ + J1]_{tau -> inf} + J2 + Moyal, per E_T^2 (engine convention).  Static intracell rotor excluded."""
+def _force_tau0_correction(g, T, e, c, tau_inf=200.0, relaxation="same", observable="heat"):
+    """Current of order tau^0 that the force drive adds beyond the engine, per E_T^2 (engine convention).
+    heat: [dZ + J1]_{tau -> inf} + J2 + Moyal (own current of the local state and the potential in the current
+    operator); spin: dZ only, because the Weyl symbol of the spin current, (1/2){Q, V_psi} = (1 + psi) j^S for a
+    linear psi, has no correction at the point where psi = 0.  Checked against ribbons driven by psi(y).
+    Static intracell rotor excluded."""
     e = np.asarray(e, float); K, V = g.K, g.V
     anti = lambda X, Y: X @ Y + Y @ X
     comm = lambda X, Y: X @ Y - Y @ X
     tr = lambda J, X: float(np.real(np.sum(np.trace(J @ X, axis1=-2, axis2=-1)))) * g.meas * g.nambu
     N0 = g.N0(T)
-    j0 = 0.5 * anti(K, V[c])
+    j0 = 0.5 * anti(K, V[c]) if observable == "heat" else 0.5 * anti(g.Q, V[c])
     rho1 = g.solve_exact(g.DT(N0, e), 1, tau_inf)
     m = E.relaxation_rate(relaxation, 2)
     Y = g.solve_exact(-1j * comm(K, rho1), m, tau_inf)
     dZ = g.solve_exact(0.5 * sum(e[a] * anti(V[a], Y) for a in (0, 1)), m, tau_inf)
+    if observable == "spin":
+        return tr(j0, dZ)
     J1 = -0.25j * sum(e[a] * (comm(K, g.Dk(V[c], a)) + comm(V[c], V[a])) for a in (0, 1))
     J2 = 0.125 * sum(e[a] * e[b] * anti(V[a], g.Dk(V[c], b)) for a in (0, 1) for b in (0, 1))
     DDN0 = sum(e[a] * e[b] * g.Dk(g.Dk(N0, a), b) for a in (0, 1) for b in (0, 1))
@@ -127,7 +132,7 @@ def second_order(g, T, observable="heat", drive="gradient", transport=True, rela
     """
     Second-order coefficients per cell, kappa^(n)_{c;ab} (or alpha), n = 2 (Drude), 1 (Berry-curvature dipole),
     0 (intrinsic), as arrays [c, a, b] symmetric in (a, b).  transport=True adds to n = 0 the current of the
-    local equilibrium (gradient) or the force's own current (force, heat only).
+    local equilibrium (gradient) or the force's own current (force).
     relaxation (force drive only): 'same' (default; every order relaxes at 1/tau, as the gradient, so the two drives
     are compared on equal terms) or 'adiabatic' (order n relaxes at n/tau, as in Varshney et al.; Drude halved).
     The statistical drive always relaxes at 1/tau towards the local equilibrium.
@@ -153,10 +158,10 @@ def second_order(g, T, observable="heat", drive="gradient", transport=True, rela
                     continue
                 X = g.nonlinear(T, c, a, b, kind=observable, relaxation=relaxation)[key[n]]
                 out[n][c, a, b] = out[n][c, b, a] = -A * sg * X / T ** 2
-        if transport and observable == "heat":
+        if transport:
             for c in (0, 1):
                 ex, ey = np.array([1.0, 0.0]), np.array([0.0, 1.0])
-                fc = lambda e: _force_tau0_correction(g, T, e, c, relaxation=relaxation)
+                fc = lambda e: _force_tau0_correction(g, T, e, c, relaxation=relaxation, observable=observable)
                 cx, cy, cs = fc(ex), fc(ey), fc(ex + ey)
                 cxy = 0.5 * (cs - cx - cy)
                 out[0][c] += -A * sg * np.array([[cx, cxy], [cxy, cy]]) / T ** 2

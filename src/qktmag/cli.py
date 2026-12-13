@@ -28,6 +28,18 @@ def _log(msg):
     print(msg, flush=True)
 
 
+_TK = {"factor": None}            # set by cmd_run when [units] temperature = "K": code energy -> kelvin
+
+
+def tstr(T):
+    """Temperature for the log: kelvin when the input was given in kelvin, code units otherwise."""
+    return f"{T * _TK['factor']:.4g} K" if _TK["factor"] else f"{T:.4g}"
+
+
+def tlist(Ts):
+    return "[" + ", ".join(tstr(t) for t in Ts) + "]"
+
+
 def parse_comp(txt):
     """'x;yy' -> (0, 1, 1)."""
     c, ab = txt.replace(" ", "").split(";")
@@ -113,7 +125,8 @@ def run_bulk(model, cfg, Ts, folder):
     decompose = bool(b.get("decompose", False))
     exact_taus = [float(t) for t in b.get("exact_tau", [])]
     comp = parse_comp(b.get("component", "x;yy"))
-    _log(f"[bulk] k grid {N} x {N}, T = {Ts}" + (f", force relaxation '{relax}'" if "force" in drives else ""))
+    orbital = bool(b.get("orbital", False))
+    _log(f"[bulk] k grid {N} x {N}, T = {tlist(Ts)}" + (f", force relaxation '{relax}'" if "force" in drives else ""))
     g = QKTGrid(model, N=N)
     res = []
     for T in Ts:
@@ -141,11 +154,24 @@ def run_bulk(model, cfg, Ts, folder):
                                                       for v in [AN.second_order_exact(g, T, t, o, transport)]}
                     if d == "gradient" and decompose:
                         row[f"kappa0_sectors_{o}"] = AN.kappa0_sectors(g, T, comp, o)
-                    _log(f"  T = {T:.4g}  {tag:15s} second order done ({time.time() - t0:.1f} s)")
+                    _log(f"  T = {tstr(T)}  {tag:15s} second order done ({time.time() - t0:.1f} s)")
+        if orbital:
+            o_ = AN.orbital_response(g, T)
+            row["orbital"] = dict(drude2={_comp(c, a, bb): o_["drude2"][c, a, bb]
+                                          for c in (0, 1) for a in (0, 1) for bb in (a, 1)},
+                                  polarization=o_["polarization"])
+            _log(f"  T = {tstr(T)}  orbital L^z: Drude {_comp(*comp)} {o_['drude2'][comp]:+.4g}, branch polarization"
+                 f" (per tau d_xT) {o_['polarization']['eta+'][0]:+.4g} / {o_['polarization']['eta-'][0]:+.4g}")
         res.append(row)
     with open(os.path.join(folder, "bulk.json"), "w") as f:
         json.dump(_jsonable(res), f, indent=1)
     P.bulk_tables(res, folder)
+    if orbital:
+        rows = [dict(T=r["T"], **{f"drude2_{k}": v for k, v in r["orbital"]["drude2"].items()},
+                     **{f"pol_{br}_{'xy'[a]}": r["orbital"]["polarization"][br][a]
+                        for br in ("eta+", "eta-") for a in (0, 1)}) for r in res]
+        P.write_csv(rows, os.path.join(folder, "bulk_orbital.csv"))
+        _log("  orbital angular momentum -> bulk_orbital.csv")
     if decompose:
         for o in obs:
             rows = [dict(T=r["T"], **r[f"kappa0_sectors_{o}"]) for r in res if f"kappa0_sectors_{o}" in r]
@@ -202,23 +228,20 @@ def run_ribbon(model, cfg, Ts, folder):
         raise C.ConfigError("[ribbon] profile must be 'linear' or 'plateau'")
     A = model["lattice"].cell_area
     out = []
-    _log(f"[ribbon] Ny = {Ny}, Nkx = {Nkx}, tau = {taus}, T = {Ts}")
+    _log(f"[ribbon] Ny = {Ny}, Nkx = {Nkx}, tau = {taus}, T = {tlist(Ts)}")
     _log("  note: the centre reaches the bulk value only when the ribbon is much wider than the mean free path "
          "(edge channels are ~ v tau wide); increase Ny until the 'centre' value stops changing")
     for T in Ts:
         for tau in taus:
             for o in obs:
                 for d in drives:
-                    if d == "force" and o != "heat":
-                        _log("  (force drive in ribbons: heat current only)")
-                        continue
                     t0 = time.time()
                     sg = 1.0 if o == "heat" else -1.0
                     if d == "gradient":
                         y, rows, I = RS.ribbon_profile(rib, T, tau, Nkx=Nkx, kind=o, s=s)
                         k2 = -A * sg * rows[2]                       # per (d_yT)^2
                     else:
-                        y, rows = RS.ribbon_force_profile(rib, T, tau, Nkx=Nkx, relaxation=relax)
+                        y, rows = RS.ribbon_force_profile(rib, T, tau, Nkx=Nkx, relaxation=relax, kind=o)
                         k2 = -A * sg * rows[2] / T ** 2               # E_T = -grad T / T
                     mid = np.abs(y) < max(2 * model["lattice"].a2[1], 0.1 * rib.W)   # centre of the ribbon
                     rec = dict(T=T, tau=tau, observable=o, drive=d, profile=prof, y=y, coefficient_profile=k2,
@@ -228,7 +251,7 @@ def run_ribbon(model, cfg, Ts, folder):
                         rec.update(magnetization_profile=Mprof, magnetization_centre=Mc)
                     out.append(rec)
                     extra = f", equilibrium M at the centre {rec['magnetization_centre']:+.6g}" if d == "gradient" else ""
-                    _log(f"  T = {T:.4g} tau = {tau:g} {o}/{d}: centre second-order coefficient {rec['centre']:+.6g}"
+                    _log(f"  T = {tstr(T)} tau = {tau:g} {o}/{d}: centre second-order coefficient {rec['centre']:+.6g}"
                          f"{extra} ({time.time() - t0:.1f} s)")
     with open(os.path.join(folder, "ribbon.json"), "w") as f:
         json.dump(_jsonable(out), f, indent=1)
@@ -246,14 +269,14 @@ def run_flake(model, cfg, Ts, folder):
     out = []
     for T in Ts:
         t0 = time.time()
-        st = RS.flake_steady(fl, T, tau, axis=axis)
+        st = RS.flake_steady(fl, T, tau, axis=axis, cut_axis=1 - axis)
         rec = dict(T=T, tau=tau, r=fl.r, spin_accumulation=st["ds"], energy_accumulation=st["de"],
-                   continuity_error=st["cont_err"],
-                   cut_spin_current=AN.flake_cut_current(fl, st, axis=1 - axis))
+                   continuity_error=st["cont_err"], continuity_error_energy=st["cont_err_energy"],
+                   cut_spin_current=st["cut_spin"], cut_heat_current=st["cut_heat"])
         out.append(rec)
-        _log(f"  T = {T:.4g}: continuity error {max(st['cont_err']):.1e}, net spin current through the central cut"
-             f" (orders 1, 2) {rec['cut_spin_current'][1]:+.4g}, {rec['cut_spin_current'][2]:+.4g}"
-             f" ({time.time() - t0:.1f} s)")
+        _log(f"  T = {tstr(T)}: continuity error {max(st['cont_err'] + st['cont_err_energy']):.1e}; net current through"
+             f" the central cut, orders 1 and 2: spin {rec['cut_spin_current'][1]:+.4g}, {rec['cut_spin_current'][2]:+.4g};"
+             f" heat {rec['cut_heat_current'][1]:+.4g}, {rec['cut_heat_current'][2]:+.4g} ({time.time() - t0:.1f} s)")
     with open(os.path.join(folder, "flake.json"), "w") as f:
         json.dump(_jsonable(out), f)
     if cfg.get("output", {}).get("plots", True):
@@ -269,7 +292,7 @@ def run_light(model, cfg, Ts, folder):
     pols = l.get("polarization", ["x"]); gamma = float(l.get("gamma", 0.05))
     obs = l.get("observables", ["spin"]); N = int(l.get("N", 120))
     g = QKTGrid(model, N=N)
-    _log(f"[light] {len(omegas)} frequencies, polarizations {pols}, gamma = {gamma}, T = {Ts}")
+    _log(f"[light] {len(omegas)} frequencies, polarizations {pols}, gamma = {gamma}, T = {tlist(Ts)}")
     out = []
     for T in Ts:
         for pname in pols:
@@ -283,7 +306,7 @@ def run_light(model, cfg, Ts, folder):
                         spec[kk].append(r[kk])
                     spec["absorption"].append(r["absorption"])
                 out.append(spec)
-                _log(f"  T = {T:.4g} pol {pname} {o}: done")
+                _log(f"  T = {tstr(T)} pol {pname} {o}: done")
     with open(os.path.join(folder, "light.json"), "w") as f:
         json.dump(_jsonable(out), f, indent=1)
     if cfg.get("output", {}).get("plots", True) and len(omegas) > 1:
@@ -297,8 +320,10 @@ def cmd_run(cfg, folder):
     cfg["_cell_area"] = model["lattice"].cell_area
     u = cfg.get("units", {})
     if u.get("temperature", "code") == "K":
-        _log(f"temperatures in kelvin {Ts} -> code units (energy unit = {u['energy_meV']} meV)")
         Ts = [AN.temperature_to_code(t, float(u["energy_meV"])) for t in Ts]
+        _TK["factor"] = float(u["energy_meV"]) * AN.MEV / AN.KB
+    else:
+        _TK["factor"] = None
     done = False
     for name, fn in (("bulk", run_bulk), ("ribbon", run_ribbon), ("flake", run_flake), ("light", run_light)):
         if name in cfg:

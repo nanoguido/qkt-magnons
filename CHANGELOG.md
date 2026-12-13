@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+* Orbital angular momentum of the magnons (`orbital = true` in `[bulk]`; `analysis.orbital_moments`,
+  `analysis.orbital_response`): Drude orbital current and branch-resolved polarization (SM of the paper).
+* Flakes: net heat current through the central cut (energy pair current), with energy continuity.
+* Force drive for spin: the tau^0 correction of the state (`transport = true`), and ribbons driven by Luttinger's
+  potential for the spin current; both checked against each other.
+* Temperatures in kelvin in the log when `[units] temperature = "K"`.
+* Continuous integration (GitHub Actions, Python 3.9 and 3.12).
+
 ## 0.2.0 (2026-12-13)
 
 * Force drive: `relaxation = "same"` (default; every order relaxes at `1/tau`, as the temperature gradient) or

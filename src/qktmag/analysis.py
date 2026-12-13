@@ -7,6 +7,8 @@ j_c = -sum_n tau^n kappa^(n)_{c;ab} d_aT d_bT, hbar = k_B = 1):
                          and W split into dispersion, quantum metric and metric dipole;
   * second_order_exact : the second-order coefficient at a finite relaxation time, without the tau expansion;
   * physical_currents  : currents in W/m for a gradient in K/um and a relaxation time in ps;
+  * orbital_moments, orbital_response : orbital angular momentum of the magnons (wave-packet self-rotation,
+                         Go et al.), its Drude current and the branch-resolved polarization by a gradient;
   * ribbon_magnetization, plateau_profile, flake_cut_current : finite-sample diagnostics.
 """
 import itertools
@@ -79,6 +81,47 @@ def _moyal_split(g, T, comp):
     tot = lambda Xn: -A * pre * float(np.sum(d2n * Xn))
     return dict(W_disp=tot(disp), W_metric=tot(np.sum(np.where(off, met, 0), -1)),
                 W_dipole=tot(np.sum(np.where(off, dip, 0), -1)))
+
+
+# ------------------------------------------------------------------ orbital angular momentum
+def orbital_moments(g):
+    """Orbital moment L^z of every band (wave-packet self-rotation, L = (r x v - v x r)/4; Go, An, Lee, Kim,
+    Nano Lett. 24, 5968 (2024)), in the eigenbasis of K at every k (hbar = 1):
+        L_mu = - sum_{m != mu} eta_m Im[conj(V^x_{m mu}) V^y_{m mu}] / (eps_mu - eps_m),
+    with eta_m = sign of the signed energy.  For a hole band (eta = -1) this is the moment of the physical magnon
+    it represents, so that with PT the two branches carry opposite moments.  Returns an array (N, N, d)."""
+    L = g.L; eta = np.sign(L)
+    Vx, Vy = g.to_qp(g.V[0]), g.to_qp(g.V[1])
+    num = np.imag(np.conj(Vx) * Vy)                                   # [m, mu]
+    den = L[..., None, :] - L[..., :, None]                           # eps_mu - eps_m
+    off = ~np.eye(L.shape[-1], dtype=bool)
+    return -np.sum(np.where(off, eta[..., :, None] * num / np.where(off, den, 1.0), 0.0), -2)
+
+
+def orbital_response(g, T, h=None):
+    """
+    Orbital angular momentum carried by the magnons (Boltzmann level: the occupations of each band, as the Drude
+    terms of the heat and spin currents), per cell:
+      drude2[c, a, b]  : Drude coefficient of the orbital current, j^L_c = -tau^2 drude2_{c;ab} d_aT d_bT
+                         (same sign convention as kappa^(2));
+      polarization[branch][a] : change of the orbital moment of each branch per tau d_aT,
+                         dL_branch = polarization[branch][a] tau d_aT; branch 'eta+' (particle bands) and 'eta-'
+                         (hole bands, i.e. the magnons of the other sublattice); their sum is the net moment.
+    """
+    from . import engine as E
+    h = 1e-3 * T if h is None else h
+    Lmu = orbital_moments(g); L = g.L; A = g.cell_area
+    v = [np.real(np.diagonal(g.to_qp(g.V[a]), axis1=-2, axis2=-1)) for a in (0, 1)]
+    d1 = (E.w_occ(L, T + h) - E.w_occ(L, T - h)) / (2 * h)
+    d2 = (E.w_occ(L, T + h) - 2 * E.w_occ(L, T) + E.w_occ(L, T - h)) / h ** 2
+    S = lambda X: float(np.sum(X)) * g.meas * g.nambu * A
+    drude2 = np.zeros((2, 2, 2))
+    for c, a, b in itertools.product((0, 1), repeat=3):
+        drude2[c, a, b] = -S(Lmu * v[c] * v[a] * v[b] * d2)
+    eta = np.sign(L)
+    pol = {br: [S(np.where(eta == sgn, -Lmu * v[a] * d1, 0.0)) for a in (0, 1)]
+           for br, sgn in (("eta+", 1.0), ("eta-", -1.0))}
+    return dict(drude2=drude2, polarization=pol)
 
 
 # ------------------------------------------------------------------ finite relaxation time, no expansion
