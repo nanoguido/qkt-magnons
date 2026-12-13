@@ -154,7 +154,11 @@ def run_bulk(model, cfg, Ts, folder):
                                                       for t in exact_taus
                                                       for v in [AN.second_order_exact(g, T, t, o, transport)]}
                     if d == "gradient" and decompose:
-                        row[f"kappa0_sectors_{o}"] = AN.kappa0_sectors(g, T, comp, o)
+                        sec_ = AN.kappa0_sectors(g, T, comp, o)
+                        if o == "heat":
+                            geo = AN.kappa0_geometry(g, T, comp)
+                            sec_.update({f"geometry_{k}": geo[k] for k in ("metric", "dipole", "dispersion", "rest")})
+                        row[f"kappa0_sectors_{o}"] = sec_
                     _log(f"  T = {tstr(T)}  {tag:15s} second order done ({time.time() - t0:.1f} s)")
         if orbital:
             o_ = AN.orbital_response(g, T)

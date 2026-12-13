@@ -83,6 +83,95 @@ def _moyal_split(g, T, comp):
                 W_dipole=tot(np.sum(np.where(off, dip, 0), -1)))
 
 
+def kappa0_geometry(g, T, comp=(0, 1, 1)):
+    """
+    Geometric decomposition of the transport kappa^(0)_{c;ab} of the heat current (statistical drive), per cell, as
+    in Fig. 2(g) of the paper:  metric (terms with two interband connections, G = Re r r), metric dipole (their
+    momentum derivatives, Christoffel symbol), dispersion (d^3 eps^2 of the local-equilibrium current) and a rest
+    (genuine connection derivative, zero for two bands).  Each is the sum of the driven density matrix and of W:
+        metric = driven_metric + W_metric,  dipole = driven_dipole + W_dipole,  dispersion = W_disp.
+    The driven part: Pd(DC), G(DB), -G^2(DA) and the part of the Moyal source with the velocity are metric; the rest of
+    the Moyal source, with the covariant derivative of the connection r^e_{mn;e}, splits by parts into
+    (1/2) d_e Q_mn (metric dipole, Q_mn = r^c_nm r^e_mn) and (1/2)[r^c r^e_{;e} - r^c_{;e} r^e] (rest).
+    """
+    c, a, b = comp
+    if a != b:
+        ea, eb = np.eye(2)[a], np.eye(2)[b]
+        P, Pa, Pb = (_geometry_dir(g, T, c, e) for e in (ea + eb, ea, eb))
+        return {k: 0.5 * (P[k] - Pa[k] - Pb[k]) for k in P}
+    return _geometry_dir(g, T, c, np.eye(2)[a])
+
+
+def _geometry_dir(g, T, c, e):
+    from .engine import _vertex_derivatives
+    A = g.cell_area
+    jc = 0.5 * (g.K @ g.V[c] + g.V[c] @ g.K)
+    cur = lambda X: -A * float(np.real(np.sum(np.trace(jc @ X, axis1=-2, axis2=-1)))) * g.meas * g.nambu
+    d1, d2 = g._dT_N0(T)
+    S1p = g._drift(d2, e); A1p, B1p, C1p = g.Pd(S1p), g.G(S1p), -g.G(S1p, 2)
+    DA, DB, DC = g._drift(A1p, e), g._drift(B1p, e), g._drift(C1p, e)
+    W, _ = _vertex_derivatives(g)
+    off = g.offmask; Lqp = g.Lqp; ie = np.where(off, 1j * Lqp, 1.0)
+    We = sum(e[i] * e[j] * W[i][j] for i in (0, 1) for j in (0, 1))
+    Wce = sum(e[j] * W[c][j] for j in (0, 1))
+    Ve = e[0] * g.V[0] + e[1] * g.V[1]
+    re = np.where(off, g.to_qp(Ve) / ie, 0); rc = np.where(off, g.to_qp(g.V[c]) / ie, 0)
+    dee = e[0] * g.dk(g.L, 0) + e[1] * g.dk(g.L, 1); dce = g.dk(g.L, c)
+    de_mn = dee[..., :, None] - dee[..., None, :]; dc_mn = dce[..., :, None] - dce[..., None, :]
+    Wt = g.to_qp(We)
+    Wmet = np.where(off, 2j * re * de_mn, 0); Wconn = np.where(off, Wt, 0) - Wmet
+    d2t = np.real(np.diagonal(g.to_qp(d2), axis1=-2, axis2=-1))
+    Mpart = lambda Wx: g.from_qp((1j / 8) * Wx * (d2t[..., None, :] - d2t[..., :, None]))
+    driven_metric = cur(g.Pd(DC)) + cur(g.G(DB)) + cur(-g.G(DA, 2)) + cur(g.G(Mpart(Wmet)))
+    connection = cur(g.G(Mpart(Wconn)))
+    # split of the connection part: dipole of the metric (by parts) and the rest
+    re_e = np.where(off, (Wt - 2j * re * de_mn) / ie, 0)                               # r^e_{mn;e}
+    rc_e = np.where(off, (g.to_qp(Wce) - 1j * rc * de_mn - 1j * re * dc_mn) / ie, 0)  # r^c_{mn;e}
+    L = g.L
+    F = np.where(off, (L[..., :, None] + L[..., None, :]) * (-Lqp) * (d2t[..., None, :] - d2t[..., :, None]), 0)
+    c0 = -A * g.meas * g.nambu * (-1.0 / 16)
+    tr = lambda X: float(np.real(np.sum(X)))
+    sw = lambda X: np.swapaxes(X, -1, -2)
+    Q = sw(rc) * re
+    dde = lambda X: e[0] * g.dk(X, 0) + e[1] * g.dk(X, 1)
+    driven_dipole = c0 * 0.5 * tr(F * dde(Q))
+    rest = c0 * 0.5 * tr(F * (sw(rc) * re_e - sw(rc_e) * re))
+    Wsplit = _moyal_split_dir(g, T, c, e)
+    out = dict(driven_metric=driven_metric, driven_dipole=driven_dipole, rest=rest,
+               driven_connection_check=connection - driven_dipole - rest, **Wsplit)
+    out["metric"] = driven_metric + Wsplit["W_metric"]
+    out["dipole"] = driven_dipole + Wsplit["W_dipole"]
+    out["dispersion"] = Wsplit["W_disp"]
+    out["total"] = out["metric"] + out["dipole"] + out["dispersion"] + rest
+    return out
+
+
+def _moyal_split_dir(g, T, c, e):
+    """_moyal_split for current c and a gradient along the unit vector e (component c;ee)."""
+    A = g.cell_area
+    off = g.offmask; ie = np.where(off, 1j * g.Lqp, 1.0)
+    r = [np.where(off, g.to_qp(g.V[i]) / ie, 0) for i in (0, 1)]
+    sw = lambda X: np.swapaxes(X, -1, -2)
+    G = {(i, j): np.real(r[i] * sw(r[j])) for i in (0, 1) for j in (0, 1)}
+    lam = g.L ** 2
+    lnm = lam[..., :, None] - lam[..., None, :]
+    _, d2 = g._dT_N0(T)
+    d2n = np.real(np.diagonal(g.to_qp(d2), axis1=-2, axis2=-1))
+    disp = met = dip = 0.0
+    pre = -g.meas * g.nambu / 16
+    for a, b in itertools.product((0, 1), repeat=2):
+        w = e[a] * e[b]
+        if w == 0:
+            continue
+        perms = [(a, b, c), (b, c, a), (c, a, b)]
+        dsp = g.dk(g.dk(g.dk(lam, a), b), c)
+        mt = -sum(6 * G[i, j] * g.dk(lnm, k) for i, j, k in perms) / 3
+        dp = -sum(3 * lnm * g.dk(G[i, j], k) for i, j, k in perms) / 3
+        disp += w * float(np.sum(d2n * dsp)); met += w * float(np.sum(d2n * np.sum(np.where(off, mt, 0), -1)))
+        dip += w * float(np.sum(d2n * np.sum(np.where(off, dp, 0), -1)))
+    return dict(W_disp=-A * pre * disp, W_metric=-A * pre * met, W_dipole=-A * pre * dip)
+
+
 # ------------------------------------------------------------------ orbital angular momentum
 def orbital_moments(g):
     """Orbital moment L^z of every band (wave-packet self-rotation, L = (r x v - v x r)/4; Go, An, Lee, Kim,

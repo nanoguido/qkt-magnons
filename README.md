@@ -115,7 +115,8 @@ stable for the interactions (the magnon Hamiltonian must be positive).
   (statistical drive), in `bulk.json`.
 * `decompose = true`: `kappa^(0)` of `component` (default `"x;yy"`) split by its origin, as in Table III of the
   paper: sectors `do`, `od`, `oo`, `M` of the driven density matrix and the current `W` of the local equilibrium,
-  itself split into dispersion, quantum metric and metric dipole -> `bulk_kappa0_sectors_<observable>.csv`.
+  itself split into dispersion, quantum metric and metric dipole; for heat also the geometric split of the whole
+  `kappa^(0)` (metric, metric dipole, dispersion, rest), as in Fig. 2(g) -> `bulk_kappa0_sectors_<observable>.csv`.
 * Ribbons with `profile = "plateau"`: the slope of `T` is uniform in the central part and fades to zero at the edges
   (`fade` = fraction of the half width on each side), as in Fig. 3 of the paper. With the gradient drive the run also
   gives the equilibrium magnetization profile `M(y)` and its value at the centre (the bulk magnetization).
@@ -167,7 +168,7 @@ stable for the interactions (the magnon Hamiltonian must be positive).
 
 ## Python use
 
-The analysis tools are in `qktmag.analysis`: `kappa0_sectors`, `second_order_exact`, `physical_currents`,
+The analysis tools are in `qktmag.analysis`: `kappa0_sectors`, `kappa0_geometry`, `second_order_exact`, `physical_currents`,
 `orbital_moments`, `orbital_response`, `ribbon_magnetization`, `plateau_profile`, `flake_cut_current`.
 
 

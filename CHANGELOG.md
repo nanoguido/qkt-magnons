@@ -17,6 +17,8 @@
 * `[units]` for spin currents (J/m); `[bulk] ordering` read from the input file.
 * Ribbons: `direction = "across"` (current along the gradient, `realspace.ribbon_cross_profile`), with pair-current
   fluxes through cuts as a conservation check; `examples/afm_armchair_ribbon.toml` (Fig. 3 geometry).
+* `analysis.kappa0_geometry`: metric / metric dipole / dispersion / rest split of the whole `kappa^(0)` (Fig. 2g of
+  the paper), added to `decompose` for heat.
 
 ## 0.2.0 (2026-12-13)
 

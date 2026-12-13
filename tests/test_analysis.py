@@ -107,3 +107,16 @@ def test_current_across_armchair_ribbon():
     assert abs((c[2.0] - c[1.0]) / 3 / so[2][1, 1, 1] - 1) < 5e-3     # 0.1% at Ny = Nkx = 60
     y, rows, cut = RS.ribbon_cross_profile(rib, T, 2.0, Nkx=20, cut_fluxes=True)
     assert cut["continuity"].max() < 1e-10                         # energy conservation of the pair currents
+
+
+def test_kappa0_geometry(afm_cfg, grid):
+    # Fig. 2(g) of the paper at k_BT = J1: metric, metric dipole (Christoffel), dispersion; two bands: no rest
+    d = AN.kappa0_geometry(grid, T)
+    for k, v in dict(metric=-0.065897, dipole=0.020503, dispersion=0.005048).items():
+        assert abs(d[k] - v) < 2e-6, k
+    assert abs(d["rest"]) < 1e-8 and abs(d["driven_connection_check"]) < 1e-8      # k-grid error
+    assert abs(d["total"] - R.second_order(grid, T)[0][0, 1, 1]) < 2e-7      # finite differences in k
+    # strained lattice, a mixed component (y;xy): the pieces still add up to kappa^(0)
+    gu = QKTGrid(afm_model(afm_cfg, u=0.1), N=100)
+    du = AN.kappa0_geometry(gu, T, (1, 0, 1))
+    assert abs(du["total"] - R.second_order(gu, T)[0][1, 0, 1]) < 1e-6
