@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 (unreleased)
+## 0.3.0 (2026-12-13)
 
 * Orbital angular momentum of the magnons (`orbital = true` in `[bulk]`; `analysis.orbital_moments`,
   `analysis.orbital_response`): Drude orbital current and branch-resolved polarization (SM of the paper).
