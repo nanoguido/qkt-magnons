@@ -184,6 +184,18 @@ pytest                    # Tables III-IV of the paper, gradient vs force, MnPS3
 | `mnps3.toml` | monolayer MnPS3 with exchange constants from neutron scattering (meV), currents in W/m |
 | `square_afm.toml` | a different lattice (square Néel antiferromagnet) |
 
+## Reproducing other works
+
+`examples/reproductions/` evaluates formulas of other works on the same magnon bands (`qktmag.literature`):
+
+* `kuwabara_nasu_fig5.py` reproduces Fig. 5 of A. Kuwabara and J. Nasu, Phys. Rev. B 114, 105107 (2026): their
+  intrinsic nonlinear thermal Hall conductivity, Eqs. (89)-(91), with its decomposition, and the curve of the
+  quantum kinetic theory of Varshney *et al.*, Phys. Rev. B 108, 165412 (2023), which they draw for comparison. The
+  latter is this package's force drive with Varshney's source ordering, adiabatic relaxation and the state only
+  (`literature.varshney_intrinsic`). Both agree with their figure (one common sign: their figure is drawn with the
+  y axis opposite to the lattice of their Eq. (86)), and the script adds this package's own result for the model.
+  `tests/test_literature.py` checks it.
+
 ## Data of the article
 
 `paper/figure_data/` holds the data of every figure of the article and its Supplemental Material, one CSV file

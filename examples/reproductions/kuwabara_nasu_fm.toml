@@ -1,0 +1,43 @@
+# Ferromagnet on the honeycomb lattice of Kuwabara and Nasu, Phys. Rev. B 114, 105107 (2026), Sec. IV (Eq. 86):
+# S = 1/2, J1 = J2 = J3 = 1 (ferromagnetic), D = 0.2, staggered field B = 0.1, anisotropy K = 0.2,
+# primitive vectors of unit length (nearest-neighbour distance 1/sqrt(3)).
+# Magnon Hamiltonian: h0 = 3 J S + 2 K S, h_x - i h_y = -J S sum_d e^{-i k.d}, h_z = B + 2 D S sum sin(k.a).
+
+[model]
+name = "FM honeycomb, Kuwabara-Nasu"
+S = 0.5
+quantum_anisotropy = false         # their h0 contains 2 K S: the classical form
+
+[lattice]
+a1 = [0.0, 1.0]
+a2 = [0.8660254037844386, 0.5]
+sites = [[0.0, 0.0], [0.5773502691896258, 0.0]]
+spins = [1, 1]
+
+[[interaction]]
+type = "heisenberg"
+J = -1.0                           # ferromagnetic
+shell = 1
+
+[[interaction]]
+type = "dmi"
+D = -0.2                           # = their D = +0.2 (our nu_ij orientation is opposite to theirs)
+shell = 2
+
+[anisotropy]
+K = -0.2                           # K (S^z)^2 with K < 0: easy axis, +2|K|S on every magnon
+
+[field]
+Bz = [0.1, -0.1]                   # staggered: h_z = +B on A, -B on B
+
+[calculation]
+temperatures = { start = 0.1, stop = 4.0, num = 14 }
+
+[bulk]
+N = 150
+observables = ["heat"]
+drives = ["gradient", "force"]
+orders = [2]
+
+[output]
+folder = "results/kuwabara_nasu_fm"

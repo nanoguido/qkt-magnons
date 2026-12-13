@@ -9,6 +9,8 @@
   potential for the spin current; both checked against each other.
 * Temperatures in kelvin in the log when `[units] temperature = "K"`.
 * Continuous integration (GitHub Actions, Python 3.9 and 3.12).
+* `qktmag.literature` and `examples/reproductions/`: Fig. 5 of Kuwabara and Nasu (2026), Eqs. (89)-(91), and the
+  curve of Varshney et al. (2023) on the same bands; force drive option `ordering = "varshney"`.
 
 ## 0.2.0 (2026-12-13)
 

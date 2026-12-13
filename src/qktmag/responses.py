@@ -128,7 +128,7 @@ def _force_tau0_correction(g, T, e, c, tau_inf=200.0, relaxation="same", observa
     return tr(j0, dZ) + tr(J1, rho1) + tr(J2, N0) - 0.25 * tr(j0, DDN0)
 
 
-def second_order(g, T, observable="heat", drive="gradient", transport=True, relaxation="same"):
+def second_order(g, T, observable="heat", drive="gradient", transport=True, relaxation="same", ordering="luttinger"):
     """
     Second-order coefficients per cell, kappa^(n)_{c;ab} (or alpha), n = 2 (Drude), 1 (Berry-curvature dipole),
     0 (intrinsic), as arrays [c, a, b] symmetric in (a, b).  transport=True adds to n = 0 the current of the
@@ -136,6 +136,9 @@ def second_order(g, T, observable="heat", drive="gradient", transport=True, rela
     relaxation (force drive only): 'same' (default; every order relaxes at 1/tau, as the gradient, so the two drives
     are compared on equal terms) or 'adiabatic' (order n relaxes at n/tau, as in Varshney et al.; Drude halved).
     The statistical drive always relaxes at 1/tau towards the local equilibrium.
+    ordering (force drive only): 'luttinger' (default, K_psi = K + (1/2){K, psi}) or 'varshney' (the source term of
+    Varshney et al., PRB 108, 165412 (2023), Eq. 2, with the interband Berry connection).  The force's own current
+    (transport=True) is derived for the Luttinger ordering; with 'varshney' use transport=False (state only).
     Returns dict {2: (2,2,2), 1: ..., 0: ...}.
     """
     sg = _sign(observable); A = g.cell_area
@@ -156,9 +159,9 @@ def second_order(g, T, observable="heat", drive="gradient", transport=True, rela
             for c, a, b in itertools.product((0, 1), repeat=3):
                 if b < a:
                     continue
-                X = g.nonlinear(T, c, a, b, kind=observable, relaxation=relaxation)[key[n]]
+                X = g.nonlinear(T, c, a, b, kind=observable, form=ordering, relaxation=relaxation)[key[n]]
                 out[n][c, a, b] = out[n][c, b, a] = -A * sg * X / T ** 2
-        if transport:
+        if transport and ordering == "luttinger":
             for c in (0, 1):
                 ex, ey = np.array([1.0, 0.0]), np.array([0.0, 1.0])
                 fc = lambda e: _force_tau0_correction(g, T, e, c, relaxation=relaxation, observable=observable)
