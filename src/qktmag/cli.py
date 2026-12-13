@@ -122,6 +122,7 @@ def run_bulk(model, cfg, Ts, folder):
     transport = bool(b.get("transport", True))
     taus = [float(t) for t in b.get("tau", [])]
     relax = b.get("relaxation", "same")
+    ordering = b.get("ordering", "luttinger")
     decompose = bool(b.get("decompose", False))
     exact_taus = [float(t) for t in b.get("exact_tau", [])]
     comp = parse_comp(b.get("component", "x;yy"))
@@ -138,7 +139,7 @@ def run_bulk(model, cfg, Ts, folder):
                     row[f"linear_{tag}"] = R.linear(g, T, o, d)
                 if 2 in orders:
                     t0 = time.time()
-                    so = R.second_order(g, T, o, d, transport=transport, relaxation=relax)
+                    so = R.second_order(g, T, o, d, transport=transport, relaxation=relax, ordering=ordering)
                     row[f"second_{tag}"] = {f"n={n}": {_comp(c, a, bb): so[n][c, a, bb]
                                                       for c in (0, 1) for a in (0, 1) for bb in (a, 1) if bb >= a}
                                             for n in (2, 1, 0)}
@@ -179,7 +180,7 @@ def run_bulk(model, cfg, Ts, folder):
                 P.write_csv(rows, os.path.join(folder, f"bulk_kappa0_sectors_{o}.csv"))
                 _log(f"  kappa0 by sectors ({b.get('component', 'x;yy')}) -> bulk_kappa0_sectors_{o}.csv")
     if "units" in cfg:
-        run_units(res, cfg, folder, comp)
+        run_units(res, cfg, folder, comp, model["lattice"].cell_area, obs)
     if cfg.get("output", {}).get("plots", True) and len(Ts) > 1:
         for p in P.bulk_plots(res, folder):
             _log(f"  figure -> {p}")
@@ -187,30 +188,55 @@ def run_bulk(model, cfg, Ts, folder):
     return res
 
 
-def run_units(res, cfg, folder, comp):
-    """Physical currents (W/m) of the heat response, statistical drive, for the [units] table."""
+def run_units(res, cfg, folder, comp, area, observables=("heat",)):
+    """Physical currents of the statistical drive for the [units] table: heat in W/m, spin in J/m."""
     u = cfg["units"]
     E0, a = float(u["energy_meV"]), float(u["length_A"])
     taus = u.get("tau_ps", [10.0]); taus = taus if isinstance(taus, list) else [taus]
     gT = float(u.get("gradT_K_per_um", 1.0)); Kph = u.get("phonon_sheet_conductance")
-    area = cfg["_cell_area"]
-    key = _comp(*comp); c, aa, _ = comp
-    lin_key = "xx" if c == 0 else "yy"
-    rows = []
-    for r in res:
-        sec, lin = r.get("second_heat_gradient"), r.get("linear_heat_gradient")
-        if not sec or not lin:
+    key = _comp(*comp)
+    for o in observables:
+        rows = []
+        for r in res:
+            sec, lin = r.get(f"second_{o}_gradient"), r.get(f"linear_{o}_gradient")
+            if not sec or not lin:
+                continue
+            for t in taus:
+                p = AN.physical_currents(sec["n=2"][key], sec["n=1"][key], sec["n=0"][key], lin["drude_xx"], r["T"],
+                                         area, E0, a, float(t), gT, None if Kph is None else float(Kph), observable=o)
+                rows.append(dict(T=r["T"], T_K=r["T"] * E0 * AN.MEV / AN.KB, tau_ps=t, **p))
+        if not rows:
+            _log(f"  [units] {o}: needs [bulk] with drives 'gradient' and orders [1, 2]")
             continue
-        for t in taus:
-            p = AN.physical_currents(sec["n=2"][key], sec["n=1"][key], sec["n=0"][key], lin["drude_xx"], r["T"],
-                                     area, E0, a, float(t), gT, None if Kph is None else float(Kph))
-            rows.append(dict(T=r["T"], T_K=r.get("T_K", r["T"] * E0 * AN.MEV / AN.KB), tau_ps=t, **p))
-    if not rows:
-        _log("  [units] needs [bulk] with observables 'heat', drives 'gradient' and orders [1, 2]")
-        return
-    P.write_csv(rows, os.path.join(folder, "physical.csv"))
-    _log(f"  physical currents (W/m, |grad T| = {gT:g} K/um, component {cfg['units'].get('component', 'x;yy')})"
-         f" -> physical.csv")
+        name = "physical.csv" if o == "heat" else f"physical_{o}.csv"
+        P.write_csv(rows, os.path.join(folder, name))
+        _log(f"  physical {o} currents ({'W/m' if o == 'heat' else 'J/m (hbar per s and m)'}, |grad T| = {gT:g} K/um,"
+             f" component {key}) -> {name}")
+
+
+def run_torus(model, cfg, Ts, folder):
+    """Closed ribbon (no edges) with T = T0 + (g/q) sin(q y): net current (zero) and local coefficient."""
+    r = cfg["torus"]
+    Ny, Nkx = int(r.get("Ny", 120)), int(r.get("Nkx", 80))
+    taus = [float(t) for t in r.get("tau", [0.0, 1.0])]
+    obs = r.get("observables", ["heat"])
+    A = model["lattice"].cell_area
+    _log(f"[torus] Ny = {Ny}, Nkx = {Nkx}, tau = {taus}, T = {tlist(Ts)}")
+    _log("  note: the local coefficient converges to the bulk as (q l)^2, q = 2 pi / width, l = mean free path;"
+         " compare two widths (Ny, 2 Ny) and extrapolate")
+    out = []
+    for T in Ts:
+        for tau in taus:
+            for o in obs:
+                t0 = time.time()
+                y, rows, q = RS.torus_profile(model, Ny, T, tau, Nkx=Nkx, kind=o)
+                c = AN.torus_coefficients(y, rows[2], q, A, o)
+                out.append(dict(T=T, tau=tau, observable=o, y=y, second_order_current=rows[2], **c))
+                _log(f"  T = {tstr(T)} tau = {tau:g} {o}: net current through a section {c['mean']:+.1e},"
+                     f" local coefficient {c['local']:+.6g} ({time.time() - t0:.1f} s)")
+    with open(os.path.join(folder, "torus.json"), "w") as f:
+        json.dump(_jsonable(out), f, indent=1)
+    return out
 
 
 def run_ribbon(model, cfg, Ts, folder):
@@ -219,11 +245,15 @@ def run_ribbon(model, cfg, Ts, folder):
     taus = [float(t) for t in r.get("tau", [5.0])]
     obs = r.get("observables", ["heat"]); drives = r.get("drives", ["gradient"])
     relax = r.get("relaxation", "same")
+    direction = r.get("direction", "along")
+    if direction not in ("along", "across"):
+        raise C.ConfigError("[ribbon] direction must be 'along' (current along x) or 'across' (along y)")
     rib = RS.Ribbon(model, Ny)
     prof = r.get("profile", "linear")
     s = None
     if prof == "plateau":
-        s = AN.plateau_profile(rib.r[:, 1] - rib.y0, rib.W, float(r.get("fade", 0.25)))
+        fade = float(r.get("fade", 0.25))
+        s = lambda yy, W=rib.W, f=fade: AN.plateau_profile(yy, W, f)        # evaluated at pair midpoints (Weyl)
     elif prof != "linear":
         raise C.ConfigError("[ribbon] profile must be 'linear' or 'plateau'")
     A = model["lattice"].cell_area
@@ -237,7 +267,10 @@ def run_ribbon(model, cfg, Ts, folder):
                 for d in drives:
                     t0 = time.time()
                     sg = 1.0 if o == "heat" else -1.0
-                    if d == "gradient":
+                    if d == "gradient" and direction == "across":
+                        y, rows = RS.ribbon_cross_profile(rib, T, tau, Nkx=Nkx, s=s, kind=o)
+                        k2 = -A * sg * rows[2]                       # j_y per (d_yT)^2: compare kappa_{y;yy}
+                    elif d == "gradient":
                         y, rows, I = RS.ribbon_profile(rib, T, tau, Nkx=Nkx, kind=o, s=s)
                         k2 = -A * sg * rows[2]                       # per (d_yT)^2
                     else:
@@ -246,11 +279,13 @@ def run_ribbon(model, cfg, Ts, folder):
                     mid = np.abs(y) < max(2 * model["lattice"].a2[1], 0.1 * rib.W)   # centre of the ribbon
                     rec = dict(T=T, tau=tau, observable=o, drive=d, profile=prof, y=y, coefficient_profile=k2,
                                centre=float(k2[mid].mean()), equilibrium_current=rows[0], first_order=rows[1])
-                    if d == "gradient":
+                    rec["direction"] = direction if d == "gradient" else "along"
+                    if d == "gradient" and direction == "along":
                         Mprof, Mc = AN.ribbon_magnetization(y, rows[0], A, model["lattice"].a2[1], o)
                         rec.update(magnetization_profile=Mprof, magnetization_centre=Mc)
                     out.append(rec)
-                    extra = f", equilibrium M at the centre {rec['magnetization_centre']:+.6g}" if d == "gradient" else ""
+                    extra = (f", equilibrium M at the centre {rec['magnetization_centre']:+.6g}"
+                             if "magnetization_centre" in rec else "")
                     _log(f"  T = {tstr(T)} tau = {tau:g} {o}/{d}: centre second-order coefficient {rec['centre']:+.6g}"
                          f"{extra} ({time.time() - t0:.1f} s)")
     with open(os.path.join(folder, "ribbon.json"), "w") as f:
@@ -317,7 +352,6 @@ def run_light(model, cfg, Ts, folder):
 def cmd_run(cfg, folder):
     model = cmd_check(cfg)
     Ts = C.temperatures(cfg.get("calculation", {}).get("temperatures", 1.0))
-    cfg["_cell_area"] = model["lattice"].cell_area
     u = cfg.get("units", {})
     if u.get("temperature", "code") == "K":
         Ts = [AN.temperature_to_code(t, float(u["energy_meV"])) for t in Ts]
@@ -325,11 +359,12 @@ def cmd_run(cfg, folder):
     else:
         _TK["factor"] = None
     done = False
-    for name, fn in (("bulk", run_bulk), ("ribbon", run_ribbon), ("flake", run_flake), ("light", run_light)):
+    for name, fn in (("bulk", run_bulk), ("ribbon", run_ribbon), ("torus", run_torus), ("flake", run_flake),
+                     ("light", run_light)):
         if name in cfg:
             fn(model, cfg, Ts, folder); done = True
     if not done:
-        _log("nothing to run: add a [bulk], [ribbon], [flake] or [light] table to the input file")
+        _log("nothing to run: add a [bulk], [ribbon], [torus], [flake] or [light] table to the input file")
 
 
 def main(argv=None):

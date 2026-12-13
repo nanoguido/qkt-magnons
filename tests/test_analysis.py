@@ -76,3 +76,34 @@ def test_orbital_moments(afm_cfg):
     ou = AN.orbital_response(QKTGrid(afm_model(afm_cfg, u=0.1), N=150), T)
     px, mx = ou["polarization"]["eta+"][0], ou["polarization"]["eta-"][0]
     assert abs(px - 6.6e-3) < 5e-5 and abs(px + mx) < 1e-12
+
+
+def test_torus_no_net_current_and_local_coefficient(afm_cfg, grid):
+    # closed ribbon: nothing crosses a section at second order; the local coefficient is j^W at tau = 0 and
+    # converges to the bulk as (q l)^2 (Richardson extrapolation of two widths)
+    m = afm_model(afm_cfg); A = m["lattice"].cell_area
+    y, rows, q = RS.torus_profile(m, 60, T, 0.0, Nkx=60)
+    c = AN.torus_coefficients(y, rows[2], q, A)
+    assert abs(c["mean"]) < 1e-10
+    assert abs(c["local"] / (-A * R.moyal_tensor(grid, T)[0, 1, 1]) - 1) < 2e-2
+    loc = {}
+    for Ny in (80, 160):
+        y, rows, q = RS.torus_profile(m, Ny, T, 1.0, Nkx=60)
+        loc[Ny] = AN.torus_coefficients(y, rows[2], q, A)["local"]
+    so = R.second_order(grid, T)
+    assert abs((loc[160] + (loc[160] - loc[80]) / 3) / (so[2][0, 1, 1] + so[0][0, 1, 1]) - 1) < 1e-2
+
+
+def test_current_across_armchair_ribbon():
+    # armchair ribbon (examples/afm_armchair_ribbon.toml): local current across the ribbon at the centre equals the
+    # bulk kappa_{y;yy}: j^W exactly at tau = 0, the Drude term from tau = 1, 2
+    m = C.model_from_config(C.load(os.path.join(EX, "afm_armchair_ribbon.toml"))); A = m["lattice"].cell_area
+    g = QKTGrid(m, N=100); so = R.second_order(g, T)
+    rib = RS.Ribbon(m, 60); c = {}
+    for tau in (0.0, 1.0, 2.0):
+        y, rows = RS.ribbon_cross_profile(rib, T, tau, Nkx=60)
+        c[tau] = (-A * rows[2])[np.abs(y) < 3].mean()
+    assert abs(c[0.0] / (-A * R.moyal_tensor(g, T)[1, 1, 1]) - 1) < 1e-3
+    assert abs((c[2.0] - c[1.0]) / 3 / so[2][1, 1, 1] - 1) < 5e-3     # 0.1% at Ny = Nkx = 60
+    y, rows, cut = RS.ribbon_cross_profile(rib, T, 2.0, Nkx=20, cut_fluxes=True)
+    assert cut["continuity"].max() < 1e-10                         # energy conservation of the pair currents

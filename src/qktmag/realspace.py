@@ -54,11 +54,13 @@ def _check_a1(lat):
 
 # ------------------------------------------------------------------ ribbon
 class Ribbon:
-    """Ribbon periodic along a1 (= x), N_y cells along a2."""
+    """Ribbon periodic along a1 (= x), N_y cells along a2.  periodic=True closes it along a2 as well (a torus,
+    no edges); then the temperature profile must be periodic too (see torus_profile)."""
 
-    def __init__(self, model, Ny):
+    def __init__(self, model, Ny, periodic=False):
         lat = model["lattice"]; _check_a1(lat)
-        self.lat, self.Ny = lat, Ny
+        self.lat, self.Ny, self.periodic = lat, Ny, periodic
+        self.pos = np.asarray(model["pos"], float)
         self.d = np.asarray(model["metric"]).shape[0]
         self.eta1 = np.diag(np.asarray(model["metric"], float))
         self.t = model["hoppings"]
@@ -78,33 +80,50 @@ class Ribbon:
         for (n1, n2), tt in self.t.items():
             for i2 in range(self.Ny):
                 j2 = i2 + n2
-                if j2 < 0 or j2 >= self.Ny:
+                if self.periodic:
+                    j2 %= self.Ny
+                elif j2 < 0 or j2 >= self.Ny:
                     continue
                 for s in range(d):
                     for sp in range(d):
                         if tt[s, sp] == 0:
                             continue
                         a, b = i2 * d + s, j2 * d + sp
-                        dx = self.r[b, 0] + n1 * a1x - self.r[a, 0]
+                        dx = self.r[b, 0] + n1 * a1x - self.r[a, 0]          # to the image site (torus: R ~ R + Ny a2)
+                        dxb = self.pos[sp, 0] - self.pos[s, 0] + n1 * a1x + n2 * self.lat.a2[0]   # the bond itself
                         ph = np.exp(1j * kx * dx)
                         H[a, b] += tt[s, sp] * ph
-                        dH[a, b] += 1j * dx * tt[s, sp] * ph
+                        dH[a, b] += 1j * dxb * tt[s, sp] * ph                 # velocity: physical bond vector
         return H, dH
 
 
 def ribbon_profile(rib, T, tau, Nkx=160, s=None, kind="heat"):
     """
-    Current j_x per row at orders 0, 1, 2 in g for the REAL temperature profile T = T0 + g y (or T0 + g s, s per site).
+    Current j_x per row at orders 0, 1, 2 in g for the REAL temperature profile T = T0 + g y, or T0 + g s(y).
+    s: None (linear), a function of y measured from the centre (curved profiles: the local equilibrium is the Weyl
+    one, [N0(T(y_ij))]_ij at the midpoint of each pair), or an array per site (symmetric operator ordering, exact
+    only for a linear profile).
     Returns yrow (Ny,), rows (3, Ny) [current density per order], I (3,) [total current through the cut / width].
     """
-    y = rib.r[:, 1] - rib.y0 if s is None else s
+    smid = None
+    if callable(s):
+        yc = rib.r[:, 1] - rib.y0
+        smid = s(0.5 * (yc[:, None] + yc[None, :]))
+        y = None
+    else:
+        y = rib.r[:, 1] - rib.y0 if s is None else s
     Lx = rib.lat.a1[0]; d = rib.d; eta = rib.eta
     j = np.zeros((3, rib.M)); I = np.zeros(3)
     for kx in (np.arange(Nkx) + 0.5) / Nkx * 2 * np.pi / Lx:
         H, dH = rib.H(kx)
         L, Tm, Ti = colpa(H, eta)
-        P = Ti @ (y[:, None] * Tm)
-        F = local_eq(P, *occupations(L, T))
+        if smid is None:
+            P = Ti @ (y[:, None] * Tm)
+            F = local_eq(P, *occupations(L, T))
+        else:
+            w0, X1, X2 = occupations(L, T)
+            site = lambda w: Tm @ (w[:, None] * Ti)
+            F = [np.diag(w0).astype(complex), Ti @ (smid * site(X1)) @ Tm, 0.5 * (Ti @ (smid ** 2 * site(X2)) @ Tm)]
         den = 1.0 + 1j * tau * (L[:, None] - L[None, :])
         K = eta[:, None] * H; dK = eta[:, None] * dH
         if kind == "heat":
@@ -120,6 +139,107 @@ def ribbon_profile(rib, T, tau, Nkx=160, s=None, kind="heat"):
     rows = j.reshape(3, rib.Ny, d).sum(-1)
     yrow = rib.r[:, 1].reshape(rib.Ny, d).mean(-1) - rib.y0
     return yrow, rows, I
+
+
+def torus_profile(model, Ny, T, tau, Nkx=120, kind="heat"):
+    """
+    Closed ribbon (torus, no edges): periodic along a1 and along Ny a2 (the closure shifts x by Ny a2_x), with the
+    periodic temperature T(y) = T0 + g s(y), s = sin(q y)/q, q = 2 pi / (Ny a2_y), so that d_yT = g cos(q y).
+    The local equilibrium is the Weyl one, rho_loc,ij = [N0(T(y_ij))]_ij with y_ij the midpoint (minimum image) of
+    sites i and j; for a linear profile it equals the symmetric ordering used in ribbon_profile, for a curved one not.
+    Steady state: relaxation to rho_loc at rate 1/tau, as in the ribbon.  Returns yrow (Ny,), rows (3, Ny) per
+    order in g, and q; the second-order current is j = a (d_yT)^2 + b' dT d_y^2T (see analysis.torus_coefficients).
+    """
+    rib = Ribbon(model, Ny, periodic=True)
+    d, M, eta, Lx = rib.d, rib.M, rib.eta, rib.lat.a1[0]
+    a2 = np.asarray(rib.lat.a2, float); Ly = Ny * a2[1]; q = 2 * np.pi / Ly
+    y = rib.r[:, 1]
+    dy = y[None, :] - y[:, None]; dy -= Ly * np.round(dy / Ly)
+    smid = np.sin(q * (y[:, None] + 0.5 * dy)) / q                         # s at the midpoint of each pair
+    J = np.zeros((3, M))
+    Qv = None if kind == "heat" else np.tile(rib.Q1, Ny)
+    for kx in (np.arange(Nkx) + 0.5) / Nkx * 2 * np.pi / Lx:
+        H = np.zeros((M, M), complex); dH = np.zeros((M, M), complex)
+        for (n1, n2), tt in rib.t.items():
+            for i2 in range(Ny):
+                j2 = i2 + n2; j2w = j2 % Ny; wrap = (j2 - j2w) // Ny
+                for s_ in range(d):
+                    for sp in range(d):
+                        if tt[s_, sp] == 0:
+                            continue
+                        a, b = i2 * d + s_, j2w * d + sp
+                        dx = rib.r[b, 0] + wrap * Ny * a2[0] + n1 * Lx - rib.r[a, 0]     # physical bond, x
+                        ph = np.exp(1j * kx * dx)
+                        H[a, b] += tt[s_, sp] * ph; dH[a, b] += 1j * dx * tt[s_, sp] * ph
+        L, Tm, Ti = colpa(H, eta)
+        w0, X1, X2 = occupations(L, T)
+        site = lambda w: Tm @ (w[:, None] * Ti)                            # diag(w) in the site basis
+        F = [np.diag(w0).astype(complex), Ti @ (smid * site(X1)) @ Tm, 0.5 * (Ti @ (smid ** 2 * site(X2)) @ Tm)]
+        den = 1.0 + 1j * tau * (L[:, None] - L[None, :])
+        K = eta[:, None] * H; dK = eta[:, None] * dH
+        J0 = 0.5 * (K @ dK + dK @ K) if Qv is None else 0.5 * (Qv[:, None] * dK + dK * Qv[None, :])
+        for n in range(3):
+            Ns = Tm @ (F[n] / den) @ Ti
+            J[n] += np.real(np.einsum("ij,ji->i", J0, Ns))
+    J *= rib.nambu / (Nkx * Lx * a2[1])
+    rows = J.reshape(3, Ny, d).sum(-1)
+    yrow = y.reshape(Ny, d).mean(-1)
+    return yrow, rows, q
+
+
+def ribbon_cross_profile(rib, T, tau, Nkx=160, s=None, kind="heat", cut_fluxes=False):
+    """
+    Current ACROSS the ribbon (along y, the finite direction), orders 0, 1, 2 in g, for T = T0 + g s(y)
+    (s: None for linear, or a function of y from the centre; Weyl local equilibrium at pair midpoints).
+    Local current density per row with the symmetrized vertex (1/2){K, D_yK}, D_yK = eta i[H, y] built from the real
+    positions: the same definition as the bulk and as the current along the ribbon (ribbon_profile).
+    Returns yrow (Ny,), rows (3, Ny) in engine units per g^n.  With cut_fluxes=True also the pair-current fluxes
+    through the horizontal cuts between rows and their continuity errors (spin i(K_ir N_ri - N_ir K_ri), energy
+    Im[(H eta H)_ir (N eta)_ri]): a check of the conservation laws; the energy flux through a cut follows a
+    different, two-site definition of the energy density and differs from the local current at order tau^0.
+    """
+    yc = rib.r[:, 1] - rib.y0
+    sf = (lambda yy: yy) if s is None else s
+    smid = sf(0.5 * (yc[:, None] + yc[None, :]))
+    Lx = rib.lat.a1[0]; d, Ny, eta = rib.d, rib.Ny, rib.eta
+    dy = rib.r[None, :, 1] - rib.r[:, None, 1]                       # y_b - y_a
+    Qv = None if kind == "heat" else np.tile(rib.Q1, Ny)
+    j = np.zeros((3, rib.M))
+    row = np.repeat(np.arange(Ny), d)
+    below = [row <= c for c in range(Ny - 1)]
+    flux = np.zeros((3, Ny - 1)); cont = np.zeros(3)
+    for kx in (np.arange(Nkx) + 0.5) / Nkx * 2 * np.pi / Lx:
+        H, _ = rib.H(kx)
+        L, Tm, Ti = colpa(H, eta)
+        w0, X1, X2 = occupations(L, T)
+        site = lambda w: Tm @ (w[:, None] * Ti)
+        F = [np.diag(w0).astype(complex), Ti @ (smid * site(X1)) @ Tm, 0.5 * (Ti @ (smid ** 2 * site(X2)) @ Tm)]
+        den = 1.0 + 1j * tau * (L[:, None] - L[None, :])
+        K = eta[:, None] * H; dKy = eta[:, None] * (1j * dy * H)
+        J0 = 0.5 * (K @ dKy + dKy @ K) if Qv is None else 0.5 * (Qv[:, None] * dKy + dKy * Qv[None, :])
+        HeH = H @ (eta[:, None] * H)
+        for n in range(3):
+            Ns = Tm @ (F[n] / den) @ Ti
+            j[n] += np.real(np.einsum("ij,ji->i", J0, Ns))
+            if cut_fluxes:
+                if kind == "heat":
+                    Jm = np.imag(HeH * (Ns * eta[None, :]).T)
+                    acc = np.real(np.einsum("ij,ji->i", H, (Tm @ (F[n] * (1.0 / den - 1.0)) @ Ti) * eta[None, :]))
+                else:
+                    Jm = np.real(1j * (K * Ns.T - Ns * K.T))
+                    acc = -np.real(np.diag(Tm @ (F[n] * (1.0 / den - 1.0)) @ Ti))
+                if tau > 0:
+                    cont[n] = max(cont[n], float(np.abs(Jm.sum(1) - acc / tau).max()))
+                for c in range(Ny - 1):
+                    flux[n, c] += -np.sum(Jm[np.ix_(below[c], ~below[c])])
+    j *= rib.nambu / (Nkx * Lx * rib.lat.a2[1])
+    rows = j.reshape(3, Ny, d).sum(-1)
+    yrow = yc.reshape(Ny, d).mean(-1)
+    if not cut_fluxes:
+        return yrow, rows
+    flux *= rib.nambu / (Nkx * Lx)
+    ycut = 0.5 * (yrow[1:] + yrow[:-1])
+    return yrow, rows, dict(ycut=ycut, flux=flux, continuity=cont)
 
 
 def ribbon_force_profile(rib, T, tau, Nkx=160, s=None, relaxation="same", kind="heat"):

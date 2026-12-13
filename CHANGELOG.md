@@ -11,6 +11,12 @@
 * Continuous integration (GitHub Actions, Python 3.9 and 3.12).
 * `qktmag.literature` and `examples/reproductions/`: Fig. 5 of Kuwabara and Nasu (2026), Eqs. (89)-(91), and the
   curve of Varshney et al. (2023) on the same bands; force drive option `ordering = "varshney"`.
+* `[torus]`: closed ribbon with a periodic temperature profile; zero net current, local coefficient (`j^W` at
+  `tau = 0`, bulk as `(q l)^2 -> 0`).
+* Curved temperature profiles (torus, ribbon plateau) use the Weyl local equilibrium at pair midpoints.
+* `[units]` for spin currents (J/m); `[bulk] ordering` read from the input file.
+* Ribbons: `direction = "across"` (current along the gradient, `realspace.ribbon_cross_profile`), with pair-current
+  fluxes through cuts as a conservation check; `examples/afm_armchair_ribbon.toml` (Fig. 3 geometry).
 
 ## 0.2.0 (2026-12-13)
 

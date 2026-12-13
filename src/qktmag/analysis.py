@@ -143,9 +143,10 @@ def second_order_exact(g, T, tau, observable="heat", transport=True):
 
 # ------------------------------------------------------------------ physical units
 def physical_currents(kappa2, kappa1, kappa0, kappa_lin, T, cell_area, energy_meV, length_A, tau_ps, gradT_K_per_um,
-                      phonon_sheet_conductance=None):
+                      phonon_sheet_conductance=None, observable="heat"):
     """
-    Currents per unit width (W/m) for a gradient |grad T| (K/um) along the drive direction and a relaxation time (ps).
+    Currents per unit width for a gradient |grad T| (K/um) along the drive direction and a relaxation time (ps):
+    heat in W/m; spin (observable='spin', counted in units of hbar) in J/m, i.e. hbar times magnons per s and m.
       kappa2, kappa1, kappa0 : second-order coefficients (per cell, code units) of the chosen component
       kappa_lin              : linear longitudinal coefficient per tau (kappa_xx / tau, per cell, code units)
       energy_meV             : the code's energy unit in meV;  length_A : the code's length unit in Angstrom
@@ -156,14 +157,14 @@ def physical_currents(kappa2, kappa1, kappa0, kappa_lin, T, cell_area, energy_me
     E0 = energy_meV * MEV; a = length_A * 1e-10
     t = tau_ps * 1e-12 * E0 / HBAR                     # tau in code units
     dT = KB * gradT_K_per_um * 1e6 * a / E0            # gradient in code units (energy / length)
-    jW = E0 ** 2 / (HBAR * a)                          # code current density unit -> W/m
+    jW = E0 ** 2 / (HBAR * a) if observable == "heat" else E0 / a   # code current density unit -> W/m or J/m
     dens = lambda k: k / cell_area                     # per cell -> density
     j2d = -dens(kappa2) * t ** 2 * dT ** 2 * jW
     j2i = -dens(kappa0) * dT ** 2 * jW
     j2 = -dens(t ** 2 * kappa2 + t * kappa1 + kappa0) * dT ** 2 * jW
     j1 = -dens(kappa_lin) * t * dT * jW
     out = dict(j2=j2, j2_drude=j2d, j2_intrinsic=j2i, j1=j1, ratio=abs(j2 / j1) if j1 else float("nan"))
-    if phonon_sheet_conductance is not None:
+    if phonon_sheet_conductance is not None and observable == "heat":
         g_SI = gradT_K_per_um * 1e6
         K_mag = abs(j1) / g_SI                          # magnon sheet conductance, W/K
         out["c_m_per_K"] = abs(j2) / (g_SI ** 2 * (K_mag + phonon_sheet_conductance))
@@ -184,6 +185,20 @@ def ribbon_magnetization(yrow, equilibrium_rows, cell_area, a2y, observable="hea
     M = sg * cell_area * np.cumsum(equilibrium_rows) * a2y
     mid = len(M) // 2
     return M, float(M[mid])
+
+
+def torus_coefficients(y, rows2, q, cell_area, observable="heat"):
+    """
+    From the second-order current of a closed ribbon with T = T0 + (g/q) sin(q y) (realspace.torus_profile):
+    j = a (d_yT)^2 + b' dT d_y^2T has mean (a - b')/2 and cos(2 q y) harmonic (a + b')/2.
+    Returns dict mean (the net current, per g^2) and local (a, the local coefficient), per cell in the sign convention
+    of responses.py: compare 'local' with sum_n tau^n kappa^(n)_{x;yy}; 'mean' vanishes (a total derivative).
+    """
+    sg = R._sign(observable)
+    M = np.stack([np.ones_like(y), np.cos(2 * q * y), np.sin(2 * q * y)], 1)
+    m, h, _ = np.linalg.lstsq(M, rows2, rcond=None)[0]
+    conv = lambda v: -cell_area * sg * v
+    return dict(mean=conv(m), local=conv(m + h))
 
 
 def plateau_profile(y, width, fade=0.25):

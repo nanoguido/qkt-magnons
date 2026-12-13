@@ -105,8 +105,9 @@ stable for the interactions (the magnon Hamiltonian must be positive).
 
 | table | keys |
 |---|---|
-| `[bulk]` | `N`, `observables` (`heat`, `spin`), `drives` (`gradient`, `force`), `orders` (`1`, `2`), `transport` (default true), `tau`, `relaxation`, `exact_tau`, `decompose`, `component`, `orbital` |
-| `[ribbon]` | `Ny` (cells across), `Nkx`, `tau` (list), `observables`, `drives`, `relaxation`, `profile` (`"linear"` or `"plateau"`), `fade` |
+| `[bulk]` | `N`, `observables` (`heat`, `spin`), `drives` (`gradient`, `force`), `orders` (`1`, `2`), `transport` (default true), `tau`, `relaxation`, `ordering`, `exact_tau`, `decompose`, `component`, `orbital` |
+| `[ribbon]` | `Ny` (cells across), `Nkx`, `tau` (list), `observables`, `drives`, `relaxation`, `profile` (`"linear"` or `"plateau"`), `fade`, `direction` (`"along"` or `"across"`) |
+| `[torus]` | `Ny`, `Nkx`, `tau` (list, `0` allowed), `observables` |
 | `[flake]` | `Nx`, `Ny`, `tau`, `gradient_axis` (`"x"` or `"y"`) |
 | `[units]` | `energy_meV`, `length_A`, `temperature` (`"K"` or `"code"`), `tau_ps`, `gradT_K_per_um`, `phonon_sheet_conductance` |
 
@@ -121,6 +122,18 @@ stable for the interactions (the magnon Hamiltonian must be positive).
 * `orbital = true`: orbital angular momentum of the magnons (wave-packet self-rotation, Go *et al.*): its Drude
   current and the polarization of each branch by a gradient, `dL = p tau d_aT` -> `bulk_orbital.csv`. With PT the
   two branches carry opposite moments; strain polarizes them oppositely, a field gives a net orbital current.
+* Ribbons with `direction = "across"`: the current that crosses the ribbon, along the gradient (`j_y`, compare
+  `kappa_{y;yy}`), with the same local current density as the bulk; with armchair edges
+  (`examples/afm_armchair_ribbon.toml`) this is the geometry of Fig. 3 of the paper.
+* `[torus]`: the ribbon closed along y (no edges) with `T = T0 + (g/q) sin(q y)`. Its net second-order current
+  vanishes (a total derivative), and the local coefficient follows from the mean and the `cos 2qy` harmonic of the
+  current; at `tau = 0` it is `j^W`, and it converges to the bulk as `(q l)^2` with `l` the mean free path
+  (compare `Ny` and `2 Ny`). Curved temperature profiles (torus, ribbon plateau) use the Weyl local equilibrium,
+  `[N0(T(y_ij))]_ij` at the midpoint of each pair.
+* `ordering = "varshney"` (force drive): the source term of Varshney *et al.* instead of Luttinger's
+  `K + {K, psi}/2`; the force's own current is then not added (`transport` applies to the Luttinger ordering).
+* `[units]` with `observables` including `"spin"`: spin currents in J/m (hbar per second and metre),
+  `physical_spin.csv`.
 * Flakes: the run also gives the net spin and heat currents through the central cut, order by order (the energy
   current joins sites up to two bonds apart; both continuity equations hold to machine precision).
 * `[units]`: currents per unit width in W/m for a gradient in K/um and relaxation times in ps -> `physical.csv`
@@ -183,6 +196,8 @@ pytest                    # Tables III-IV of the paper, gradient vs force, MnPS3
 | `fm_honeycomb.toml` | honeycomb ferromagnet: magnon thermal Hall effect from the Berry curvature |
 | `mnps3.toml` | monolayer MnPS3 with exchange constants from neutron scattering (meV), currents in W/m |
 | `square_afm.toml` | a different lattice (square Néel antiferromagnet) |
+| `afm_armchair_ribbon.toml` | the paper's antiferromagnet in a rectangular cell: ribbons with armchair edges and a plateau profile |
+| `reproductions/` | other works on the same bands (see below) |
 
 ## Reproducing other works
 

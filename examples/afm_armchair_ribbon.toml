@@ -1,0 +1,48 @@
+# The Neel antiferromagnet of afm_honeycomb.toml in a rectangular cell with the nearest-neighbour bonds along x,
+# so that ribbons (periodic along a1 = x, finite along a2 = y) have ARMCHAIR edges, as in Fig. 3 of the paper.
+# Same bulk: gap 0.781 J1. The cell holds two primitive cells, so coefficients per cell are twice those of the paper:
+# kappa^(2)_{y;yy} = -0.4052 = -2 x 0.2026 and kappa^(0)_{y;yy} = 0.0807 = -2 x (-0.0403) (the C3 harmonic rotates by 90 degrees).
+
+[model]
+name = "Neel AFM, honeycomb, armchair cell"
+S = 1.0
+quantum_anisotropy = true
+
+[lattice]
+a1 = [3.0, 0.0]                    # armchair direction (along x: bonds parallel to x)
+a2 = [0.0, 1.7320508075688772]
+sites = [[0.0, 0.0], [1.0, 0.0], [1.5, 0.8660254037844386], [2.5, 0.8660254037844386]]
+names = ["A", "B", "A", "B"]
+spins = [1, -1, 1, -1]
+
+[[interaction]]
+type = "heisenberg"
+J = 1.0
+shell = 1
+
+[[interaction]]
+type = "dmi"
+D = 0.3
+shell = 2
+
+[anisotropy]
+K = -0.1
+
+[calculation]
+temperatures = 1.0
+
+[bulk]
+N = 100
+observables = ["heat"]
+drives = ["gradient"]
+orders = [2]
+
+[ribbon]
+Ny = 40                            # cells across (each 1.73 wide)
+Nkx = 60
+tau = [1.0]
+profile = "plateau"                # uniform gradient in the centre, fading at the edges (as in Fig. 3)
+direction = "across"               # the heat current that crosses the ribbon, j_y ~ kappa_{y;yy} (d_yT)^2
+
+[output]
+folder = "results/afm_armchair_ribbon"
