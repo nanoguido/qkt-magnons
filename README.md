@@ -8,13 +8,13 @@ builds the spin-wave Hamiltonian, solves the quantum kinetic equation order by o
 * **Thermal transport, linear and second order** in the temperature gradient: thermal Hall and spin Nernst
   coefficients, Drude terms, the Berry-curvature dipole and the intrinsic (quantum-metric) response.
 * **Two drives**: a real temperature gradient (statistical drive, reproduces the Boltzmann equation) or Luttinger's
-  gravitational potential (mechanical drive). The two agree at linear order and differ at second order.
+  gravitational potential (mechanical drive). The two agree at linear order and differ at second order, also when
+  both relax at the same rate.
 * **Three geometries**: the bulk, ribbons with the real temperature profile on every site, and finite flakes, all
   without a gradient expansion.
 * **Light**: absorption and DC (shift and injection) photocurrents of spin or heat.
 
-The method and its conventions are those of G. Sáez and R. E. Troncoso, *From Berry curvature to quantum metric:
-nonlinear magnon heat transport in PT-symmetric antiferromagnets* (2026). The test suite reproduces Table III of that
+The method and its conventions are those of G. Sáez, A. Qaiumzadeh and R. E. Troncoso, *Pure nonlinear transverse magnon heat current in a honeycomb antiferromagnet at zero field* (2026). The test suite reproduces Tables III and IV of that
 paper.
 
 ## Install
@@ -105,9 +105,24 @@ stable for the interactions (the magnon Hamiltonian must be positive).
 
 | table | keys |
 |---|---|
-| `[bulk]` | `N`, `observables` (`heat`, `spin`), `drives` (`gradient`, `force`), `orders` (`1`, `2`), `transport` (default true), `tau` |
-| `[ribbon]` | `Ny` (cells across), `Nkx`, `tau` (list), `observables`, `drives` |
+| `[bulk]` | `N`, `observables` (`heat`, `spin`), `drives` (`gradient`, `force`), `orders` (`1`, `2`), `transport` (default true), `tau`, `relaxation`, `exact_tau`, `decompose`, `component` |
+| `[ribbon]` | `Ny` (cells across), `Nkx`, `tau` (list), `observables`, `drives`, `relaxation`, `profile` (`"linear"` or `"plateau"`), `fade` |
 | `[flake]` | `Nx`, `Ny`, `tau`, `gradient_axis` (`"x"` or `"y"`) |
+| `[units]` | `energy_meV`, `length_A`, `temperature` (`"K"` or `"code"`), `tau_ps`, `gradT_K_per_um`, `phonon_sheet_conductance` |
+
+* `exact_tau = [1.0, 5.0]`: also the second-order coefficient at these relaxation times without the `tau` expansion
+  (statistical drive), in `bulk.json`.
+* `decompose = true`: `kappa^(0)` of `component` (default `"x;yy"`) split by its origin, as in Table III of the
+  paper: sectors `do`, `od`, `oo`, `M` of the driven density matrix and the current `W` of the local equilibrium,
+  itself split into dispersion, quantum metric and metric dipole -> `bulk_kappa0_sectors_<observable>.csv`.
+* Ribbons with `profile = "plateau"`: the slope of `T` is uniform in the central part and fades to zero at the edges
+  (`fade` = fraction of the half width on each side), as in Fig. 3 of the paper. With the gradient drive the run also
+  gives the equilibrium magnetization profile `M(y)` and its value at the centre (the bulk magnetization).
+* Flakes: the run also gives the net spin current through the central cut, order by order.
+* `[units]`: currents per unit width in W/m for a gradient in K/um and relaxation times in ps -> `physical.csv`
+  (second-order current, Drude and intrinsic parts, linear current and their ratio; with a phonon sheet conductance
+  in W/K, also the coefficient `c` of the transverse temperature difference, `|dT_perp| = c dT_par^2 W / L^2`).
+  `temperature = "K"` reads the temperatures of `[calculation]` in kelvin. See `examples/mnps3.toml`.
 | `[light]` | `omega` (number, list or `{start, stop, num}`), `polarization` (`"x"`, `"y"`, `"sigma+"`, `"sigma-"`), `gamma`, `observables`, `N` |
 
 ## Conventions and units
@@ -124,10 +139,19 @@ stable for the interactions (the magnon Hamiltonian must be positive).
   current (force drive, heat only).
 * Coefficients forbidden by symmetry come out of order `1e-8` at `N = 150`. This is the k-grid error and it falls as
   `N^-4`.
+* Relaxation of the force drive: `relaxation = "same"` (default) relaxes every order at `1/tau`, as the
+  temperature gradient and the Boltzmann equation, so the two drives are compared on equal terms;
+  `relaxation = "adiabatic"` relaxes order `n` at `n/tau`, the switching-rate convention of Varshney *et al.*, which
+  halves the second-order Drude term (`tau^2/2`). For the paper's antiferromagnet at `k_BT = J1`: gradient `0.2026`,
+  force `0.5585` (same) or `0.2793` (adiabatic, Eq. (15) of Varshney *et al.*).
 * Ribbons: the centre reaches the bulk value when the ribbon is much wider than the mean free path (the edge channels
   are about `v tau` wide). Increase `Ny` until the centre value stops changing.
 
 ## Python use
+
+The analysis tools are in `qktmag.analysis`: `kappa0_sectors`, `second_order_exact`, `physical_currents`,
+`ribbon_magnetization`, `plateau_profile`, `flake_cut_current`.
+
 
 ```python
 from qktmag import config, responses, QKTGrid
@@ -142,7 +166,7 @@ print(kappa[2][0, 1, 1], kappa[0][0, 1, 1])     # Drude and intrinsic kappa_{x;y
 
 ```bash
 pip install -e ".[test]"
-pytest                    # includes Table III of the paper and the ribbon -> bulk convergence
+pytest                    # Tables III-IV of the paper, gradient vs force, MnPS3 in W/m, ribbon -> bulk
 ```
 
 ## Examples
@@ -152,7 +176,7 @@ pytest                    # includes Table III of the paper and the ribbon -> bu
 | `afm_honeycomb.toml` | PT-symmetric Néel antiferromagnet: no thermal Hall, spin Nernst, second-order heat response |
 | `afm_ribbon_light.toml` | the same in a ribbon (gradient vs Luttinger force) and a flake, and its photocurrents |
 | `fm_honeycomb.toml` | honeycomb ferromagnet: magnon thermal Hall effect from the Berry curvature |
-| `mnps3.toml` | monolayer MnPS3 with exchange constants from neutron scattering (meV) |
+| `mnps3.toml` | monolayer MnPS3 with exchange constants from neutron scattering (meV), currents in W/m |
 | `square_afm.toml` | a different lattice (square Néel antiferromagnet) |
 
 ## Data of the article
@@ -162,8 +186,7 @@ per panel; `paper/README.md` describes them.
 
 ## How to cite
 
-If you use this code, please cite G. Sáez and R. E. Troncoso, *From Berry curvature to quantum metric: nonlinear
-magnon heat transport in PT-symmetric antiferromagnets* (2026).
+If you use this code, please cite G. Sáez, A. Qaiumzadeh and R. E. Troncoso, *Pure nonlinear transverse magnon heat current in a honeycomb antiferromagnet at zero field* (2026).
 
 ## License
 

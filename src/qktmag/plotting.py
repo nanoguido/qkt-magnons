@@ -42,10 +42,18 @@ def bands(x, up, dn, ticks, labels, folder):
 
 
 # ------------------------------------------------------------------ bulk
+def write_csv(rows, path):
+    """List of flat dicts -> CSV."""
+    keys = list(dict.fromkeys(k for r in rows for k in r))
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=keys)
+        w.writeheader(); w.writerows(rows)
+
+
 def bulk_tables(res, folder):
     """One CSV per observable/drive: linear and second-order coefficients versus T."""
     keys = sorted({k.split("_", 1)[1] for r in res for k in r if k.startswith(("linear_", "second_")) and
-                   not k.endswith("_total")})
+                   not k.endswith(("_total", "_exact"))})
     for tag in keys:
         rows = []
         for r in res:
@@ -69,7 +77,7 @@ def bulk_plots(res, folder):
     out = []
     for obs in ("heat", "spin"):
         lin = sorted({k[len("linear_"):] for k in res[0] if k.startswith(f"linear_{obs}")})
-        sec = sorted({k[len("second_"):] for k in res[0] if k.startswith(f"second_{obs}") and not k.endswith("_total")})
+        sec = sorted({k[len("second_"):] for k in res[0] if k.startswith(f"second_{obs}") and not k.endswith(("_total", "_exact"))})
         if not lin and not sec:
             continue
         sym = r"\kappa" if obs == "heat" else r"\alpha"

@@ -1,4 +1,4 @@
-"""Table III of Saez & Troncoso (2026): bulk, per unit cell, k_BT = J1, D2 = 0.3 J1, K = -0.1 J1, N = 150."""
+"""Table IV of Saez, Qaiumzadeh & Troncoso (2026): bulk, per unit cell, k_BT = J1, D2 = 0.3 J1, K = -0.1 J1, N = 150."""
 import numpy as np
 import pytest
 from qktmag.engine import QKTGrid

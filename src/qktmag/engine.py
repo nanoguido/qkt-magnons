@@ -27,6 +27,15 @@ import numpy as np
 from scipy.special import spence as _spence
 
 
+def relaxation_rate(relaxation, n):
+    """Relaxation rate of order n in units of 1/tau: 1 ('same') or n ('adiabatic')."""
+    if relaxation == "same":
+        return 1
+    if relaxation == "adiabatic":
+        return n
+    raise ValueError("relaxation must be 'same' or 'adiabatic'")
+
+
 def bose(x, T):
     return 1.0 / np.expm1(x / T)
 
@@ -179,18 +188,22 @@ class QKTGrid:
         S0 = self.DT(self.N0(T), e, form)
         return dict(A1=self.Pd(S0), B1=self.G(S0), C1=-self.G(S0, 2))
 
-    def second_order(self, T, e1, e2=None, form="luttinger"):
+    def second_order(self, T, e1, e2=None, form="luttinger", relaxation="same"):
         """Second-order pieces for fields e1 (first application) and e2 (second).
-        For the symmetric response with a single field use e2 = e1."""
+        For the symmetric response with a single field use e2 = e1.
+        relaxation: 'same' (every order relaxes at 1/tau, as the statistical drive and the Boltzmann equation) or
+        'adiabatic' (order n relaxes at n/tau, the switching-rate convention of Varshney et al.; Drude tau^2/2).
+        With rate m/tau at second order: tau2 = Pd(DA)/m, tau1 = Pd(DB)/m + G(DA), tau0 = Pd(DC)/m + G(DB) - m G(DA,2)."""
+        m = relaxation_rate(relaxation, 2)
         e2 = e1 if e2 is None else e2
         f1 = self.first_order(T, e1, form)
         DA, DB, DC = (self.DT(f1[k], e2, form) for k in ("A1", "B1", "C1"))
-        return dict(tau2=0.5 * self.Pd(DA),
-                    tau1=0.5 * self.Pd(DB) + self.G(DA),
-                    tau0=0.5 * self.Pd(DC) + self.G(DB) - 2 * self.G(DA, 2),
-                    parts=dict(tau1_diag=0.5 * self.Pd(DB), tau1_off=self.G(DA),
-                               tau0_diag=0.5 * self.Pd(DC), tau0_oo=self.G(DB),
-                               tau0_corr=-2 * self.G(DA, 2)))
+        return dict(tau2=self.Pd(DA) / m,
+                    tau1=self.Pd(DB) / m + self.G(DA),
+                    tau0=self.Pd(DC) / m + self.G(DB) - m * self.G(DA, 2),
+                    parts=dict(tau1_diag=self.Pd(DB) / m, tau1_off=self.G(DA),
+                               tau0_diag=self.Pd(DC) / m, tau0_oo=self.G(DB),
+                               tau0_corr=-m * self.G(DA, 2)))
 
     # ---------- transport coefficients
     def linear(self, T, a, c, kind="heat", form="luttinger"):
@@ -199,20 +212,20 @@ class QKTGrid:
         f1 = self.first_order(T, e, form)
         return self.current(f1["A1"], a, kind), self.current(f1["B1"], a, kind)
 
-    def nonlinear(self, T, a, c, d, kind="heat", form="luttinger"):
+    def nonlinear(self, T, a, c, d, kind="heat", form="luttinger", relaxation="same"):
         """Symmetrised second-order response X_acd  (J_a = X_acd E_c E_d).
         Returns dict tau2 (Drude/tau^2), tau1 (anomalous/tau), tau0 (intrinsic)."""
         ec, ed = np.eye(2)[c], np.eye(2)[d]
-        s1 = self.second_order(T, ec, ed, form)
-        s2 = self.second_order(T, ed, ec, form) if c != d else s1
+        s1 = self.second_order(T, ec, ed, form, relaxation)
+        s2 = self.second_order(T, ed, ec, form, relaxation) if c != d else s1
         return {key: 0.5 * (self.current(s1[key], a, kind) + self.current(s2[key], a, kind))
                 for key in ("tau2", "tau1", "tau0")}
 
-    def nonlinear_exact(self, T, a, c, tau, kind="heat", form="luttinger"):
+    def nonlinear_exact(self, T, a, c, tau, kind="heat", form="luttinger", relaxation="same"):
         """Second-order current along a for E_T along c at FINITE tau (no expansion)."""
         e = np.eye(2)[c]
         N1 = self.solve_exact(self.DT(self.N0(T), e, form), 1, tau)
-        N2 = self.solve_exact(self.DT(N1, e, form), 2, tau)
+        N2 = self.solve_exact(self.DT(N1, e, form), relaxation_rate(relaxation, 2), tau)
         return self.current(N2, a, kind)
 
     # NOTE (2026-10-02).  first_order/second_order/linear/nonlinear/nonlinear_exact use the FORCE

@@ -1,0 +1,165 @@
+"""
+Analysis tools on top of the response coefficients, in the conventions of responses.py (per unit cell,
+j_c = -sum_n tau^n kappa^(n)_{c;ab} d_aT d_bT, hbar = k_B = 1):
+
+  * kappa0_sectors     : the intrinsic coefficient split by its origin in the kinetic equation
+                         (sectors do, od, oo, M of the driven density matrix and the local-equilibrium current W),
+                         and W split into dispersion, quantum metric and metric dipole;
+  * second_order_exact : the second-order coefficient at a finite relaxation time, without the tau expansion;
+  * physical_currents  : currents in W/m for a gradient in K/um and a relaxation time in ps;
+  * ribbon_magnetization, plateau_profile, flake_cut_current : finite-sample diagnostics.
+"""
+import itertools
+import numpy as np
+
+from . import responses as R
+
+XY = "xy"
+
+# physical constants (SI)
+MEV = 1.602176634e-22          # J
+HBAR = 1.054571817e-34         # J s
+KB = 1.380649e-23              # J / K
+
+
+# ------------------------------------------------------------------ intrinsic coefficient by sectors
+def kappa0_sectors(g, T, comp=(0, 1, 1), observable="heat"):
+    """
+    Pieces of kappa^(0)_{c;ab} (statistical drive, transport) for comp = (c, a, b), per cell:
+      dd    : the Drude coefficient kappa^(2) (for reference; multiplies tau^2)
+      do, od, oo, M : driven density matrix at order tau^0 (sector names as in the paper)
+      W     : current of the local equilibrium, and its split W_disp + W_metric + W_dipole (two-band formula)
+      total : do + od + oo + M + W  (= kappa^(0))
+    """
+    c, a, b = comp
+    sg = R._sign(observable); A = g.cell_area
+    d1, d2 = g._dT_N0(T)
+
+    def pieces(gv):
+        S1p = g._drift(d2, gv)
+        A1p, B1p, C1p = g.Pd(S1p), g.G(S1p), -g.G(S1p, 2)
+        DA, DB, DC = g._drift(A1p, gv), g._drift(B1p, gv), g._drift(C1p, gv)
+        M = g._moyal2(d2, gv)
+        X = dict(dd=g.Pd(DA), do=g.Pd(DC), od=-g.G(DA, 2), oo=g.G(DB), M=g.G(M))
+        return {k: g.current(v, c, observable) for k, v in X.items()}
+
+    ea, eb = np.eye(2)[a], np.eye(2)[b]
+    if a == b:
+        P = pieces(ea)
+    else:
+        Pab, Pa, Pb = pieces(ea + eb), pieces(ea), pieces(eb)
+        P = {k: 0.5 * (Pab[k] - Pa[k] - Pb[k]) for k in Pab}
+    out = {k: -A * sg * v for k, v in P.items()}
+    out["W"] = -A * sg * R.moyal_tensor(g, T, observable)[c, a, b]
+    if observable == "heat":
+        out.update(_moyal_split(g, T, comp))
+    out["total"] = sum(out[k] for k in ("do", "od", "oo", "M", "W"))
+    return out
+
+
+def _moyal_split(g, T, comp):
+    """W = -(1/16) sum_k sum_n d_T^2 N_n [D_a D_b D_c (K^2)]_nn, split for two bands into
+    d_a d_b d_c eps_n^2 (dispersion), 6 S[G^{ab} d_c lambda_nm] (metric) and 3 S[lambda_nm d_c G^{ab}] (metric dipole),
+    with lambda = eps^2 and S the normalized symmetrization over (a, b, c)."""
+    c, a, b = comp
+    A = g.cell_area
+    off = g.offmask; ie = np.where(off, 1j * g.Lqp, 1.0)
+    r = [np.where(off, g.to_qp(g.V[i]) / ie, 0) for i in (0, 1)]
+    sw = lambda X: np.swapaxes(X, -1, -2)
+    G = {(i, j): np.real(r[i] * sw(r[j])) for i in (0, 1) for j in (0, 1)}
+    lam = g.L ** 2
+    lnm = lam[..., :, None] - lam[..., None, :]
+    _, d2 = g._dT_N0(T)
+    d2n = np.real(np.diagonal(g.to_qp(d2), axis1=-2, axis2=-1))
+    perms = [(a, b, c), (b, c, a), (c, a, b)]                       # S[X^{ij} Y^k] for X symmetric
+    disp = g.dk(g.dk(g.dk(lam, a), b), c)
+    met = -sum(6 * G[i, j] * g.dk(lnm, k) for i, j, k in perms) / 3
+    dip = -sum(3 * lnm * g.dk(G[i, j], k) for i, j, k in perms) / 3
+    pre = -g.meas * g.nambu / 16
+    tot = lambda Xn: -A * pre * float(np.sum(d2n * Xn))
+    return dict(W_disp=tot(disp), W_metric=tot(np.sum(np.where(off, met, 0), -1)),
+                W_dipole=tot(np.sum(np.where(off, dip, 0), -1)))
+
+
+# ------------------------------------------------------------------ finite relaxation time, no expansion
+def second_order_exact(g, T, tau, observable="heat", transport=True):
+    """Second-order coefficient kappa_{c;ab}(tau) of the statistical drive at finite tau (all powers of tau),
+    per cell, as an array [c, a, b].  transport=True adds the current of the local equilibrium."""
+    sg = R._sign(observable); A = g.cell_area
+    out = np.zeros((2, 2, 2))
+    dirs = {"x": (1.0, 0.0), "y": (0.0, 1.0), "s": (1.0, 1.0)}
+    rho2 = {k: g.realgrad_exact(T, np.array(v), tau)[1] for k, v in dirs.items()}
+    for c in (0, 1):
+        cur = {k: g.current(rho2[k], c, observable) for k in dirs}
+        xx, yy = cur["x"], cur["y"]; xy = 0.5 * (cur["s"] - xx - yy)
+        out[c] = -A * sg * np.array([[xx, xy], [xy, yy]])
+    if transport:
+        out += -A * sg * R.moyal_tensor(g, T, observable)
+    return out
+
+
+# ------------------------------------------------------------------ physical units
+def physical_currents(kappa2, kappa1, kappa0, kappa_lin, T, cell_area, energy_meV, length_A, tau_ps, gradT_K_per_um,
+                      phonon_sheet_conductance=None):
+    """
+    Currents per unit width (W/m) for a gradient |grad T| (K/um) along the drive direction and a relaxation time (ps).
+      kappa2, kappa1, kappa0 : second-order coefficients (per cell, code units) of the chosen component
+      kappa_lin              : linear longitudinal coefficient per tau (kappa_xx / tau, per cell, code units)
+      energy_meV             : the code's energy unit in meV;  length_A : the code's length unit in Angstrom
+    Returns dict with j2 (total), j2_drude, j2_intrinsic, j1 (linear), ratio j2/j1, and, if a phonon sheet
+    conductance (W/K) is given, c = |j2| / (|grad T|^2 (K_mag + K_ph)) in m/K (transverse temperature difference
+    |dT_perp| = c (dT_par)^2 W / L^2).
+    """
+    E0 = energy_meV * MEV; a = length_A * 1e-10
+    t = tau_ps * 1e-12 * E0 / HBAR                     # tau in code units
+    dT = KB * gradT_K_per_um * 1e6 * a / E0            # gradient in code units (energy / length)
+    jW = E0 ** 2 / (HBAR * a)                          # code current density unit -> W/m
+    dens = lambda k: k / cell_area                     # per cell -> density
+    j2d = -dens(kappa2) * t ** 2 * dT ** 2 * jW
+    j2i = -dens(kappa0) * dT ** 2 * jW
+    j2 = -dens(t ** 2 * kappa2 + t * kappa1 + kappa0) * dT ** 2 * jW
+    j1 = -dens(kappa_lin) * t * dT * jW
+    out = dict(j2=j2, j2_drude=j2d, j2_intrinsic=j2i, j1=j1, ratio=abs(j2 / j1) if j1 else float("nan"))
+    if phonon_sheet_conductance is not None:
+        g_SI = gradT_K_per_um * 1e6
+        K_mag = abs(j1) / g_SI                          # magnon sheet conductance, W/K
+        out["c_m_per_K"] = abs(j2) / (g_SI ** 2 * (K_mag + phonon_sheet_conductance))
+    return out
+
+
+def temperature_to_code(T_K, energy_meV):
+    """Temperature in kelvin -> code energy units."""
+    return T_K * KB / (energy_meV * MEV)
+
+
+# ------------------------------------------------------------------ finite samples
+def ribbon_magnetization(yrow, equilibrium_rows, cell_area, a2y, observable="heat"):
+    """Equilibrium magnetization profile across a ribbon from its equilibrium current, M(y) = int^y j_x dy'
+    (j_x = d_y M), per cell and in the sign convention of responses.magnetization.  Returns M(y) and the
+    value at the centre (the bulk magnetization when the ribbon is wide)."""
+    sg = R._sign(observable)
+    M = sg * cell_area * np.cumsum(equilibrium_rows) * a2y
+    mid = len(M) // 2
+    return M, float(M[mid])
+
+
+def plateau_profile(y, width, fade=0.25):
+    """Temperature profile s(y) whose slope is 1 in the central (1 - 2 fade) of the sample and fades smoothly
+    (cos^2) to 0 at the edges: T = T0 + g s(y).  y measured from the centre, width = full width."""
+    half = 0.5 * width; core = half * (1 - 2 * fade)
+    yy = np.linspace(-half, half, 4001)
+    slope = np.where(np.abs(yy) <= core, 1.0,
+                     np.where(np.abs(yy) < half, np.cos(0.5 * np.pi * (np.abs(yy) - core) / (half - core)) ** 2, 0.0))
+    s = np.concatenate([[0.0], np.cumsum(0.5 * (slope[1:] + slope[:-1]) * np.diff(yy))])
+    s -= np.interp(0.0, yy, s)
+    return np.interp(y, yy, s)
+
+
+def flake_cut_current(fl, steady, axis=0, position=None):
+    """Net spin (magnon-number) current through a straight cut of a flake, per order in g: the sum of the bond
+    currents that cross the line r_axis = position (default: the centre).  Returns a list (orders 0, 1, 2)."""
+    a, b = steady["bonds"][:, 0], steady["bonds"][:, 1]
+    x0 = (fl.x0, fl.y0)[axis] if position is None else position
+    ra, rb = fl.r[a, axis], fl.r[b, axis]
+    cross = (ra < x0) & (rb >= x0)                      # bond from a (left) to b (right); J is b -> a
+    return [float(-np.sum(J[cross])) for J in steady["J"]]

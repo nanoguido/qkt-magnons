@@ -122,11 +122,13 @@ def ribbon_profile(rib, T, tau, Nkx=160, s=None, kind="heat"):
     return yrow, rows, I
 
 
-def ribbon_force_profile(rib, T, tau, Nkx=160, s=None):
+def ribbon_force_profile(rib, T, tau, Nkx=160, s=None, relaxation="same"):
     """
-    Heat current per row for the FORCE drive (uniform T, Luttinger potential psi = -E_T y), adiabatic switching
-    (order n relaxes at n/tau).  Orders 1 and 2 per E_T.  Returns yrow, rows (3, Ny).
+    Heat current per row for the FORCE drive (uniform T, Luttinger potential psi = -E_T y).  relaxation 'same':
+    every order relaxes at 1/tau; 'adiabatic': order n at n/tau (Varshney et al.).  Orders 1 and 2 per E_T.
+    Returns yrow, rows (3, Ny).
     """
+    m2 = E.relaxation_rate(relaxation, 2)
     y = rib.r[:, 1] - rib.y0 if s is None else s; psi = -y
     Lx = rib.lat.a1[0]; d = rib.d; eta = rib.eta; ieta = 1.0 / tau
     j = np.zeros((3, rib.M))
@@ -141,7 +143,7 @@ def ribbon_force_profile(rib, T, tau, Nkx=160, s=None):
         w0 = E.w_occ(L, T); dL = L[:, None] - L[None, :]
         N0q = np.diag(w0).astype(complex)
         N1q = (KTq @ N0q - N0q @ KTq) / (1j * ieta - dL)
-        N2q = (KTq @ N1q - N1q @ KTq) / (2j * ieta - dL)
+        N2q = (KTq @ N1q - N1q @ KTq) / (m2 * 1j * ieta - dL)
         N0s, N1s, N2s = (Tm @ X @ Ti for X in (N0q, N1q, N2q))
         J0 = anti(K, dK); J1 = anti(KT, dK) + anti(K, dKT); J2 = anti(KT, dKT)
         j[1] += loc(J0, N1s) + loc(J1, N0s)

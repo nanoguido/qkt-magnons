@@ -1,6 +1,6 @@
-# Neel antiferromagnet on the honeycomb lattice: the model of Saez & Troncoso (2026).
+# Neel antiferromagnet on the honeycomb lattice: the model of Saez, Qaiumzadeh & Troncoso (2026).
 # Energies in units of J1, temperatures in J1/k_B, lengths in the nearest-neighbour distance.
-# With these values the bulk run at k_BT = 1 reproduces Table III of the paper.
+# With these values the bulk run at k_BT = 1 reproduces Table IV of the paper.
 
 [model]
 name = "Neel AFM, honeycomb"

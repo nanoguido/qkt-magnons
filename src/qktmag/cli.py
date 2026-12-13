@@ -18,6 +18,7 @@ from . import responses as R
 from . import realspace as RS
 from .engine import QKTGrid
 from . import plotting as P
+from . import analysis as AN
 
 XY = "xy"
 POL = {"x": (1, 0), "y": (0, 1), "sigma+": (1, 1j), "sigma-": (1, -1j)}
@@ -25,6 +26,12 @@ POL = {"x": (1, 0), "y": (0, 1), "sigma+": (1, 1j), "sigma-": (1, -1j)}
 
 def _log(msg):
     print(msg, flush=True)
+
+
+def parse_comp(txt):
+    """'x;yy' -> (0, 1, 1)."""
+    c, ab = txt.replace(" ", "").split(";")
+    return ("xy".index(c), "xy".index(ab[0]), "xy".index(ab[1]))
 
 
 def _comp(c, a, b):
@@ -102,7 +109,11 @@ def run_bulk(model, cfg, Ts, folder):
     orders = b.get("orders", [1, 2])
     transport = bool(b.get("transport", True))
     taus = [float(t) for t in b.get("tau", [])]
-    _log(f"[bulk] k grid {N} x {N}, T = {Ts}")
+    relax = b.get("relaxation", "same")
+    decompose = bool(b.get("decompose", False))
+    exact_taus = [float(t) for t in b.get("exact_tau", [])]
+    comp = parse_comp(b.get("component", "x;yy"))
+    _log(f"[bulk] k grid {N} x {N}, T = {Ts}" + (f", force relaxation '{relax}'" if "force" in drives else ""))
     g = QKTGrid(model, N=N)
     res = []
     for T in Ts:
@@ -114,7 +125,7 @@ def run_bulk(model, cfg, Ts, folder):
                     row[f"linear_{tag}"] = R.linear(g, T, o, d)
                 if 2 in orders:
                     t0 = time.time()
-                    so = R.second_order(g, T, o, d, transport=transport)
+                    so = R.second_order(g, T, o, d, transport=transport, relaxation=relax)
                     row[f"second_{tag}"] = {f"n={n}": {_comp(c, a, bb): so[n][c, a, bb]
                                                       for c in (0, 1) for a in (0, 1) for bb in (a, 1) if bb >= a}
                                             for n in (2, 1, 0)}
@@ -123,11 +134,26 @@ def run_bulk(model, cfg, Ts, folder):
                                                                                       for n in (2, 1, 0))
                                                                    for c in (0, 1) for a in (0, 1) for bb in (a, 1)}
                                                       for t in taus}
+                    if d == "gradient" and exact_taus:
+                        row[f"second_{tag}_exact"] = {f"tau={t}": {_comp(c, a, bb): v[c, a, bb]
+                                                                   for c in (0, 1) for a in (0, 1) for bb in (a, 1)}
+                                                      for t in exact_taus
+                                                      for v in [AN.second_order_exact(g, T, t, o, transport)]}
+                    if d == "gradient" and decompose:
+                        row[f"kappa0_sectors_{o}"] = AN.kappa0_sectors(g, T, comp, o)
                     _log(f"  T = {T:.4g}  {tag:15s} second order done ({time.time() - t0:.1f} s)")
         res.append(row)
     with open(os.path.join(folder, "bulk.json"), "w") as f:
         json.dump(_jsonable(res), f, indent=1)
     P.bulk_tables(res, folder)
+    if decompose:
+        for o in obs:
+            rows = [dict(T=r["T"], **r[f"kappa0_sectors_{o}"]) for r in res if f"kappa0_sectors_{o}" in r]
+            if rows:
+                P.write_csv(rows, os.path.join(folder, f"bulk_kappa0_sectors_{o}.csv"))
+                _log(f"  kappa0 by sectors ({b.get('component', 'x;yy')}) -> bulk_kappa0_sectors_{o}.csv")
+    if "units" in cfg:
+        run_units(res, cfg, folder, comp)
     if cfg.get("output", {}).get("plots", True) and len(Ts) > 1:
         for p in P.bulk_plots(res, folder):
             _log(f"  figure -> {p}")
@@ -135,12 +161,45 @@ def run_bulk(model, cfg, Ts, folder):
     return res
 
 
+def run_units(res, cfg, folder, comp):
+    """Physical currents (W/m) of the heat response, statistical drive, for the [units] table."""
+    u = cfg["units"]
+    E0, a = float(u["energy_meV"]), float(u["length_A"])
+    taus = u.get("tau_ps", [10.0]); taus = taus if isinstance(taus, list) else [taus]
+    gT = float(u.get("gradT_K_per_um", 1.0)); Kph = u.get("phonon_sheet_conductance")
+    area = cfg["_cell_area"]
+    key = _comp(*comp); c, aa, _ = comp
+    lin_key = "xx" if c == 0 else "yy"
+    rows = []
+    for r in res:
+        sec, lin = r.get("second_heat_gradient"), r.get("linear_heat_gradient")
+        if not sec or not lin:
+            continue
+        for t in taus:
+            p = AN.physical_currents(sec["n=2"][key], sec["n=1"][key], sec["n=0"][key], lin["drude_xx"], r["T"],
+                                     area, E0, a, float(t), gT, None if Kph is None else float(Kph))
+            rows.append(dict(T=r["T"], T_K=r.get("T_K", r["T"] * E0 * AN.MEV / AN.KB), tau_ps=t, **p))
+    if not rows:
+        _log("  [units] needs [bulk] with observables 'heat', drives 'gradient' and orders [1, 2]")
+        return
+    P.write_csv(rows, os.path.join(folder, "physical.csv"))
+    _log(f"  physical currents (W/m, |grad T| = {gT:g} K/um, component {cfg['units'].get('component', 'x;yy')})"
+         f" -> physical.csv")
+
+
 def run_ribbon(model, cfg, Ts, folder):
     r = cfg["ribbon"]
     Ny, Nkx = int(r.get("Ny", 80)), int(r.get("Nkx", 160))
     taus = [float(t) for t in r.get("tau", [5.0])]
     obs = r.get("observables", ["heat"]); drives = r.get("drives", ["gradient"])
+    relax = r.get("relaxation", "same")
     rib = RS.Ribbon(model, Ny)
+    prof = r.get("profile", "linear")
+    s = None
+    if prof == "plateau":
+        s = AN.plateau_profile(rib.r[:, 1] - rib.y0, rib.W, float(r.get("fade", 0.25)))
+    elif prof != "linear":
+        raise C.ConfigError("[ribbon] profile must be 'linear' or 'plateau'")
     A = model["lattice"].cell_area
     out = []
     _log(f"[ribbon] Ny = {Ny}, Nkx = {Nkx}, tau = {taus}, T = {Ts}")
@@ -156,17 +215,21 @@ def run_ribbon(model, cfg, Ts, folder):
                     t0 = time.time()
                     sg = 1.0 if o == "heat" else -1.0
                     if d == "gradient":
-                        y, rows, I = RS.ribbon_profile(rib, T, tau, Nkx=Nkx, kind=o)
+                        y, rows, I = RS.ribbon_profile(rib, T, tau, Nkx=Nkx, kind=o, s=s)
                         k2 = -A * sg * rows[2]                       # per (d_yT)^2
                     else:
-                        y, rows = RS.ribbon_force_profile(rib, T, tau, Nkx=Nkx)
+                        y, rows = RS.ribbon_force_profile(rib, T, tau, Nkx=Nkx, relaxation=relax)
                         k2 = -A * sg * rows[2] / T ** 2               # E_T = -grad T / T
                     mid = np.abs(y) < max(2 * model["lattice"].a2[1], 0.1 * rib.W)   # centre of the ribbon
-                    rec = dict(T=T, tau=tau, observable=o, drive=d, y=y, coefficient_profile=k2,
+                    rec = dict(T=T, tau=tau, observable=o, drive=d, profile=prof, y=y, coefficient_profile=k2,
                                centre=float(k2[mid].mean()), equilibrium_current=rows[0], first_order=rows[1])
+                    if d == "gradient":
+                        Mprof, Mc = AN.ribbon_magnetization(y, rows[0], A, model["lattice"].a2[1], o)
+                        rec.update(magnetization_profile=Mprof, magnetization_centre=Mc)
                     out.append(rec)
+                    extra = f", equilibrium M at the centre {rec['magnetization_centre']:+.6g}" if d == "gradient" else ""
                     _log(f"  T = {T:.4g} tau = {tau:g} {o}/{d}: centre second-order coefficient {rec['centre']:+.6g}"
-                         f" ({time.time() - t0:.1f} s)")
+                         f"{extra} ({time.time() - t0:.1f} s)")
     with open(os.path.join(folder, "ribbon.json"), "w") as f:
         json.dump(_jsonable(out), f, indent=1)
     if cfg.get("output", {}).get("plots", True):
@@ -185,9 +248,12 @@ def run_flake(model, cfg, Ts, folder):
         t0 = time.time()
         st = RS.flake_steady(fl, T, tau, axis=axis)
         rec = dict(T=T, tau=tau, r=fl.r, spin_accumulation=st["ds"], energy_accumulation=st["de"],
-                   continuity_error=st["cont_err"])
+                   continuity_error=st["cont_err"],
+                   cut_spin_current=AN.flake_cut_current(fl, st, axis=1 - axis))
         out.append(rec)
-        _log(f"  T = {T:.4g}: continuity error {max(st['cont_err']):.1e} ({time.time() - t0:.1f} s)")
+        _log(f"  T = {T:.4g}: continuity error {max(st['cont_err']):.1e}, net spin current through the central cut"
+             f" (orders 1, 2) {rec['cut_spin_current'][1]:+.4g}, {rec['cut_spin_current'][2]:+.4g}"
+             f" ({time.time() - t0:.1f} s)")
     with open(os.path.join(folder, "flake.json"), "w") as f:
         json.dump(_jsonable(out), f)
     if cfg.get("output", {}).get("plots", True):
@@ -228,6 +294,11 @@ def run_light(model, cfg, Ts, folder):
 def cmd_run(cfg, folder):
     model = cmd_check(cfg)
     Ts = C.temperatures(cfg.get("calculation", {}).get("temperatures", 1.0))
+    cfg["_cell_area"] = model["lattice"].cell_area
+    u = cfg.get("units", {})
+    if u.get("temperature", "code") == "K":
+        _log(f"temperatures in kelvin {Ts} -> code units (energy unit = {u['energy_meV']} meV)")
+        Ts = [AN.temperature_to_code(t, float(u["energy_meV"])) for t in Ts]
     done = False
     for name, fn in (("bulk", run_bulk), ("ribbon", run_ribbon), ("flake", run_flake), ("light", run_light)):
         if name in cfg:
