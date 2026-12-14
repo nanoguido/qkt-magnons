@@ -178,13 +178,40 @@ def orbital_moments(g):
     Nano Lett. 24, 5968 (2024)), in the eigenbasis of K at every k (hbar = 1):
         L_mu = - sum_{m != mu} eta_m Im[conj(V^x_{m mu}) V^y_{m mu}] / (eps_mu - eps_m),
     with eta_m = sign of the signed energy.  For a hole band (eta = -1) this is the moment of the physical magnon
-    it represents, so that with PT the two branches carry opposite moments.  Returns an array (N, N, d)."""
+    it represents, so that with PT the two branches carry opposite moments.  Returns an array (N, N, d).
+
+    Degenerate bands (|eps_mu - eps_m| < g.tol, e.g. a flat band touching a dispersive one in the kagome and Lieb
+    lattices): the sum runs over the bands outside the multiplet, and every band of the multiplet gets the
+    multiplet average, the only gauge-invariant part (the trace of the non-Abelian moment)."""
     L = g.L; eta = np.sign(L)
     Vx, Vy = g.to_qp(g.V[0]), g.to_qp(g.V[1])
     num = np.imag(np.conj(Vx) * Vy)                                   # [m, mu]
     den = L[..., None, :] - L[..., :, None]                           # eps_mu - eps_m
-    off = ~np.eye(L.shape[-1], dtype=bool)
-    return -np.sum(np.where(off, eta[..., :, None] * num / np.where(off, den, 1.0), 0.0), -2)
+    off = g.offmask                                                   # pairs outside the same multiplet
+    Lmu = -np.sum(np.where(off, eta[..., :, None] * num / np.where(off, den, 1.0), 0.0), -2)
+    return multiplet_average(g, Lmu)
+
+
+def multiplet_average(g, X):
+    """Replace a band-resolved quantity X[..., mu] by its average over each degenerate multiplet
+    (bands with |eps_mu - eps_nu| < g.tol).  Leaves non-degenerate bands unchanged."""
+    same = (~g.offmask).astype(float)                                 # [mu, nu] = 1 inside a multiplet
+    return np.einsum("...mn,...n->...m", same, X) / np.sum(same, -1)
+
+
+def berry_curvature(g):
+    """Berry curvature Omega^xy of every band (eigenbasis of K, same convention as responses.geometry),
+    multiplet-averaged where bands are degenerate.  Returns an array (N, N, d)."""
+    _, Om, _ = R.geometry(g)
+    return multiplet_average(g, np.sum(Om, -1))
+
+
+def chern_numbers(g):
+    """Chern number of every band, C_mu = (1/2 pi) int_BZ Omega_mu d^2k, in the band order of g.L: increasing
+    energy for a ferromagnet (metric = identity); particles first, by decreasing signed energy, otherwise.  Integers only for bands isolated from the others on the whole zone; check
+    g.n_degenerate_pairs == 0 (and a fine enough grid) before reading them as topological invariants."""
+    Om = berry_curvature(g)
+    return np.sum(Om, axis=(0, 1)) * g.dA / (2 * np.pi)
 
 
 def orbital_response(g, T, h=None):
