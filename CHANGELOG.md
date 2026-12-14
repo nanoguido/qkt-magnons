@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* `analysis.gradient_expansion`: local current `sigma T' + mu T'' + kappa T'^2` to second order in gradients, exact in
+  tau, in the Weyl (midpoint) and site conventions of the local density; the site values reproduce ribbons exactly,
+  and `kappa = d mu / dT` (the second-order local current is a total derivative). Tests.
+
 * Exact velocity operators and light vertices: V = D_k K, W, X from the Bloch table (no finite differences). The
   paper's coefficients change only in the 7th digit, but light responses that vanish by symmetry are now exactly
   zero (a finite-difference residue ~1e-4 at N = 48 remained before, e.g. the injection current of the Neel AFM

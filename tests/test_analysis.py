@@ -120,3 +120,44 @@ def test_kappa0_geometry(afm_cfg, grid):
     gu = QKTGrid(afm_model(afm_cfg, u=0.1), N=100)
     du = AN.kappa0_geometry(gu, T, (1, 0, 1))
     assert abs(du["total"] - R.second_order(gu, T)[0][1, 0, 1]) < 1e-6
+
+
+# ------------------------------------------------------------------ gradient expansion of the local current
+def breathing_fm():
+    return C.model_from_config(C.load(os.path.join(EX, "kagome_breathing_fm.toml")))
+
+
+def test_gradient_expansion_weyl_is_second_order_exact():
+    g = QKTGrid(breathing_fm(), N=48)
+    ge = AN.gradient_expansion(g, 1.0, 2.0)
+    ref = AN.second_order_exact(g, 1.0, 2.0)[0, 1, 1]     # its local-equilibrium term uses finite differences
+    assert abs(ge["weyl_kappa"] / ref - 1) < 1e-5
+
+
+def test_gradient_expansion_site_convention_equals_ribbon():
+    """The ribbon (current of a pair assigned to its first site, at that site's temperature) measures the 'site'
+    convention: intracell multipoles of the site-resolved currents, absent from the symmetric (Weyl) density, which
+    in a cell without inversion change the local value by far more than the bulk coefficient (here 17x)."""
+    m = breathing_fm(); A = m["lattice"].cell_area
+    ge = AN.gradient_expansion(QKTGrid(m, N=48), 1.0, 2.0)
+    y, rows, _ = RS.ribbon_profile(RS.Ribbon(m, 60), 1.0, 2.0, Nkx=60)
+    sel = np.abs(y) < 0.25 * y.max()
+    for n, key in ((1, "sigma"), (2, "kappa")):
+        centre = np.polyfit(y[sel], -A * rows[n][sel], 1)[1]
+        assert abs(centre / ge[key] - 1) < 1e-4, key
+    assert abs(ge["kappa"] / ge["weyl_kappa"]) > 10
+
+
+def test_second_order_local_current_is_a_total_derivative():
+    """kappa = d mu / dT in both conventions: j = kappa T'^2 + mu T'' = d/dy [mu(T) T'], so the second-order local
+    current carries no net current around a torus (checked there exactly) and its net value in a strip is set by the
+    edges."""
+    g = QKTGrid(breathing_fm(), N=48); h = 0.01
+    ge = AN.gradient_expansion(g, 1.0, 2.0)
+    gp, gm = AN.gradient_expansion(g, 1.0 + h, 2.0), AN.gradient_expansion(g, 1.0 - h, 2.0)
+    for p in ("", "weyl_"):
+        dmu = (gp[p + "mu"] - gm[p + "mu"]) / (2 * h)
+        assert abs(dmu / ge[p + "kappa"] - 1) < 1e-3, p
+    m = breathing_fm()
+    _, rows, _ = RS.torus_profile(m, 40, 1.0, 2.0, Nkx=40)
+    assert abs(rows[2].mean()) < 1e-12 * np.abs(rows[2]).max() + 1e-14

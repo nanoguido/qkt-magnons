@@ -227,10 +227,16 @@ reports its strength, but the bilinear theory keeps only two-magnon processes.
   one): the series coefficients `kappa^(1)`, `kappa^(0)` are dominated by `1/gap^2` peaks narrower than any k grid and
   do not converge in N (and the expansion needs `tau * gap >> 1` anyway). `qkt run` warns; use `exact_tau = [...]`,
   the response at finite tau (regularized by `1/tau`, written to `bulk_<obs>_exact_tau.csv`).
-* Ribbons with a linear transverse (Hall) response: the second-order local profile has the slope
-  `d(first-order coefficient)/dT * y` of the local temperature and a uniform curl of the gradient-induced
-  magnetization, so the centre value (taken at y = 0 from a linear fit) is not the bulk transport coefficient;
-  `qkt run` adds a note.
+* Local currents depend on how the current of a pair of sites is assigned to a point. `second_order_exact` uses the
+  symmetric (Weyl, pair-midpoint) density; ribbons, tori and flakes assign it to the first site, at that site's
+  temperature. `analysis.gradient_expansion` gives the local current `j = sigma T' + mu T'' + kappa T'^2` for any
+  profile, exact in tau, in both conventions; the ribbon centre equals its 'site' values exactly. The difference
+  (intracell multipoles of the site-resolved currents) is a curl: large without inversion (17x for the breathing
+  kagome FM), 0.1 % for the paper's antiferromagnet.
+* The second-order transverse local current is a total derivative, `kappa = d mu / dT`, i.e. `j = d/dy [mu(T) T']`:
+  no net current around a torus, and the net current through a strip, `I`, is fixed by the edges and is not
+  `kappa W` (for the paper's antiferromagnet at T = 1, `I / (kappa W)` tends to 0.64 for tau = 2 and about 0.28 for
+  tau = 5). With a linear Hall response the profile also has the slope `d(sigma)/dT * y`.
 * Ribbons: the centre reaches the bulk value when the ribbon is much wider than the mean free path (the edge channels
   are about `v tau` wide). Increase `Ny` until the centre value stops changing.
 

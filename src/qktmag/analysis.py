@@ -9,7 +9,9 @@ j_c = -sum_n tau^n kappa^(n)_{c;ab} d_aT d_bT, hbar = k_B = 1):
   * physical_currents  : currents in W/m for a gradient in K/um and a relaxation time in ps;
   * orbital_moments, orbital_response : orbital angular momentum of the magnons (wave-packet self-rotation,
                          Go et al.), its Drude current and the branch-resolved polarization by a gradient;
-  * ribbon_magnetization, plateau_profile, flake_cut_current : finite-sample diagnostics.
+  * ribbon_magnetization, plateau_profile, flake_cut_current : finite-sample diagnostics;
+  * gradient_expansion : local current j = sigma T' + mu T'' + kappa T'^2 for any profile, exact in tau, in the
+                         Weyl (midpoint) or site convention of the local density (the latter is what ribbons measure).
 """
 import itertools
 import numpy as np
@@ -254,6 +256,70 @@ def second_order_exact(g, T, tau, observable="heat", transport=True):
         out[c] = -A * sg * np.array([[xx, xy], [xy, yy]])
     if transport:
         out += -A * sg * R.moyal_tensor(g, T, observable)
+    return out
+
+
+# ------------------------------------------------------------------ gradient expansion of the local current
+def _midpoint_weighted(g, X, a, power, intracell):
+    """Bloch matrix with elements X_ij(R) multiplied by Delta_ij(R)^power, Delta = d_ij,a / 2 (+ dr_i,a if intracell),
+    d_ij = R + r_j - r_i, dr_i = r_i - (cell centre): the displacement, along a, of the midpoint of the pair from the
+    reference point of the cell (intracell = False: from the site i itself, the symmetric/Weyl density).
+    X is given on the grid; its R components are obtained by FFT (exact for short-range operators)."""
+    N, lat = g.N, g.lattice
+    XR = np.fft.fft2(X, axes=(0, 1)) / N ** 2
+    n = np.fft.fftfreq(N, 1.0 / N)
+    n1, n2 = np.meshgrid(n, n, indexing="ij")
+    Ra = n1 * lat.a1[a] + n2 * lat.a2[a]
+    ra = g.rhat[:, a]
+    D = 0.5 * (Ra[:, :, None, None] + ra[None, None, None, :] - ra[None, None, :, None])
+    if intracell:
+        nsite = g.d // 2 if g.model.get("bdg", False) else g.d
+        D = D + (ra - ra[:nsite].mean())[None, None, :, None]
+    # undo the phase convention of the grid (k = u b1 + v b2 with u = (m + shift)/N)
+    if g.shift:
+        raise ValueError("gradient_expansion needs an unshifted k grid")
+    return np.fft.ifft2(XR * D ** power, axes=(0, 1)) * N ** 2
+
+
+def gradient_expansion(g, T, tau, comp=(0, 1), observable="heat", convention="site"):
+    """
+    Local current along c for a temperature profile T(r) varying along a, to second order in gradients and exact in
+    tau (comp = (c, a)):
+        j_c = sigma T' + mu T'' + kappa T'^2,     T' = d_a T,  T'' = d_a^2 T     (per cell, sign of kappa^(n):
+                                                                                   returned as -A x current coefficient)
+    from the Wigner (Moyal) expansion of the kinetic equation with relaxation to the Weyl local equilibrium
+    N0(k; T(r)):  N1 = L^-1[-(1/2){V_a, N0'}] T',  N2 = L^-1[-(1/2){V_a, d_r N1} + (i/8)[W_aa, d_r^2 N0]],  L = i[K, .] + 1/tau.
+    The local current density depends on how the current of a pair of sites is assigned to a point:
+      convention = "weyl": to the midpoint of the pair (symmetric density; second_order_exact uses this one);
+      convention = "site": to the site of its first index, at its own temperature (the ribbons, tori and flakes of
+                           realspace.py), which adds the intracell multipoles of the site-resolved currents.
+    The two differ by total derivatives (curls): net currents through a cross-section and divergences agree.
+    Returns dict(sigma, mu, kappa) and, for convention 'site', also the Weyl values ('weyl_*').
+    """
+    c, a = comp
+    sg = R._sign(observable); A = g.cell_area
+    e = np.eye(2)[a]
+    d1, d2 = g._dT_N0(T)
+    rho1 = g.solve_exact(g._drift(d1, e), 1, tau)                       # N1 per T'
+    rho1p = g.solve_exact(g._drift(d2, e), 1, tau)                      # d_T N1 per T'
+    _, rho2 = g.realgrad_exact(T, e, tau)                               # N2 per T'^2
+    rho2pp = g.solve_exact(g._drift(rho1, e) + g._moyal2(d1, e), 1, tau)   # N2 per T''
+    j = 0.5 * (g.K @ g.V[c] + g.V[c] @ g.K) if observable == "heat" else 0.5 * (g.Q @ g.V[c] + g.V[c] @ g.Q)
+    tr = lambda X, Y: float(np.real(np.sum(np.trace(X @ Y, axis1=-2, axis2=-1)))) * g.meas * g.nambu
+    out = {}
+    for conv, intra in (("weyl", False), ("site", True)):
+        if conv == "site" and convention == "weyl":
+            continue
+        j1 = _midpoint_weighted(g, j, a, 1, intra)
+        j2 = _midpoint_weighted(g, j, a, 2, intra)
+        sig = tr(j, rho1) + tr(j1, d1)
+        kap = tr(j, rho2) + tr(j1, rho1p) + 0.5 * tr(j2, d2)
+        mu = tr(j, rho2pp) + tr(j1, rho1) + 0.5 * tr(j2, d1)
+        vals = dict(sigma=-A * sg * sig, mu=-A * sg * mu, kappa=-A * sg * kap)
+        if conv == convention:
+            out.update(vals)
+        else:
+            out.update({f"weyl_{k}": v for k, v in vals.items()})
     return out
 
 
