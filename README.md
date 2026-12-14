@@ -247,6 +247,10 @@ reports its strength, but the bilinear theory keeps only two-magnon processes.
 * Edge-free signature: around a local heater (`flake_steady(..., profile=...)`) the second-order current deposits
   heat with a three-fold pattern, `q = -(d_x^3 - 3 d_x d_y^2) Phi(T)` with `Phi' = mu`: linear in the heating power
   it measures `mu`, quadratic it measures `kappa = d mu/dT`.
+* The edge coefficient is local and measurable at linear order: `realspace.ribbon_finite_q` solves a ribbon with the
+  profile `T0 + g y e^{ikx}` (Bloch blocks kx -> kx + k, any k, no supercell), and
+  `analysis.edge_coefficient_finite_q` extracts `eps` from the heat deposited next to the edge in quadrature with the
+  profile (a thermal grating with lines perpendicular to the edge).
 * Ribbons: the centre reaches the bulk value when the ribbon is much wider than the mean free path (the edge channels
   are about `v tau` wide). Increase `Ny` until the centre value stops changing.
 

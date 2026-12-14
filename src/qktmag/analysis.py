@@ -367,6 +367,25 @@ def ribbon_edge_decomposition(rib, T, tau, order=2, observable="heat", Nkx=60, h
                 edge_bottom=float(bottom), limit=float(limit))
 
 
+def edge_coefficient_finite_q(rib, T, tau, k, cut, mu, Nkx=160):
+    """
+    Edge coefficient eps of the top edge (excess current along the edge per unit normal gradient, per area units as
+    the bulk coefficients) from the heat deposited near that edge by the modulated profile T = T0 + g y e^{ikx}
+    (realspace.ribbon_finite_q): above a cut at distance `cut` from the edge,
+        Im Q / k = -(2 mu + eps) + mu k^2 (y_edge^2 - y_cut^2) / 2 + O(k^2 xi^2),
+    with mu = mu_{x;xx} of the bulk (current density per area; the trigonal current -2 mu d_x d_y T of the bulk ends at
+    the edge).  This is what a thermal grating with lines perpendicular to the edge measures next to it.
+    Returns dict(eps, ImQ_over_k, Q).
+    """
+    y, q = realspace.ribbon_finite_q(rib, T, tau, k, Nkx=Nkx)
+    a2y = rib.lat.a2[1]; ytop = y.max()
+    sel = y > ytop - cut
+    Q = q[sel].sum()
+    ycut, yed = y[sel].min() - a2y / 2, ytop + a2y / 2
+    eps = -Q.imag / k - 2 * mu + mu * k * k * (yed ** 2 - ycut ** 2) / 2
+    return dict(eps=float(eps), ImQ_over_k=float(Q.imag / k), Q=complex(Q))
+
+
 # ------------------------------------------------------------------ physical units
 def physical_currents(kappa2, kappa1, kappa0, kappa_lin, T, cell_area, energy_meV, length_A, tau_ps, gradT_K_per_um,
                       phonon_sheet_conductance=None, observable="heat"):

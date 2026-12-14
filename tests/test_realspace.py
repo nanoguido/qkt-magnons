@@ -108,3 +108,26 @@ def test_flake_temperature_profile(afm_cfg):
         sel = (rad > 2) & (rad < 6)
         c3.append(np.sum(st["de"][1][sel] * np.cos(3 * phi[sel])))
     assert abs(c3[0]) > 0 and abs(c3[0] + c3[1]) < 1e-6 * abs(c3[0])
+
+
+@pytest.mark.slow
+def test_finite_q_edge_coefficient(afm_cfg):
+    """A profile modulated along the ribbon, T = T0 + g y e^{ikx}, solved at finite k (kx -> kx + k blocks): the heat
+    in phase with it is the bulk conduction (with its exact k^2 correction); the heat in quadrature next to the edge
+    gives the edge coefficient eps, equal to the edge current of the uniform ribbon up to corrections of order
+    (lattice spacing / mean free path) (15 % at tau = 2, 3 % at tau = 4)."""
+    from qktmag import analysis as AN
+    from qktmag.engine import QKTGrid
+    m = afm_model(afm_cfg); A = m["lattice"].cell_area; tau = 2.0
+    g = QKTGrid(m, N=96)
+    ge = AN.gradient_expansion(g, 1.0, tau, comp=(0, 0)); gy = AN.gradient_expansion(g, 1.0, tau, comp=(1, 1))
+    mu, sig = -ge["mu"] / A, -gy["sigma"] / A
+    rib = RS.Ribbon(m, 120)
+    eps_ribbon = -AN.ribbon_edge_decomposition(rib, 1.0, tau, order=1, Nkx=80)["edge_top"] / A
+    k, cut = 0.001, 60.0
+    d = AN.edge_coefficient_finite_q(rib, 1.0, tau, k, cut, mu, Nkx=80)
+    y, q = RS.ribbon_finite_q(rib, 1.0, tau, k, Nkx=80)
+    sel = y > y.max() - cut; a2y = rib.lat.a2[1]
+    ycut, yed = y[sel].min() - a2y / 2, y.max() + a2y / 2
+    assert abs(d["Q"].real / (sig * (1 + k * k * (yed ** 2 - ycut ** 2) / 2)) - 1) < 5e-3      # conduction
+    assert abs(d["eps"] / eps_ribbon - 1) < 0.2

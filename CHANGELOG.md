@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* `realspace.ribbon_finite_q` (first-order response to a profile modulated along the ribbon, solved at finite k) and
+  `analysis.edge_coefficient_finite_q` (edge coefficient from the heat deposited next to the edge). Test: conduction
+  in phase, edge coefficient in quadrature, equal to the edge current of the uniform ribbon up to O(a/l).
+
 * `realspace.flake_steady(..., profile=s)`: any temperature profile T0 + g s(r) (e.g. a local heater), with the Weyl
   local equilibrium at pair midpoints; de / tau is then the map of heat delivered to the lattice. Test: a linear
   profile reproduces the gradient, and the cos 3 phi heating around a heater changes sign with the Neel domain.
