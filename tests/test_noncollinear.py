@@ -151,6 +151,7 @@ def test_noncollinear_ribbon_and_flake():
         fl = RS.Flake(m, 4, 4)
     st = RS.flake_steady(fl, 1.0, 2.0, cut_axis=0)
     assert max(st["cont_err_energy"]) < 1e-10 and np.all(np.isnan(st["cut_spin"]))
+    assert np.all(np.isfinite(st["ds"][2])) and np.abs(st["ds"][2]).max() > 0      # delta <S . axis> is defined
     with pytest.warns(UserWarning):
         rib = RS.Ribbon(m, 40)
     A, T, tau, h = m["lattice"].cell_area, 1.0, 2.0, 0.01
@@ -196,3 +197,60 @@ def test_breathing_afm_nonreciprocal_finite_tau():
     assert np.isclose(k100[0, 1, 1], -x, rtol=1e-6) and np.isclose(k100[1, 0, 1], -x, rtol=1e-6)
     for other in (breathing_afm(Dp=-0.05), breathing_afm(d1=1.1)):
         assert np.isclose(AN.second_order_exact(QKTGrid(other, N=60), 1.0, 5.0)[0, 0, 0], -k60[0, 0, 0], rtol=1e-6)
+
+
+# ------------------------------------------------------------------ light
+def test_exact_velocity_matches_finite_differences(afm_cfg):
+    from qktmag import engine as E
+    g = QKTGrid(C.model_from_config(afm_cfg), N=60)
+    assert max(np.max(np.abs(g.V[a] - g.Dk(g.K, a))) for a in (0, 1)) < 1e-4     # 4th-order differences, N = 60
+    W, X = E._vertex_derivatives(g)
+    assert np.allclose(W[0][1], W[1][0]) and np.allclose(X[0][0][1], X[1][0][0])
+
+
+def test_light_collinear_limit_is_exact(afm_cfg):
+    """Aharonov-Casher (Meier-Loss) vertices of the BdG builder give the minimal-coupling results of the reduced basis:
+    photocurrents (spin; heat with the dressed vertex), absorption and the flake response."""
+    from qktmag import engine as E
+    cfg = dict(afm_cfg); cfg["field"] = {"Bz": 0.05}
+    m1, m2 = C.model_from_config(cfg), forced_bdg(cfg)
+    g1, g2 = QKTGrid(m1, N=36), QKTGrid(m2, N=36)
+    for pol in ((1, 0), (1, 1j)):
+        for kind in ("spin", "heat"):
+            p1 = E.photocurrent(g1, 4.0, pol, 1.0, gamma=0.1, kind=kind, split=False, dressed=kind == "heat")
+            p2 = E.photocurrent(g2, 4.0, pol, 1.0, gamma=0.1, kind=kind, split=False, dressed=kind == "heat")
+            assert np.max(np.abs(p1 - p2)) < 1e-10 * max(1.0, np.max(np.abs(p1)))
+        assert abs(E.absorption(g1, 4.0, pol, 1.0, 0.1) - E.absorption(g2, 4.0, pol, 1.0, 0.1)) < 1e-10
+    l1, l2 = (RS.flake_light(RS.Flake(m, 4, 4), 4.0, (1, 1j), 1.0, gamma=0.2) for m in (m1, m2))
+    assert np.max(np.abs(l1["ds"] - l2["ds"])) < 1e-10 and np.max(np.abs(l1["j"] - l2["j"])) < 1e-10
+
+
+def test_circular_light_c3_no_dc_current(afm_cfg):
+    """C3 forbids an in-plane DC current under circular light at normal incidence (no invariant polar vector): zero
+    to machine precision with the exact vertices (finite differences left a residue ~1e-4 at N = 48)."""
+    from qktmag import engine as E
+    cfg = dict(afm_cfg); cfg["field"] = {"Bz": 0.05}
+    p = E.photocurrent(QKTGrid(C.model_from_config(cfg), N=48), 3.0, (1, 1j), 1.0, gamma=0.1, kind="spin")[0]
+    assert np.max(np.abs(p)) < 1e-12
+
+
+def test_light_noncollinear():
+    """Jarosite kagome (inversion): no one-magnon coupling and no DC photocurrent.  Breathing kagome: one-magnon
+    (electromagnon) coupling reported, trigonal DC heat photocurrent J(x-pol) = -J(y-pol), isotropic absorption."""
+    from qktmag import engine as E
+    mj = C.model_from_config(kagome_afm(1.0, 0.06, 0.05, S=2.5, relax=True))
+    assert np.abs(mj["light"]["linear"]).max() < 1e-12
+    gj = QKTGrid(mj, N=36)
+    assert np.max(np.abs(E.photocurrent(gj, 5.0, (1, 0), 1.0, gamma=0.1, kind="heat", split=False, dressed=True))) < 1e-10
+    assert E.absorption(gj, 5.0, (1, 0), 1.0, 0.1) > 0
+    mb = breathing_afm()
+    assert np.abs(mb["light"]["linear"]).max() > 0.1
+    gb = QKTGrid(mb, N=36)
+    jx = E.photocurrent(gb, 5.0, (1, 0), 1.0, gamma=0.1, kind="heat", split=False, dressed=True)
+    jy = E.photocurrent(gb, 5.0, (0, 1), 1.0, gamma=0.1, kind="heat", split=False, dressed=True)
+    assert np.abs(jx).max() > 1e-3 and np.allclose(jx, -jy, rtol=1e-6, atol=1e-12)
+    assert np.isclose(E.absorption(gb, 5.0, (1, 0), 1.0, 0.1), E.absorption(gb, 5.0, (0, 1), 1.0, 0.1), rtol=1e-8)
+    with pytest.warns(UserWarning):
+        fl = RS.Flake(mb, 3, 3)
+    lt = RS.flake_light(fl, 5.0, (1, 0), 1.0, gamma=0.2)
+    assert np.all(np.isfinite(lt["ds"])) and np.all(np.isnan(lt["J"]))

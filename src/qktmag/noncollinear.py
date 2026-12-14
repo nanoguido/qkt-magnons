@@ -116,6 +116,94 @@ def stationarity(lat, dirs, bonds, S, K=None, axes=None, B=None):
     return float(np.max(np.linalg.norm(t, axis=1)) / scale)
 
 
+# ------------------------------------------------------------------ BdG assembly
+def _acc(D, n, R, i, j, v):
+    if R not in D:
+        D[R] = np.zeros((n, n), complex)
+    D[R][i, j] += v
+
+
+def _add_bonds(M, P, n, nv, S, bonds, tensor):
+    """Quadratic bond terms of sum_<ij> S_i^T X_ij S_j for the tensors X_ij = tensor(bond) (linear in X):
+    normal blocks M(R) and pairing P(R) with H2 = sum_k [a^dag M a + (1/2)(a^dag P a^dag + h.c.)]."""
+    o = (0, 0)
+    for b in bonds:
+        X = tensor(b)
+        w = 0.5                                             # ordered bond: each physical bond twice
+        cJ = np.array([[nv[b.i][a] @ X @ nv[b.j][c] for c in range(3)] for a in range(3)])   # calJ^{ab}
+        mR = (-b.R[0], -b.R[1])
+        _acc(M, n, b.R, b.i, b.j, w * S * cJ[1, 0])        # S~^2_i S~^1_j -> S a^dag_i a_j
+        _acc(M, n, mR, b.j, b.i, w * S * cJ[0, 1])         # S~^1_i S~^2_j -> S a^dag_j a_i
+        _acc(M, n, o, b.i, b.i, -w * S * cJ[2, 2])         # S~^3 S~^3 -> -S (n_i + n_j)
+        _acc(M, n, o, b.j, b.j, -w * S * cJ[2, 2])
+        _acc(P, n, b.R, b.i, b.j, 2 * w * S * cJ[1, 1])    # S~^2_i S~^2_j -> S a^dag_i a^dag_j = (1/2) a^dag P a^dag
+
+
+def _bloch(M, P, n, lat):
+    """BdG blocks H(R) = [[M(R), P(R)], [P(-R)^dag, M(-R)^T]] (pairing symmetrized, P(k) = P(-k)^T), and H(k)."""
+    Rs = set(M) | set(P) | {(-R[0], -R[1]) for R in list(M) + list(P)}
+    Z = np.zeros((n, n), complex)
+    Ps = {R: 0.5 * (P.get(R, Z) + P.get((-R[0], -R[1]), Z).T) for R in Rs}
+    Hb = {}
+    for R in Rs:
+        mR = (-R[0], -R[1])
+        Hb[R] = np.block([[M.get(R, Z), Ps[R]], [Ps[mR].conj().T, M.get(mR, Z).T]])
+    for R in Rs:                                            # hermiticity: H(R)^dag = H(-R)
+        if not np.allclose(Hb[R].conj().T, Hb[(-R[0], -R[1])], atol=1e-12):
+            raise RuntimeError("BdG Hamiltonian is not Hermitian (internal error)")
+    Rs = sorted(Rs)
+    nvec = np.array(Rs, float)
+    mats = np.array([Hb[R] for R in Rs])
+    Rcart = nvec[:, :1] * lat.a1 + nvec[:, 1:] * lat.a2
+
+    def H(k):
+        ph = np.exp(1j * np.einsum("...i,ri->...r", k, Rcart))
+        return np.einsum("...r,rab->...ab", ph, mats)
+    return Rs, mats, H
+
+
+# ------------------------------------------------------------------ light: Aharonov-Casher (Meier-Loss) vertices
+GZ = np.array([[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 0.0]])     # generator of rotations about z
+
+
+def _light_vertices(lat, n, nv, S, bonds, dirs):
+    """
+    Coupling to light of a magnet in the plane, through the Aharonov-Casher phase of the moving moments (Meier and
+    Loss, PRL 90, 167204 (2003)): the spins of bond ij are rotated about d_ij x E, i.e. about z for an in-plane field,
+    by the angle theta_ij = A . d_ij (A = lambda E x z, the vector potential used by the light engine):
+
+        J_ij(A) = R_z(theta/2) J_ij R_z(theta/2),    dJ/dtheta = (1/2){G, J},   d2J/dtheta2 = (1/4)(G^2 J + 2 G J G + J G^2).
+
+    Returns dict with H1[b](k) = dH/dA_b and H2[b][c](k) = d2H/dA_b dA_c (BdG matrices, same convention as H), their
+    Bloch tables H1_hop[b], H2_hop[b][c] ({R: matrix}, for exact k-derivatives in the engine), and
+    'linear' (2, n, 3): the transverse classical torque dg_i/dA_b, i.e. the one-magnon (electromagnon) coupling,
+    which the bilinear theory does not include.  For a collinear order along z, A enters as the phases e^{+-i A.d}
+    and H1, H2 are the k-derivatives of H (minimal coupling), as in the reduced basis.
+    """
+    T1 = lambda J: 0.5 * (GZ @ J + J @ GZ)
+    T2 = lambda J: 0.25 * (GZ @ GZ @ J + 2 * GZ @ J @ GZ + J @ GZ @ GZ)
+    dv = {id(b): lat.bond_vector(b.i, b.j, *b.R) for b in bonds}
+    H1, H2 = [], [[None, None], [None, None]]
+    H1h, H2h = [], [[None, None], [None, None]]
+    for bb in (0, 1):
+        M, P = {}, {}
+        _add_bonds(M, P, n, nv, S, bonds, lambda b: dv[id(b)][bb] * T1(b.Jt))
+        Rs, mats, f = _bloch(M, P, n, lat)
+        H1.append(f); H1h.append(dict(zip(Rs, mats)))
+        for cc in (0, 1):
+            M, P = {}, {}
+            _add_bonds(M, P, n, nv, S, bonds, lambda b: dv[id(b)][bb] * dv[id(b)][cc] * T2(b.Jt))
+            Rs, mats, f = _bloch(M, P, n, lat)
+            H2[bb][cc] = f; H2h[bb][cc] = dict(zip(Rs, mats))
+    lin = np.zeros((2, n, 3))
+    for bb in (0, 1):
+        g1 = np.zeros((n, 3))
+        for b in bonds:
+            g1[b.i] += S ** 2 * dv[id(b)][bb] * (T1(b.Jt) @ dirs[b.j])
+        lin[bb] = g1 - np.sum(g1 * dirs, 1)[:, None] * dirs
+    return dict(H1=H1, H2=H2, H1_hop=H1h, H2_hop=H2h, linear=lin)
+
+
 # ------------------------------------------------------------------ model
 def build_model(lat: Lattice, dirs, S, bonds, K=None, axes=None, B=None, quantum_anisotropy=True, name="model",
                 spin_axis=(0.0, 0.0, 1.0), tol=1e-6):
@@ -144,57 +232,26 @@ def build_model(lat: Lattice, dirs, S, bonds, K=None, axes=None, B=None, quantum
 
     nv = [spherical(d) for d in dirs]                       # nv[alpha][a] = n^a_alpha
     M, P = {}, {}
-
-    def acc(D, R, i, j, v):
-        if R not in D:
-            D[R] = np.zeros((n, n), complex)
-        D[R][i, j] += v
-
+    _add_bonds(M, P, n, nv, S, bonds, lambda b: b.Jt)
     o = (0, 0)
-    for b in bonds:
-        w = 0.5                                             # ordered bond: each physical bond twice
-        cJ = np.array([[nv[b.i][a] @ b.Jt @ nv[b.j][c] for c in range(3)] for a in range(3)])   # calJ^{ab}
-        mR = (-b.R[0], -b.R[1])
-        acc(M, b.R, b.i, b.j, w * S * cJ[1, 0])            # S~^2_i S~^1_j -> S a^dag_i a_j
-        acc(M, mR, b.j, b.i, w * S * cJ[0, 1])             # S~^1_i S~^2_j -> S a^dag_j a_i
-        acc(M, o, b.i, b.i, -w * S * cJ[2, 2])             # S~^3 S~^3 -> -S (n_i + n_j)
-        acc(M, o, b.j, b.j, -w * S * cJ[2, 2])
-        acc(P, b.R, b.i, b.j, 2 * w * S * cJ[1, 1])        # S~^2_i S~^2_j -> S a^dag_i a^dag_j = (1/2) a^dag P a^dag
     if K is not None:
         q_off, q_d = (np.sqrt(S * (S - 0.5)) if S > 0.5 else 0.0, 2 * S - 1) if quantum_anisotropy else (S, 2 * S)
         for i in range(n):
             c = nv[i] @ axes[i]                             # c_a = u . n^a
-            acc(M, o, i, i, K[i] * q_d * (abs(c[0]) ** 2 - abs(c[2]) ** 2))
-            acc(P, o, i, i, 2 * K[i] * q_off * c[1] ** 2)
+            _acc(M, n, o, i, i, K[i] * q_d * (abs(c[0]) ** 2 - abs(c[2]) ** 2))
+            _acc(P, n, o, i, i, 2 * K[i] * q_off * c[1] ** 2)
     if B is not None:
         for i in range(n):
-            acc(M, o, i, i, B[i] @ dirs[i])
-    # pairing symmetric under (R, i, j) -> (-R, j, i):  P(k) = P(-k)^T
-    Rs = set(M) | set(P) | {(-R[0], -R[1]) for R in list(M) + list(P)}
-    Z = np.zeros((n, n), complex)
-    Ps = {R: 0.5 * (P.get(R, Z) + P.get((-R[0], -R[1]), Z).T) for R in Rs}
-    Hb = {}
-    for R in Rs:
-        mR = (-R[0], -R[1])
-        Hb[R] = np.block([[M.get(R, Z), Ps[R]], [Ps[mR].conj().T, M.get(mR, Z).T]])
-    for R in Rs:                                            # hermiticity: H(R)^dag = H(-R)
-        if not np.allclose(Hb[R].conj().T, Hb[(-R[0], -R[1])], atol=1e-12):
-            raise RuntimeError("BdG Hamiltonian is not Hermitian (internal error)")
-    Rs = sorted(Rs)
-    nvec = np.array(Rs, float)
-    mats = np.array([Hb[R] for R in Rs])
-    Rcart = nvec[:, :1] * lat.a1 + nvec[:, 1:] * lat.a2
-
-    def H(k):
-        ph = np.exp(1j * np.einsum("...i,ri->...r", k, Rcart))
-        return np.einsum("...r,rab->...ab", ph, mats)
+            _acc(M, n, o, i, i, B[i] @ dirs[i])
+    Rs, mats, H = _bloch(M, P, n, lat)
+    light = _light_vertices(lat, n, nv, S, bonds, dirs)
 
     eta = np.diag(np.r_[np.ones(n), -np.ones(n)])
     sz = -(dirs @ (np.asarray(spin_axis, float) / np.linalg.norm(spin_axis)))
     Sz = np.diag(np.r_[sz, sz])
     return dict(H=H, metric=eta, pos=np.vstack([lat.sites, lat.sites]), Sz=Sz, nambu=0.5, lattice=lat, name=name,
                 bdg=True, directions=dirs, hoppings={R: Mx for R, Mx in zip(Rs, mats)},
-                classical=dict(bonds=bonds, S=S, K=K, axes=axes, B=B))
+                classical=dict(bonds=bonds, S=S, K=K, axes=axes, B=B), light=light)
 
 
 def edge_torque(model, cells):

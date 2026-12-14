@@ -65,6 +65,22 @@ def w_occ_dT(L, T):
     return s * d1, s * d2
 
 
+def bloch_derivative(hop, lat, pos, k, axes=()):
+    """Exact covariant k-derivatives of a Bloch matrix X(k) = sum_R X(R) e^{i k.R} (periodic gauge) in the
+    position-including gauge, D_a X = d_a X - i [r_a, X]:
+        D_{a1} ... D_{am} X (k) = sum_R prod_l (i d_{al}) X(R) e^{i k.R},    d_ij = R + r_j - r_i.
+    hop: {(n1, n2): matrix}; pos: (d, 2) positions of the components; axes: tuple of Cartesian axes."""
+    Rs = list(hop)
+    nvec = np.array(Rs, float)
+    Rc = nvec[:, :1] * lat.a1 + nvec[:, 1:] * lat.a2                     # (nR, 2)
+    mats = np.array([hop[R] for R in Rs], complex)                       # (nR, d, d)
+    dvec = Rc[:, None, None, :] + pos[None, None, :, :] - pos[None, :, None, :]   # (nR, d, d, 2)
+    for a in axes:
+        mats = mats * (1j * dvec[..., a])
+    ph = np.exp(1j * np.einsum("...i,ri->...r", k, Rc))
+    return np.einsum("...r,rab->...ab", ph, mats)
+
+
 def _colpa(H, eta, Q=None):
     """Colpa's para-unitary diagonalisation of a positive H(k) on a grid: K = eta H = T diag(L) T^-1,
     T^dag eta T = eta.  Order: particles first, by decreasing signed energy (as the eig branch).
@@ -138,7 +154,12 @@ class QKTGrid:
         self.L, self.T, self.Ti = L, T, Ti
         self.Lqp = L[..., :, None] - L[..., None, :]
         self.offmask = np.abs(self.Lqp) > degen_tol
-        self.V = [self.Dk(self.K, a) for a in (0, 1)]                  # velocity operators
+        # velocity operators V_a = D_a K: exact from the Bloch table when the model has one (no finite differences)
+        self._hop = model.get("hoppings")
+        if self._hop is not None:
+            self.V = [np.einsum("ij,...jk->...ik", self.eta, self.bloch_D(self._hop, (a,))) for a in (0, 1)]
+        else:
+            self.V = [self.Dk(self.K, a) for a in (0, 1)]
         self.Q = np.einsum("ij,jk->ik", self.eta, np.asarray(model["Sz"], float))
         self.nambu = model.get("nambu", 1.0)
         self.min_gap = np.min(np.where(self.offmask, np.abs(self.Lqp), np.inf))
@@ -146,6 +167,10 @@ class QKTGrid:
         self.n_degenerate_pairs = int(n_deg)
 
     # ---------- derivatives
+    def bloch_D(self, hop, axes=()):
+        """Exact D_{a1}..D_{am} of the Bloch matrix with table hop, on the grid (see bloch_derivative)."""
+        return bloch_derivative(hop, self.lattice, self.rhat, self.k, axes)
+
     def _d_uv(self, X, axis):
         if self.fd_order == 4:
             return (-np.roll(X, -2, axis) + 8 * np.roll(X, -1, axis)
@@ -418,8 +443,9 @@ def absorption(g, omega, pol, T, gamma=0.05, split=False):
     split=True also returns the particle-particle / hole-hole / particle-hole channels.
     """
     pol = np.asarray(pol, complex); pol = pol / np.linalg.norm(pol)
-    A = pol[0] * g.V[0] + pol[1] * g.V[1]
-    Ad = np.conj(pol[0]) * g.V[0] + np.conj(pol[1]) * g.V[1]
+    C1 = _light_vertices(g)[0]
+    A = pol[0] * C1[0] + pol[1] * C1[1]
+    Ad = np.conj(pol[0]) * C1[0] + np.conj(pol[1]) * C1[1]
     W = bose(g.L, T)                                                     # full Bose incl. vacuum
     At, Adt = g.to_qp(A), g.to_qp(Ad)
     dW = W[..., None, :] - W[..., :, None]                              # w_p - w_q  for element (q,p)
@@ -451,10 +477,36 @@ def _vertex_derivatives(g):
     """W_bc = D_b D_c K  and  X_abc = D_a W_bc  (covariant, position-including gauge),
     cached on the grid.  They are the 2nd and 3rd Taylor coefficients of K(k + A)."""
     if not hasattr(g, "_Wv"):
-        W = [[0.5 * (g.Dk(g.V[c], b) + g.Dk(g.V[b], c)) for c in (0, 1)] for b in (0, 1)]
-        X = [[[g.Dk(W[b][c], a) for c in (0, 1)] for b in (0, 1)] for a in (0, 1)]
+        if getattr(g, "_hop", None) is not None:                    # exact, from the Bloch table
+            eK = lambda ax: np.einsum("ij,...jk->...ik", g.eta, g.bloch_D(g._hop, ax))
+            W = [[eK((b, c)) for c in (0, 1)] for b in (0, 1)]
+            X = [[[eK((a, b, c)) for c in (0, 1)] for b in (0, 1)] for a in (0, 1)]
+        else:
+            W = [[0.5 * (g.Dk(g.V[c], b) + g.Dk(g.V[b], c)) for c in (0, 1)] for b in (0, 1)]
+            X = [[[g.Dk(W[b][c], a) for c in (0, 1)] for b in (0, 1)] for a in (0, 1)]
         g._Wv, g._Xv = W, X
     return g._Wv, g._Xv
+
+
+def _light_vertices(g):
+    """Light vertices of K(A) = K + A_b C1_b + (1/2) A_b A_c C2_bc and of the velocity V_a(A) = V_a + A_b D1_ab +
+    (1/2) A_b A_c D2_abc (D1_ab = D_a C1_b, D2_abc = D_a C2_bc), cached on the grid.
+    Default (minimal coupling K(k + A), collinear models): C1 = V, C2 = W, D1 = W, D2 = X.
+    Models with model['light'] (non-collinear, noncollinear.py): Aharonov-Casher (Meier-Loss) vertices
+    C1_b = eta dH/dA_b, C2_bc = eta d2H/dA_b dA_c."""
+    if not hasattr(g, "_lv"):
+        lt = g.model.get("light")
+        if lt is None:
+            Wv, Xv = _vertex_derivatives(g)
+            g._lv = (g.V, Wv, Wv, Xv)
+        else:
+            e = lambda X: np.einsum("ij,...jk->...ik", g.eta, X)
+            C1 = [e(g.bloch_D(lt["H1_hop"][b])) for b in (0, 1)]
+            C2 = [[e(g.bloch_D(lt["H2_hop"][b][c])) for c in (0, 1)] for b in (0, 1)]
+            D1 = [[e(g.bloch_D(lt["H1_hop"][b], (a,))) for b in (0, 1)] for a in (0, 1)]
+            D2 = [[[e(g.bloch_D(lt["H2_hop"][b][c], (a,))) for c in (0, 1)] for b in (0, 1)] for a in (0, 1)]
+            g._lv = (C1, C2, D1, D2)
+    return g._lv
 
 
 def _trace(g, j, X):
@@ -502,8 +554,9 @@ def photocurrent(g, omega, pol, T, gamma=0.05, kind="spin", split=True, vertices
     if vertices not in ("full", "linear"):
         raise ValueError("vertices must be 'full' or 'linear'")
     pol = np.asarray(pol, complex); pol = pol / np.linalg.norm(pol)
-    A = pol[0] * g.V[0] + pol[1] * g.V[1]
-    Ad = np.conj(pol[0]) * g.V[0] + np.conj(pol[1]) * g.V[1]
+    C1, C2, D1, D2 = _light_vertices(g)
+    A = pol[0] * C1[0] + pol[1] * C1[1]
+    Ad = np.conj(pol[0]) * C1[0] + np.conj(pol[1]) * C1[1]
     W = bose(g.L, T)
     At, Adt = g.to_qp(A), g.to_qp(Ad)
     dW = W[..., None, :] - W[..., :, None]
@@ -512,9 +565,8 @@ def photocurrent(g, omega, pol, T, gamma=0.05, kind="spin", split=True, vertices
     S2 = -1j * ((At @ N1p - N1p @ At) + (Adt @ N1m - N1m @ Adt))
     full = vertices == "full"
     if full:
-        Wv, Xv = _vertex_derivatives(g)
         R = np.real(np.outer(pol, np.conj(pol)))                    # Re(pol_b pol_c*)
-        W2 = sum(R[b, c] * Wv[b][c] for b in (0, 1) for c in (0, 1))
+        W2 = sum(R[b, c] * C2[b][c] for b in (0, 1) for c in (0, 1))
         S2_2ph = -1j * g.to_qp(W2) * dW                                # -i [W2, N0] in qp basis
         S2 = S2 + S2_2ph
     diag = ~g.offmask
@@ -532,10 +584,10 @@ def photocurrent(g, omega, pol, T, gamma=0.05, kind="spin", split=True, vertices
         N0 = g.from_qp(W[..., :, None] * np.eye(g.d))
         anti = lambda X, Y: 0.5 * (X @ Y + Y @ X)
         for a in (0, 1):
-            Wa = [Wv[a][b] for b in (0, 1)]
+            Wa = [D1[a][b] for b in (0, 1)]
             WaP = pol[0] * Wa[0] + pol[1] * Wa[1]
             WaPc = np.conj(pol[0]) * Wa[0] + np.conj(pol[1]) * Wa[1]
-            X2 = sum(R[b, c] * Xv[a][b][c] for b in (0, 1) for c in (0, 1))
+            X2 = sum(R[b, c] * D2[a][b][c] for b in (0, 1) for c in (0, 1))
             if kind == "spin":
                 Qb = np.broadcast_to(g.Q, g.K.shape)
                 j1p, j1m = anti(Qb, WaP), anti(Qb, WaPc)
@@ -546,7 +598,7 @@ def photocurrent(g, omega, pol, T, gamma=0.05, kind="spin", split=True, vertices
                 j1m = anti(Ad, Va) + anti(g.K, WaPc)
                 j2 = anti(W2, Va) + anti(g.K, X2)
                 if not dressed:
-                    j2 = j2 + sum(2 * R[b, c] * anti(g.V[b], Wv[a][c]) for b in (0, 1) for c in (0, 1))
+                    j2 = j2 + sum(2 * R[b, c] * anti(C1[b], D1[a][c]) for b in (0, 1) for c in (0, 1))
             else:
                 raise ValueError(kind)
             vert[a] = (g.current(N2_2ph, a, kind) + _trace(g, j1p, N1p_o)

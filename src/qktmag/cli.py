@@ -383,9 +383,11 @@ def run_light(model, cfg, Ts, folder):
         ([float(w)] if isinstance(w, (int, float)) else [float(x) for x in w])
     pols = l.get("polarization", ["x"]); gamma = float(l.get("gamma", 0.05))
     obs = l.get("observables", ["spin"]); N = int(l.get("N", 120))
-    if model.get("bdg", False):
-        raise C.ConfigError("[light] is not available yet for non-collinear (BdG) models")
-    g = QKTGrid(model, N=N)
+    if "light" in model and np.abs(model["light"]["linear"]).max() > 1e-8:
+        _log("  warning: the light field also couples linearly to single magnons (one-magnon / electromagnon "
+             f"process, strength {np.abs(model['light']['linear']).max():.3g}); the bilinear theory used here "
+             "includes only two-magnon processes")
+    g = QKTGrid(model, N=N, shift=C.grid_shift(model))
     _log(f"[light] {len(omegas)} frequencies, polarizations {pols}, gamma = {gamma}, T = {tlist(Ts)}")
     out = []
     for T in Ts:

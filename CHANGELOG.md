@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+* Exact velocity operators and light vertices: V = D_k K, W, X from the Bloch table (no finite differences). The
+  paper's coefficients change only in the 7th digit, but light responses that vanish by symmetry are now exactly
+  zero (a finite-difference residue ~1e-4 at N = 48 remained before, e.g. the injection current of the Neel AFM
+  under circular light, decaying as N^-4).
+* Light for non-collinear orders: Aharonov-Casher (Meier-Loss) vertices from the bond exchange rotated about z
+  (`noncollinear._light_vertices`), used by `photocurrent`, `absorption` and `flake_light`; identical to minimal
+  coupling for collinear orders (test); warning for one-magnon (electromagnon) coupling, not included.
+* Flakes: the spin accumulation delta <S_i . spin_axis> is reported also for non-collinear orders (only spin bond
+  currents are undefined there).
+
 * Non-collinear orders (`noncollinear.py`): rotated local frames, spherical components n^a = (e^-/sqrt2, e^+/sqrt2,
   e^3), `calJ^ab = n^a_i . J_ij . n^b_j`, bosonic BdG (`nambu = 1/2`, Colpa diagonalisation, degenerate bands resolved
   by S^z when it is conserved). Input: `directions` or `angles`, `relax = true` (classical relaxation), in-plane DMI

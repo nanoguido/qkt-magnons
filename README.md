@@ -149,7 +149,15 @@ collinear case; a test checks that a collinear order gives identical finite-geom
 builders). Cutting a non-collinear order usually leaves the edge spins off their classical stationary point (a
 missing neighbour no longer balances the torque): `qkt` then warns, and the edge region is only approximate while
 the interior is unaffected. In a flake the spin outputs are `nan` when S^z is not conserved; energy currents and
-the heat current through the central cut are always available. Light is collinear-only for now.
+the heat current through the central cut are always available; the spin accumulation per site,
+delta <S_i . spin_axis>, is defined in every case.
+
+**Light on non-collinear orders.** Light couples through the Aharonov-Casher phase of the moving moments, which
+rotates the spins of each bond about d_ij x E, i.e. about z for an in-plane field (Meier and Loss 2003):
+`J_ij(A) = R_z(A.d/2) J_ij R_z(A.d/2)`. The engine uses `dK/dA` and `d2K/dA2` of this Hamiltonian; for a collinear
+order they reduce to the minimal coupling `K(k + A)` of the reduced basis (a test). In a non-collinear order the
+rotation can also create single magnons (an electromagnon at k = 0, e.g. the breathing kagome lattice); `qkt run`
+reports its strength, but the bilinear theory keeps only two-magnon processes.
 
 ### Calculations
 
@@ -213,6 +221,8 @@ the heat current through the central cut are always available. Light is collinea
   `relaxation = "adiabatic"` relaxes order `n` at `n/tau`, the switching-rate convention of Varshney *et al.*, which
   halves the second-order Drude term (`tau^2/2`). For the paper's antiferromagnet at `k_BT = J1`: gradient `0.2026`,
   force `0.5585` (same) or `0.2793` (adiabatic, Eq. (15) of Varshney *et al.*).
+* Velocities and light vertices are exact k-derivatives of the Bloch table (`d_ij = R + r_j - r_i`), not finite
+  differences: responses that vanish by symmetry (e.g. circular light with C3) are zero to machine precision.
 * Near-degenerate bands (avoided crossings much smaller than the band width, e.g. a flat band crossing a dispersive
   one): the series coefficients `kappa^(1)`, `kappa^(0)` are dominated by `1/gap^2` peaks narrower than any k grid and
   do not converge in N (and the expansion needs `tau * gap >> 1` anyway). `qkt run` warns; use `exact_tau = [...]`,

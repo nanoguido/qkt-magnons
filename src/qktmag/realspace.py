@@ -331,15 +331,22 @@ class Flake:
         self.x0 = 0.5 * (self.r[:, 0].max() + self.r[:, 0].min())
         self.y0 = 0.5 * (self.r[:, 1].max() + self.r[:, 1].min())
         d = self.d
-        H = np.zeros((self.M, self.M), complex)
-        for (n1, n2), c in idx.items():
-            for (m1, m2), tt in t.items():
-                cp = (n1 + m1, n2 + m2)
-                if cp in idx:
-                    H[c * d:c * d + d, idx[cp] * d:idx[cp] * d + d] += tt
+
+        def place(table):
+            X = np.zeros((self.M, self.M), complex)
+            for (n1, n2), c in idx.items():
+                for (m1, m2), tt in table.items():
+                    cp = (n1 + m1, n2 + m2)
+                    if cp in idx:
+                        X[c * d:c * d + d, idx[cp] * d:idx[cp] * d + d] += tt
+            return X
+        H = place(t)
         if np.abs(H - H.conj().T).max() > 1e-10:
             raise RuntimeError("flake Hamiltonian is not Hermitian")
         self.H = 0.5 * (H + H.conj().T)
+        lt = model.get("light")                              # Aharonov-Casher (Meier-Loss) vertices, BdG models
+        self.H1 = None if lt is None else [place(lt["H1_hop"][b]) for b in (0, 1)]
+        self.H2 = None if lt is None else [[place(lt["H2_hop"][b][c]) for c in (0, 1)] for b in (0, 1)]
 
 
 def flake_steady(fl, T, tau, axis=1, h=None, cut_axis=None):
@@ -351,8 +358,9 @@ def flake_steady(fl, T, tau, axis=1, h=None, cut_axis=None):
     cut_axis = 0 or 1: also the net spin and energy (heat) currents through the straight line through the centre
     perpendicular to that axis, from the side r_cut < centre to the other ('cut_spin', 'cut_heat', per order).
     The energy current between sites i and r is J^E_{r->i} = Im[(H eta H)_{ir} (N eta)_{ri}] (it joins sites up to
-    two bonds apart).  Spin: every component carries the charge -q_a, q = diag(eta S^z) (q = -1 in the reduced basis);
-    for a non-collinear order S^z is not conserved and the spin outputs are nan.
+    two bonds apart).  Spin: every component carries the charge -q_a, q = diag(eta S^z) (q = -1 in the reduced basis).
+    For a non-collinear order the spin accumulation ds = delta <S_i . spin_axis> = -(n_i . axis) delta <a^dag_i a_i>
+    is still defined, but S^z is not conserved: the spin bond currents (J, j, cut_spin, cont_err) are nan.
     """
     L, Tm, Ti = colpa(fl.H, fl.eta)
     P = Ti @ ((fl.r[:, axis] - (fl.x0, fl.y0)[axis])[:, None] * Tm)
@@ -378,16 +386,17 @@ def flake_steady(fl, T, tau, axis=1, h=None, cut_axis=None):
         JE = nb * np.imag(HeH * (Ns * fl.eta[None, :]).T)           # JE[i, r]: energy flowing r -> i
         out["de"].append(per_site(de))
         out["cont_err_energy"].append(float(np.abs(JE.sum(1) - de / tau).max()))
+        ds = Qd * nb * np.real(np.diag(dN))                         # delta <S_i . spin_axis>, always defined
+        out["ds"].append(per_site(ds))
         if conserved:
             Jab = -Qd[a] * nb * np.real(1j * (K[a, b] * Ns[b, a] - Ns[a, b] * K[b, a]))
-            ds = Qd * nb * np.real(np.diag(dN))
             jvec = np.zeros((fl.M, 2)); np.add.at(jvec, a, -0.5 * Jab[:, None] * dr)
             cont = np.zeros(fl.M); np.add.at(cont, a, Jab)
             out["cont_err"].append(float(np.abs(cont - ds / tau).max()))
-            out["ds"].append(per_site(ds)); out["J"].append(Jab)
+            out["J"].append(Jab)
             out["j"].append(np.stack([per_site(jvec[:, 0]), per_site(jvec[:, 1])], -1))
         else:
-            out["cont_err"].append(nan); out["ds"].append(np.full(nsite, nan)); out["J"].append(np.full(len(a), nan))
+            out["cont_err"].append(nan); out["J"].append(np.full(len(a), nan))
             out["j"].append(np.full((nsite, 2), nan))
         if cut_axis is not None:
             out["cut_heat"].append(float(-np.sum(JE[np.ix_(left, ~left)])))
@@ -401,22 +410,31 @@ def flake_steady(fl, T, tau, axis=1, h=None, cut_axis=None):
 
 def flake_light(fl, omega, pol, T, gamma=0.05, tol=1e-9, envelope=None):
     """
-    DC second-order response to light in the flake (uniform T), Aharonov-Casher coupling on every bond,
-    K_ij -> K_ij e^{i A.d_ij}; same equations as engine.photocurrent in real space.
-    Returns spin accumulation ds, bond spin currents J, coarse density j, bonds and the continuity error.
+    DC second-order response to light in the flake (uniform T); same equations as engine.photocurrent in real space.
+    Coupling: Aharonov-Casher phase on every bond.  Collinear (reduced) models: K_ij -> K_ij e^{i A.d_ij}.  BdG models:
+    the Meier-Loss rotation of the bond exchange (noncollinear.py), K(A) = K + A_b K1_b + (1/2) A_b A_c K2_bc.
+    Returns spin accumulation ds (per physical site), bond spin currents J, coarse density j, bonds and the continuity
+    error (spin currents nan when S^z is not conserved).
     envelope: optional function a(r) for non-uniform illumination (evaluated at bond midpoints).
     """
-    if fl.nambu != 1.0:
-        raise NotImplementedError("flake_light is not available yet for non-collinear (BdG) models")
     pol = np.asarray(pol, complex); pol = pol / np.linalg.norm(pol)
     L, Tm, Ti = colpa(fl.H, fl.eta)
     K = fl.eta[:, None] * fl.H
     nz = np.argwhere(np.abs(fl.H) > 1e-12); nz = nz[nz[:, 0] != nz[:, 1]]
     a, b = nz[:, 0], nz[:, 1]; d = fl.r[b] - fl.r[a]
-    amp = np.ones(len(a)) if envelope is None else envelope(0.5 * (fl.r[a] + fl.r[b]))
-    Ad, Acd = amp * (d @ pol), amp * (d @ np.conj(pol))
-    K1m = np.zeros_like(K); K1p = np.zeros_like(K); K2 = np.zeros_like(K)
-    K1m[a, b] = 1j * Ad * K[a, b]; K1p[a, b] = 1j * Acd * K[a, b]; K2[a, b] = -np.abs(Ad) ** 2 * K[a, b]
+    if fl.H1 is None:
+        amp = np.ones(len(a)) if envelope is None else envelope(0.5 * (fl.r[a] + fl.r[b]))
+        Ad, Acd = amp * (d @ pol), amp * (d @ np.conj(pol))
+        K1m = np.zeros_like(K); K1p = np.zeros_like(K); K2 = np.zeros_like(K)
+        K1m[a, b] = 1j * Ad * K[a, b]; K1p[a, b] = 1j * Acd * K[a, b]; K2[a, b] = -np.abs(Ad) ** 2 * K[a, b]
+    else:
+        amp = np.ones((fl.M, fl.M)) if envelope is None else envelope(0.5 * (fl.r[:, None, :] + fl.r[None, :, :]))
+        e = lambda X: fl.eta[:, None] * (amp * X)
+        H1 = [e(fl.H1[c]) for c in (0, 1)]
+        K1m = pol[0] * H1[0] + pol[1] * H1[1]
+        K1p = np.conj(pol[0]) * H1[0] + np.conj(pol[1]) * H1[1]
+        R = np.real(np.outer(pol, np.conj(pol)))
+        K2 = sum(R[p, q] * fl.eta[:, None] * (amp ** 2 * fl.H2[p][q]) for p in (0, 1) for q in (0, 1))
     qp = lambda X: Ti @ X @ Tm
     st = lambda X: Tm @ X @ Ti
     W = E.bose(L, T)
@@ -429,9 +447,17 @@ def flake_light(fl, omega, pol, T, gamma=0.05, tol=1e-9, envelope=None):
     com = lambda X, Y: X @ Y - Y @ X
     S2t = qp(-1j * (com(K1m, N1p) + com(K1p, N1m) + com(K2, N0)))
     N2 = st(np.where(deg, S2t / gamma, S2t / (1j * Lqp + gamma)))
+    nb, Qd = fl.nambu, fl.q
+    nsite = len(fl.r_sites)
+    ds = np.bincount(fl.site, weights=Qd * nb * np.real(np.diag(N2)), minlength=nsite)
+    conserved = all(np.abs(Qd[:, None] * X - X * Qd[None, :]).max() < 1e-10 * max(1.0, np.abs(X).max())
+                    for X in (K, K1m, K2))
+    if not conserved:
+        return dict(ds=ds, J=np.full(len(a), np.nan), j=np.full((nsite, 2), np.nan), bonds=nz, cont_err=np.nan)
     bond = lambda X, Y: 1j * (X[a, b] * Y[b, a] - Y[a, b] * X[b, a])
-    Jab = np.real(bond(K, N2) + bond(K1m, N1p) + bond(K1p, N1m) + bond(K2, N0))
-    ds = -np.real(np.diag(N2))
+    Jab = -Qd[a] * nb * np.real(bond(K, N2) + bond(K1m, N1p) + bond(K1p, N1m) + bond(K2, N0))
     jvec = np.zeros((fl.M, 2)); np.add.at(jvec, a, -0.5 * Jab[:, None] * d)
     cont = np.zeros(fl.M); np.add.at(cont, a, Jab)
-    return dict(ds=ds, J=Jab, j=jvec, bonds=nz, cont_err=float(np.abs(cont - gamma * ds).max()))
+    dsc = Qd * nb * np.real(np.diag(N2))
+    j = np.stack([np.bincount(fl.site, weights=jvec[:, c], minlength=nsite) for c in (0, 1)], -1)
+    return dict(ds=ds, J=Jab, j=j, bonds=nz, cont_err=float(np.abs(cont - gamma * dsc).max()))
