@@ -5,6 +5,11 @@ rectangular flakes, solved without any gradient expansion.
 Adapted from the research code of G. Saez and R. E. Troncoso (bdg_realspace.py) to a general lattice.
 Requirement: a1 must point along x (ribbons and flakes are cut along x).
 
+Collinear (reduced basis, nambu = 1) and non-collinear (full BdG, nambu = 1/2) models are treated alike: the Bloch
+blocks H(R) of the model act between cells R apart in both cases, because both components of Psi_k = (a_k, a^dag_-k)
+carry the same phase e^{i k.R} (so the pairing between k_x and -k_x is already inside the blocks).  In a BdG model
+every site has a particle and a hole component at the same position; flake outputs are summed per physical site.
+
 Dynamical object (as in the bulk engine):  N = <Psi Psi^dag> eta,  i dN/dt = [K, N],  K = eta H,
 relaxing to the LOCAL equilibrium N_loc at rate 1/tau:
     N_qp = (N_loc)_qp / (1 + i tau (L_q - L_p))      in the eigenbasis of K  (para-unitary, Colpa).
@@ -12,9 +17,23 @@ Local equilibrium for T(r) = T0 + g s(r) (midpoint rule):
     N_loc = F0 + g F1 + g^2 F2,  F0 = diag w,  F1 = (1/2){P, X1},  F2 = (1/8)(P^2 X2 + 2 P X2 P + X2 P^2),
     P = T^-1 s T,  X_n = d_T^n w(L).
 """
+import warnings
 import numpy as np
 
 from . import engine as E
+
+
+def _warn_edges(model, cells, what):
+    """Non-collinear models: warn when the bulk order is not a classical stationary point at the edges."""
+    if not model.get("bdg", False) or "classical" not in model:
+        return 0.0
+    from .noncollinear import edge_torque
+    t = edge_torque(model, cells)
+    if t > 1e-6:
+        warnings.warn(f"{what}: the bulk spin directions are not a classical stationary point at the edges (relative "
+                      f"torque {t:.2g}); the edge region is only approximate (linear terms dropped), the interior is "
+                      "unaffected", stacklevel=3)
+    return t
 
 
 # ------------------------------------------------------------------ para-unitary diagonalisation
@@ -47,10 +66,9 @@ def local_eq(P, w0, X1, X2):
             0.125 * (P2 * X2[None, :] + 2 * (P * X2[None, :]) @ P + X2[:, None] * P2)]
 
 
-def _check_collinear(model):
+def _check_collinear(model, what="this calculation"):
     if model.get("bdg", False):
-        raise NotImplementedError("finite geometries (ribbons, tori, flakes) are not available yet for "
-                                  "non-collinear (BdG) models: the pairing couples k_x and -k_x")
+        raise NotImplementedError(f"{what} is not available yet for non-collinear (BdG) models")
 
 
 def _check_a1(lat):
@@ -64,7 +82,6 @@ class Ribbon:
     no edges); then the temperature profile must be periodic too (see torus_profile)."""
 
     def __init__(self, model, Ny, periodic=False):
-        _check_collinear(model)
         lat = model["lattice"]; _check_a1(lat)
         self.lat, self.Ny, self.periodic = lat, Ny, periodic
         self.pos = np.asarray(model["pos"], float)
@@ -79,6 +96,8 @@ class Ribbon:
         self.y0 = 0.5 * (self.r[:, 1].max() + self.r[:, 1].min())
         self.nambu = model.get("nambu", 1.0)
         self.Q1 = np.diag(np.asarray(model["metric"], float) @ np.asarray(model["Sz"], float))
+        if not periodic:                                     # a few cells along x suffice (bonds are short)
+            self.edge_torque = _warn_edges(model, {(n1, n2) for n2 in range(Ny) for n1 in range(-3, 4)}, "ribbon")
 
     def H(self, kx):
         M, d = self.M, self.d
@@ -291,7 +310,6 @@ class Flake:
     """Rectangular flake of Nx x Ny cells (straight edges along x), real-space H and metric."""
 
     def __init__(self, model, Nx, Ny):
-        _check_collinear(model)
         lat = model["lattice"]; _check_a1(lat)
         self.d = np.asarray(model["metric"]).shape[0]
         eta1 = np.diag(np.asarray(model["metric"], float))
@@ -300,9 +318,16 @@ class Flake:
         shear = lat.a2[0] / lat.a1[0]
         cells = [(n1 - int(np.floor(n2 * shear)), n2) for n2 in range(Ny) for n1 in range(Nx)]
         idx = {c: i for i, c in enumerate(cells)}
+        self.edge_torque = _warn_edges(model, set(cells), "flake")
         self.r = np.array([lat.R(*c) + pos[s] for c in cells for s in range(self.d)])
         self.eta = np.tile(eta1, len(cells))
         self.M = len(self.r); self.Nx, self.Ny = Nx, Ny
+        self.nambu = model.get("nambu", 1.0)
+        self.q = np.tile(np.diag(np.asarray(model["metric"], float) @ np.asarray(model["Sz"], float)), len(cells))
+        # physical site of every component (BdG: particle and hole of a site share it)
+        nsite = self.d // 2 if model.get("bdg", False) else self.d
+        self.site = np.array([c * nsite + (s % nsite) for c in range(len(cells)) for s in range(self.d)])
+        self.r_sites = np.array([lat.R(*c) + pos[s] for c in cells for s in range(nsite)])
         self.x0 = 0.5 * (self.r[:, 0].max() + self.r[:, 0].min())
         self.y0 = 0.5 * (self.r[:, 1].max() + self.r[:, 1].min())
         d = self.d
@@ -320,40 +345,57 @@ class Flake:
 def flake_steady(fl, T, tau, axis=1, h=None, cut_axis=None):
     """
     Steady state at orders 0, 1, 2 in g for T = T0 + g (r_axis - r0).
-    Returns spin accumulation ds, bond spin currents J (b -> a), coarse spin-current density j per site,
-    energy accumulation de and the continuity errors (spin: cont_err, energy: cont_err_energy).
+    Returns spin accumulation ds and energy accumulation de per physical site (positions fl.r_sites), bond spin
+    currents J (b -> a, between components, positions fl.r), coarse spin-current density j per site and the
+    continuity errors (spin: cont_err, energy: cont_err_energy).
     cut_axis = 0 or 1: also the net spin and energy (heat) currents through the straight line through the centre
     perpendicular to that axis, from the side r_cut < centre to the other ('cut_spin', 'cut_heat', per order).
     The energy current between sites i and r is J^E_{r->i} = Im[(H eta H)_{ir} (N eta)_{ri}] (it joins sites up to
-    two bonds apart).
+    two bonds apart).  Spin: every component carries the charge -q_a, q = diag(eta S^z) (q = -1 in the reduced basis);
+    for a non-collinear order S^z is not conserved and the spin outputs are nan.
     """
     L, Tm, Ti = colpa(fl.H, fl.eta)
     P = Ti @ ((fl.r[:, axis] - (fl.x0, fl.y0)[axis])[:, None] * Tm)
     F = local_eq(P, *occupations(L, T, h)); del P
     den = 1.0 + 1j * tau * (L[:, None] - L[None, :])
     K = fl.eta[:, None] * fl.H
+    nb = fl.nambu
+    Qd = fl.q
+    conserved = np.abs(Qd[:, None] * K - K * Qd[None, :]).max() < 1e-10 * max(1.0, np.abs(K).max())
     nz = np.argwhere(np.abs(fl.H) > 1e-12); nz = nz[nz[:, 0] != nz[:, 1]]
     a, b = nz[:, 0], nz[:, 1]; dr = fl.r[b] - fl.r[a]
     out = dict(ds=[], de=[], J=[], j=[], cont_err=[], cont_err_energy=[], bonds=nz, cut_spin=[], cut_heat=[])
     HeH = fl.H @ (fl.eta[:, None] * fl.H)
+    nsite = len(fl.r_sites)
+    per_site = lambda v: np.bincount(fl.site, weights=v, minlength=nsite)
     if cut_axis is not None:
         left = fl.r[:, cut_axis] < (fl.x0, fl.y0)[cut_axis]
+    nan = float("nan")
     for n in range(3):
         Ns = Tm @ (F[n] / den) @ Ti
         dN = Tm @ (F[n] * (1.0 / den - 1.0)) @ Ti
-        Jab = np.real(1j * (K[a, b] * Ns[b, a] - Ns[a, b] * K[b, a]))
-        jvec = np.zeros((fl.M, 2)); np.add.at(jvec, a, -0.5 * Jab[:, None] * dr)
-        ds = -np.real(np.diag(dN))
-        out["de"].append(np.real(np.einsum("ij,ji->i", fl.H, dN * fl.eta[None, :])))
-        cont = np.zeros(fl.M); np.add.at(cont, a, Jab)
-        out["ds"].append(ds); out["J"].append(Jab); out["j"].append(jvec)
-        out["cont_err"].append(float(np.abs(cont - ds / tau).max()))
-        JE = np.imag(HeH * (Ns * fl.eta[None, :]).T)                # JE[i, r]: energy flowing r -> i
-        out["cont_err_energy"].append(float(np.abs(JE.sum(1) - out["de"][-1] / tau).max()))
+        de = nb * np.real(np.einsum("ij,ji->i", fl.H, dN * fl.eta[None, :]))
+        JE = nb * np.imag(HeH * (Ns * fl.eta[None, :]).T)           # JE[i, r]: energy flowing r -> i
+        out["de"].append(per_site(de))
+        out["cont_err_energy"].append(float(np.abs(JE.sum(1) - de / tau).max()))
+        if conserved:
+            Jab = -Qd[a] * nb * np.real(1j * (K[a, b] * Ns[b, a] - Ns[a, b] * K[b, a]))
+            ds = Qd * nb * np.real(np.diag(dN))
+            jvec = np.zeros((fl.M, 2)); np.add.at(jvec, a, -0.5 * Jab[:, None] * dr)
+            cont = np.zeros(fl.M); np.add.at(cont, a, Jab)
+            out["cont_err"].append(float(np.abs(cont - ds / tau).max()))
+            out["ds"].append(per_site(ds)); out["J"].append(Jab)
+            out["j"].append(np.stack([per_site(jvec[:, 0]), per_site(jvec[:, 1])], -1))
+        else:
+            out["cont_err"].append(nan); out["ds"].append(np.full(nsite, nan)); out["J"].append(np.full(len(a), nan))
+            out["j"].append(np.full((nsite, 2), nan))
         if cut_axis is not None:
-            Jsp = np.real(1j * (K * Ns.T - Ns * K.T))               # Jsp[i, r]: spin flowing r -> i
-            out["cut_spin"].append(float(-np.sum(Jsp[np.ix_(left, ~left)])))
             out["cut_heat"].append(float(-np.sum(JE[np.ix_(left, ~left)])))
+            if conserved:
+                Jsp = -Qd[:, None] * nb * np.real(1j * (K * Ns.T - Ns * K.T))   # Jsp[i, r]: spin flowing r -> i
+                out["cut_spin"].append(float(-np.sum(Jsp[np.ix_(left, ~left)])))
+            else:
+                out["cut_spin"].append(nan)
     return out
 
 
@@ -364,6 +406,8 @@ def flake_light(fl, omega, pol, T, gamma=0.05, tol=1e-9, envelope=None):
     Returns spin accumulation ds, bond spin currents J, coarse density j, bonds and the continuity error.
     envelope: optional function a(r) for non-uniform illumination (evaluated at bond midpoints).
     """
+    if fl.nambu != 1.0:
+        raise NotImplementedError("flake_light is not available yet for non-collinear (BdG) models")
     pol = np.asarray(pol, complex); pol = pol / np.linalg.norm(pol)
     L, Tm, Ti = colpa(fl.H, fl.eta)
     K = fl.eta[:, None] * fl.H

@@ -193,7 +193,30 @@ def build_model(lat: Lattice, dirs, S, bonds, K=None, axes=None, B=None, quantum
     sz = -(dirs @ (np.asarray(spin_axis, float) / np.linalg.norm(spin_axis)))
     Sz = np.diag(np.r_[sz, sz])
     return dict(H=H, metric=eta, pos=np.vstack([lat.sites, lat.sites]), Sz=Sz, nambu=0.5, lattice=lat, name=name,
-                bdg=True, directions=dirs, hoppings={R: Mx for R, Mx in zip(Rs, mats)})
+                bdg=True, directions=dirs, hoppings={R: Mx for R, Mx in zip(Rs, mats)},
+                classical=dict(bonds=bonds, S=S, K=K, axes=axes, B=B))
+
+
+def edge_torque(model, cells):
+    """Largest relative classical torque on the sites of a finite piece made of the unit cells `cells` (a set of
+    (n1, n2)), with the bulk directions: bonds leaving the piece are missing.  Zero for a collinear order along z;
+    nonzero where cutting the lattice leaves a non-collinear order off its classical stationary point (the linear
+    spin-wave expansion is then only approximate near the edges)."""
+    c = model["classical"]; d = model["directions"]; S = c["S"]
+    n = len(d); worst = 0.0
+    for (n1, n2) in cells:
+        for i in range(n):
+            g = np.zeros(3)
+            for b in c["bonds"]:
+                if b.i == i and (n1 + b.R[0], n2 + b.R[1]) in cells:
+                    g += S ** 2 * (b.Jt @ d[b.j])
+            if c["K"] is not None:
+                g += 2 * c["K"][i] * S ** 2 * (c["axes"][i] @ d[i]) * c["axes"][i]
+            if c["B"] is not None:
+                g -= S * c["B"][i]
+            t = g - (g @ d[i]) * d[i]
+            worst = max(worst, float(np.linalg.norm(t) / max(np.linalg.norm(g), 1e-300)))
+    return worst
 
 
 # ------------------------------------------------------------------ classical relaxation

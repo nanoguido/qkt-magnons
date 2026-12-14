@@ -130,8 +130,11 @@ def flake_plot(out, folder):
     rec = out[0]
     r = np.asarray(rec["r"])
     fig, axs = plt.subplots(1, 2, figsize=(8, 3.6))
-    for ax, n, t in ((axs[0], 1, "spin accumulation, first order"), (axs[1], 2, "spin accumulation, second order")):
-        v = np.asarray(rec["spin_accumulation"][n]); vmax = np.abs(v).max() or 1.0
+    key, name = "spin_accumulation", "spin"
+    if np.all(np.isnan(np.asarray(rec[key][1], float))):          # non-collinear order: S^z not conserved
+        key, name = "energy_accumulation", "energy"
+    for ax, n, t in ((axs[0], 1, f"{name} accumulation, first order"), (axs[1], 2, f"{name} accumulation, second order")):
+        v = np.asarray(rec[key][n]); vmax = np.abs(v).max() or 1.0
         sc = ax.scatter(r[:, 0], r[:, 1], c=v, cmap="RdBu_r", vmin=-vmax, vmax=vmax, s=6)
         ax.set_aspect("equal"); ax.set_title(t, fontsize=9); ax.grid(False); ax.set_xticks([]); ax.set_yticks([])
         fig.colorbar(sc, ax=ax, shrink=0.8)

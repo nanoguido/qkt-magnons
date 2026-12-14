@@ -144,7 +144,12 @@ order is stable. Goldstone modes at k = 0 are allowed: the k grids are then shif
 current is that of `spin_axis` (default z), which is not conserved in a non-collinear order (no spin
 magnetization, so the spin Hall coefficient is reported only before the magnetization correction).
 `[model] bdg = true` runs a collinear model through the same builder; it reproduces the reduced basis exactly (a test).
-Ribbons, flakes and light are collinear-only for now.
+Ribbons, tori and flakes work for non-collinear models too (the BdG blocks act between cells as in the
+collinear case; a test checks that a collinear order gives identical finite-geometry results through both
+builders). Cutting a non-collinear order usually leaves the edge spins off their classical stationary point (a
+missing neighbour no longer balances the torque): `qkt` then warns, and the edge region is only approximate while
+the interior is unaffected. In a flake the spin outputs are `nan` when S^z is not conserved; energy currents and
+the heat current through the central cut are always available. Light is collinear-only for now.
 
 ### Calculations
 
@@ -212,6 +217,10 @@ Ribbons, flakes and light are collinear-only for now.
   one): the series coefficients `kappa^(1)`, `kappa^(0)` are dominated by `1/gap^2` peaks narrower than any k grid and
   do not converge in N (and the expansion needs `tau * gap >> 1` anyway). `qkt run` warns; use `exact_tau = [...]`,
   the response at finite tau (regularized by `1/tau`, written to `bulk_<obs>_exact_tau.csv`).
+* Ribbons with a linear transverse (Hall) response: the second-order local profile has the slope
+  `d(first-order coefficient)/dT * y` of the local temperature and a uniform curl of the gradient-induced
+  magnetization, so the centre value (taken at y = 0 from a linear fit) is not the bulk transport coefficient;
+  `qkt run` adds a note.
 * Ribbons: the centre reaches the bulk value when the ribbon is much wider than the mean free path (the edge channels
   are about `v tau` wide). Increase `Ny` until the centre value stops changing.
 

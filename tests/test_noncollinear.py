@@ -127,10 +127,38 @@ def test_jarosite_umbrella_canting_and_hall():
     assert abs(out[0.05]) > 1e-2 and abs(out[0.05] + out[-0.05]) < 1e-10
 
 
-def test_finite_geometries_not_yet():
-    m = C.model_from_config(kagome_afm(1.0, 0.06, 0.05, relax=True))
-    with pytest.raises(NotImplementedError):
-        RS.Ribbon(m, 10)
+def test_finite_geometries_collinear_limit_is_exact(afm_cfg):
+    """Ribbons, tori and flakes built from the BdG model of a collinear order equal the reduced ones."""
+    cfg = dict(afm_cfg); cfg["field"] = {"Bz": 0.05}
+    m1, m2 = C.model_from_config(cfg), forced_bdg(cfg)
+    T, tau = 1.0, 2.0
+    for kind in ("heat", "spin"):
+        r1, r2 = (RS.ribbon_profile(RS.Ribbon(m, 12), T, tau, Nkx=30, kind=kind)[1] for m in (m1, m2))
+        assert np.max(np.abs(r1 - r2)) < 1e-12
+        t1, t2 = (RS.torus_profile(m, 12, T, tau, Nkx=30, kind=kind)[1] for m in (m1, m2))
+        assert np.max(np.abs(t1 - t2)) < 1e-12
+    s1, s2 = (RS.flake_steady(RS.Flake(m, 5, 5), T, tau, cut_axis=0) for m in (m1, m2))
+    for k in ("ds", "de", "cut_spin", "cut_heat"):
+        assert np.max(np.abs(np.asarray(s1[k]) - np.asarray(s2[k]))) < 1e-12, k
+
+
+def test_noncollinear_ribbon_and_flake():
+    """Jarosite kagome: the cut leaves the edge spins off their classical stationary point (warning); energy is
+    conserved exactly in the flake, the spin outputs are nan (S^z not conserved); in the ribbon the second-order
+    profile has the slope d(first-order coefficient)/dT of the local temperature (linear Hall effect)."""
+    m = C.model_from_config(kagome_afm(1.0, 0.06, 0.05, S=2.5, relax=True))
+    with pytest.warns(UserWarning, match="stationary point at the edges"):
+        fl = RS.Flake(m, 4, 4)
+    st = RS.flake_steady(fl, 1.0, 2.0, cut_axis=0)
+    assert max(st["cont_err_energy"]) < 1e-10 and np.all(np.isnan(st["cut_spin"]))
+    with pytest.warns(UserWarning):
+        rib = RS.Ribbon(m, 40)
+    A, T, tau, h = m["lattice"].cell_area, 1.0, 2.0, 0.01
+    y, rows, _ = RS.ribbon_profile(rib, T, tau, Nkx=60)
+    sel = np.abs(y) < 0.25 * y.max()
+    slope = np.polyfit(y[sel], -A * rows[2][sel], 1)[0]
+    first = lambda TT: (-A * RS.ribbon_profile(rib, TT, tau, Nkx=60)[1][1])[np.abs(y) < 2].mean()
+    assert abs(slope / ((first(T + h) - first(T - h)) / (2 * h)) - 1) < 2e-2
 
 
 def breathing_afm(d1=0.9, J2=0.7, Dp=0.05):

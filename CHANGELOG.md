@@ -11,6 +11,13 @@
   paper, Hall, magnetizations); triangular 120-degree dispersion; kagome q = 0 flat bands and D_z lift; umbrella
   canting of Elhajal et al.; example `kagome_afm_jarosite.toml`.
 * Equilibrium magnetizations carry the `nambu` factor and band-resolved spin charges.
+* Ribbons, tori and flakes for non-collinear (BdG) models: flake spin currents weighted by the spin charge of every
+  component (nan when S^z is not conserved), `nambu` factor in the flake, outputs per physical site
+  (`Flake.r_sites`); warning when the cut leaves edge spins off their classical stationary point
+  (`noncollinear.edge_torque`); collinear-limit test for every finite geometry.
+* Ribbon centre value from a linear fit at y = 0 (the slope from a linear Hall response no longer biases it), with
+  a note when a linear transverse response makes the local profile differ from the bulk coefficient; `[ribbon] tau`
+  may be a number.
 * Example `kagome_afm_breathing.toml`: breathing kagome with the umbrella order (J1 != J2), nonreciprocal magnons and
   a second-order heat current, the first non-collinear case with a nonlinear response; finite-tau results in
   `bulk_<obs>_exact_tau.csv`, and `qkt run` warns when near-degenerate bands make the tau series ill-conditioned.

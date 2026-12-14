@@ -291,7 +291,7 @@ def run_torus(model, cfg, Ts, folder):
 def run_ribbon(model, cfg, Ts, folder):
     r = cfg["ribbon"]
     Ny, Nkx = int(r.get("Ny", 80)), int(r.get("Nkx", 160))
-    taus = [float(t) for t in r.get("tau", [5.0])]
+    taus = r.get("tau", [5.0]); taus = [float(t) for t in (taus if isinstance(taus, list) else [taus])]
     obs = r.get("observables", ["heat"]); drives = r.get("drives", ["gradient"])
     relax = r.get("relaxation", "same")
     direction = r.get("direction", "along")
@@ -326,8 +326,12 @@ def run_ribbon(model, cfg, Ts, folder):
                         y, rows = RS.ribbon_force_profile(rib, T, tau, Nkx=Nkx, relaxation=relax, kind=o)
                         k2 = -A * sg * rows[2] / T ** 2               # E_T = -grad T / T
                     mid = np.abs(y) < max(2 * model["lattice"].a2[1], 0.1 * rib.W)   # centre of the ribbon
+                    # value at y = 0 from a linear fit: with a linear Hall response the second-order profile has the
+                    # slope d(first-order coefficient)/dT of the local temperature, which a plain average picks up
+                    slope, centre = np.polyfit(y[mid], k2[mid], 1) if mid.sum() > 2 else (0.0, float(k2[mid].mean()))
                     rec = dict(T=T, tau=tau, observable=o, drive=d, profile=prof, y=y, coefficient_profile=k2,
-                               centre=float(k2[mid].mean()), equilibrium_current=rows[0], first_order=rows[1])
+                               centre=float(centre), centre_slope=float(slope), equilibrium_current=rows[0],
+                               first_order=rows[1])
                     rec["direction"] = direction if d == "gradient" else "along"
                     if d == "gradient" and direction == "along":
                         Mprof, Mc = AN.ribbon_magnetization(y, rows[0], A, model["lattice"].a2[1], o)
@@ -337,6 +341,10 @@ def run_ribbon(model, cfg, Ts, folder):
                              if "magnetization_centre" in rec else "")
                     _log(f"  T = {tstr(T)} tau = {tau:g} {o}/{d}: centre second-order coefficient {rec['centre']:+.6g}"
                          f"{extra} ({time.time() - t0:.1f} s)")
+                    if d == "gradient" and abs(rows[1][mid].mean()) > 1e-6 * max(np.abs(rows[1]).max(), 1e-300):
+                        _log("    note: linear transverse response present: the local profile also carries magnetization "
+                             "currents (the slope, and a uniform curl of the gradient-induced magnetization), so the "
+                             "centre value is not the bulk transport coefficient")
     with open(os.path.join(folder, "ribbon.json"), "w") as f:
         json.dump(_jsonable(out), f, indent=1)
     if cfg.get("output", {}).get("plots", True):
@@ -349,16 +357,16 @@ def run_flake(model, cfg, Ts, folder):
     Nx, Ny = int(fcfg.get("Nx", 20)), int(fcfg.get("Ny", 20))
     tau = float(fcfg.get("tau", 5.0)); axis = {"x": 0, "y": 1}[fcfg.get("gradient_axis", "y")]
     fl = RS.Flake(model, Nx, Ny)
-    _log(f"[flake] {Nx} x {Ny} cells ({fl.M} sites), tau = {tau}, gradient along {'xy'[axis]}")
+    _log(f"[flake] {Nx} x {Ny} cells ({len(fl.r_sites)} sites), tau = {tau}, gradient along {'xy'[axis]}")
     out = []
     for T in Ts:
         t0 = time.time()
         st = RS.flake_steady(fl, T, tau, axis=axis, cut_axis=1 - axis)
-        rec = dict(T=T, tau=tau, r=fl.r, spin_accumulation=st["ds"], energy_accumulation=st["de"],
+        rec = dict(T=T, tau=tau, r=fl.r_sites, spin_accumulation=st["ds"], energy_accumulation=st["de"],
                    continuity_error=st["cont_err"], continuity_error_energy=st["cont_err_energy"],
                    cut_spin_current=st["cut_spin"], cut_heat_current=st["cut_heat"])
         out.append(rec)
-        _log(f"  T = {tstr(T)}: continuity error {max(st['cont_err'] + st['cont_err_energy']):.1e}; net current through"
+        _log(f"  T = {tstr(T)}: continuity error {np.nanmax(st['cont_err'] + st['cont_err_energy']):.1e}; net current through"
              f" the central cut, orders 1 and 2: spin {rec['cut_spin_current'][1]:+.4g}, {rec['cut_spin_current'][2]:+.4g};"
              f" heat {rec['cut_heat_current'][1]:+.4g}, {rec['cut_heat_current'][2]:+.4g} ({time.time() - t0:.1f} s)")
     with open(os.path.join(folder, "flake.json"), "w") as f:
