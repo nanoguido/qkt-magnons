@@ -79,9 +79,11 @@ def _check_a1(lat):
 # ------------------------------------------------------------------ ribbon
 class Ribbon:
     """Ribbon periodic along a1 (= x), N_y cells along a2.  periodic=True closes it along a2 as well (a torus,
-    no edges); then the temperature profile must be periodic too (see torus_profile)."""
+    no edges); then the temperature profile must be periodic too (see torus_profile).
+    edge_onsite = (delta, which): an extra on-site energy delta (added to H) on the edge rows (which = 'row') or on
+    the outermost site of each edge ('atom'), to test how results depend on the edge structure."""
 
-    def __init__(self, model, Ny, periodic=False):
+    def __init__(self, model, Ny, periodic=False, edge_onsite=None):
         lat = model["lattice"]; _check_a1(lat)
         self.lat, self.Ny, self.periodic = lat, Ny, periodic
         self.pos = np.asarray(model["pos"], float)
@@ -98,6 +100,21 @@ class Ribbon:
         self.Q1 = np.diag(np.asarray(model["metric"], float) @ np.asarray(model["Sz"], float))
         if not periodic:                                     # a few cells along x suffice (bonds are short)
             self.edge_torque = _warn_edges(model, {(n1, n2) for n2 in range(Ny) for n1 in range(-3, 4)}, "ribbon")
+        self.edge_sites, self.edge_delta = np.zeros(0, int), 0.0
+        if edge_onsite is not None:
+            delta, which = edge_onsite
+            nsite = self.d // 2 if model.get("bdg", False) else self.d
+            if which == "row":
+                cells = [0, Ny - 1]
+                idx = [c * self.d + s for c in cells for s in range(self.d)]
+            elif which == "atom":
+                lo, hi = int(np.argmin(self.r[:, 1])) % nsite, int(np.argmax(self.r[:, 1])) % nsite
+                idx = [lo, (Ny - 1) * self.d + hi]
+                if model.get("bdg", False):                  # the hole component of the same sites
+                    idx += [lo + nsite, (Ny - 1) * self.d + hi + nsite]
+            else:
+                raise ValueError("edge_onsite: which must be 'row' or 'atom'")
+            self.edge_sites, self.edge_delta = np.array(idx), float(delta)
 
     def H(self, kx):
         M, d = self.M, self.d
@@ -120,6 +137,8 @@ class Ribbon:
                         ph = np.exp(1j * kx * dx)
                         H[a, b] += tt[s, sp] * ph
                         dH[a, b] += 1j * dxb * tt[s, sp] * ph                 # velocity: physical bond vector
+        if self.edge_delta:
+            H[self.edge_sites, self.edge_sites] += self.edge_delta
         return H, dH
 
 

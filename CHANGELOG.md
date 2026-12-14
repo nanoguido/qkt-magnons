@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+* `Ribbon(..., edge_onsite=(delta, which))`: extra on-site energy on the edge rows or outermost sites. Test: the net
+  linear thermal Hall current of a wide ribbon is edge independent, the net second-order transverse current is not.
+
 * `analysis.gradient_expansion`: local current `sigma T' + mu T'' + kappa T'^2` to second order in gradients, exact in
   tau, in the Weyl (midpoint) and site conventions of the local density; the site values reproduce ribbons exactly,
   and `kappa = d mu / dT` (the second-order local current is a total derivative). Tests.

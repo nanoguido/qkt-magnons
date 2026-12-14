@@ -235,8 +235,11 @@ reports its strength, but the bilinear theory keeps only two-magnon processes.
   kagome FM), 0.1 % for the paper's antiferromagnet.
 * The second-order transverse local current is a total derivative, `kappa = d mu / dT`, i.e. `j = d/dy [mu(T) T']`:
   no net current around a torus, and the net current through a strip, `I`, is fixed by the edges and is not
-  `kappa W` (for the paper's antiferromagnet at T = 1, `I / (kappa W)` tends to 0.64 for tau = 2 and about 0.28 for
-  tau = 5). With a linear Hall response the profile also has the slope `d(sigma)/dT * y`.
+  `kappa W`. It is not even universal: for the paper's antiferromagnet (T = 1, tau = 2) `I / (kappa W)` tends to 0.64
+  with zigzag edges, 0.07 with the other choice of cell, 0.22-0.49 with an extra on-site term at the edge
+  (`Ribbon(..., edge_onsite=(delta, 'row' | 'atom'))`). The linear thermal Hall current, by contrast, is the same for
+  every edge (a test): there the edges carry equilibrium magnetization currents, here `mu` is a non-equilibrium
+  response. With a linear Hall response the profile also has the slope `d(sigma)/dT * y`.
 * Ribbons: the centre reaches the bulk value when the ribbon is much wider than the mean free path (the edge channels
   are about `v tau` wide). Increase `Ny` until the centre value stops changing.
 
