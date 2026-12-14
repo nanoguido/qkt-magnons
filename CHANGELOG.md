@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+* Predefined lattices in `[lattice]`: `type = "square" | "square_neel" | "triangular" | "honeycomb" | "kagome" |
+  "lieb"` (nearest-neighbour distance `a`); examples `kagome_fm.toml` and `lieb_ferrimagnet.toml`.
+* Degenerate bands (flat bands): orbital moments averaged over each multiplet instead of diverging;
+  `analysis.berry_curvature` and `analysis.chern_numbers`.
+* `qkt bands`: high-symmetry path detected from the lattice (Gamma-M-K-Gamma, Gamma-X-M-Gamma).
+* Clearer errors: spins vs sites count, DMI signs on bonds with two common neighbours.
+
 ## 0.3.0 (2026-12-13)
 
 * Orbital angular momentum of the magnons (`orbital = true` in `[bulk]`; `analysis.orbital_moments`,

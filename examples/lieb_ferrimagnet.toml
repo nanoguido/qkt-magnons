@@ -1,0 +1,32 @@
+# Lieb-lattice ferrimagnet: antiferromagnetic nearest-neighbour exchange between the corner site A
+# and the edge sites B, C.  The classical ground state has A up, B and C down (net moment 1 per cell,
+# Lieb's theorem), and LSWT gives one dispersive branch of each spin and an exactly flat band.
+# The lattice is centrosymmetric: the second-order coefficients vanish (a symmetry check).
+
+[model]
+name = "Lieb ferrimagnet"
+S = 1.0
+
+[lattice]
+type = "lieb"                      # A = corner, B and C = edge centres
+spins = [1, -1, -1]
+
+[[interaction]]
+type = "heisenberg"
+J = 1.0                            # antiferromagnetic
+shell = 1
+
+[anisotropy]
+K = -0.05                          # easy axis, gaps the Goldstone mode
+
+[calculation]
+temperatures = [0.5, 1.0]
+
+[bulk]
+N = 100
+observables = ["heat", "spin"]
+orders = [1, 2]
+orbital = true
+
+[output]
+folder = "results/lieb_ferrimagnet"

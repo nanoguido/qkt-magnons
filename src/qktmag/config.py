@@ -4,7 +4,9 @@ Read a TOML input file and build the magnon model.
 See examples/*.toml for complete, commented inputs.  Sections:
 
   [model]          name, S, quantum_anisotropy
-  [lattice]        a1, a2, sites, spins (+1 / -1 per site), names (optional)
+  [lattice]        a1, a2, sites, spins (+1 / -1 per site), names (optional);
+                   or type = "square" | "square_neel" | "triangular" | "honeycomb" | "kagome" | "lieb"
+                   (nearest-neighbour distance a, default 1) instead of a1, a2, sites
   [[interaction]]  type = "heisenberg" (key J) or "dmi" (key D), and either shell = n or an explicit bond list;
                    optional filters: direction = [dx, dy] (bonds parallel to it), sites = [i, ...]
   [anisotropy]     K = number or list per site          (K (S^z)^2, K < 0 easy axis)
@@ -18,7 +20,7 @@ except ModuleNotFoundError:              # Python < 3.11
     import tomli as tomllib
 import numpy as np
 
-from .lattice import Lattice
+from .lattice import Lattice, preset
 from .lswt import Interaction, build_model, kane_mele_nu
 
 
@@ -89,12 +91,31 @@ def load(path):
     return cfg
 
 
+def lattice_from_config(L):
+    """[lattice] table -> Lattice: either type = <preset> (optional a) or explicit a1, a2, sites."""
+    if "type" in L:
+        clash = [k for k in ("a1", "a2", "sites") if k in L]
+        if clash:
+            raise ConfigError(f"[lattice]: give either type or {', '.join(clash)}, not both")
+        try:
+            lat = preset(L["type"], L.get("a", 1.0))
+        except ValueError as e:
+            raise ConfigError(f"[lattice]: {e}")
+        if "names" in L:
+            lat.names = list(L["names"])
+        return lat
+    return Lattice(_need(L, "a1", "lattice"), _need(L, "a2", "lattice"), _need(L, "sites", "lattice"),
+                   names=L.get("names", []))
+
+
 def model_from_config(cfg):
     m = cfg.get("model", {})
     L = _need(cfg, "lattice", "root")
-    lat = Lattice(_need(L, "a1", "lattice"), _need(L, "a2", "lattice"), _need(L, "sites", "lattice"),
-                  names=L.get("names", []))
+    lat = lattice_from_config(L)
     spins = _need(L, "spins", "lattice")
+    if len(spins) != lat.n:
+        raise ConfigError(f"[lattice]: {len(spins)} spins given for {lat.n} sites"
+                          + (f" (lattice type {L['type']!r}: sites {lat.names})" if "type" in L else ""))
     S = float(m.get("S", 1.0))
     ints = []
     for k, it in enumerate(cfg.get("interaction", []), 1):

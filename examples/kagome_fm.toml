@@ -1,0 +1,40 @@
+# Kagome ferromagnet with nearest-neighbour DMI: the topological magnon insulator of
+# Mook, Henk and Mertig, PRB 89, 134409 (2014).
+# Band Chern numbers -1, 0, +1 from the lowest band up for D > 0 (package sign of D); see analysis.chern_numbers.
+# Kagome is centrosymmetric, so all second-order coefficients vanish (a symmetry check).
+# Without DMI the top band is exactly flat and touches the middle band at Gamma; the
+# orbital moments and the Berry curvature are then averaged over the degenerate pair.
+
+[model]
+name = "FM kagome"
+S = 1.0
+
+[lattice]
+type = "kagome"                    # sites A, B, C; nearest-neighbour distance a = 1
+spins = [1, 1, 1]
+
+[[interaction]]
+type = "heisenberg"
+J = -1.0                           # ferromagnetic
+shell = 1
+
+[[interaction]]
+type = "dmi"
+D = 0.15                           # signs from the triangle orientation (Kane-Mele rule, automatic)
+shell = 1
+
+[field]
+Bz = 0.1
+
+[calculation]
+temperatures = { start = 0.2, stop = 2.0, num = 10 }
+
+[bulk]
+N = 100
+observables = ["heat", "spin"]
+drives = ["gradient"]
+orders = [1, 2]
+orbital = true
+
+[output]
+folder = "results/kagome_fm"

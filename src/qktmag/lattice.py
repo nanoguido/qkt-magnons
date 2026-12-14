@@ -75,3 +75,31 @@ class Lattice:
         Every bond appears twice, once from each end."""
         dk = self.shell_distances(k, tol, nmax)[k - 1]
         return [b[:5] for b in self.all_bonds(nmax) if abs(b[5] - dk) < tol]
+
+
+# ------------------------------------------------------------------ predefined lattices
+_S3 = np.sqrt(3.0)
+# Nearest-neighbour distance 1, a1 along +x (as the finite geometries need).  Each entry: a1, a2, sites, names.
+PRESETS = {
+    # one site per cell
+    "square":      ([1.0, 0.0], [0.0, 1.0], [[0.0, 0.0]], ["A"]),
+    "triangular":  ([1.0, 0.0], [0.5, _S3 / 2], [[0.0, 0.0]], ["A"]),
+    # two sites: checkerboard (Neel) cell of the square lattice
+    "square_neel": ([2.0, 0.0], [1.0, 1.0], [[0.0, 0.0], [1.0, 0.0]], ["A", "B"]),
+    # two sites: honeycomb, zigzag edges along x (the cell of the paper)
+    "honeycomb":   ([_S3, 0.0], [_S3 / 2, 1.5], [[0.0, 0.0], [0.0, -1.0]], ["A", "B"]),
+    # three sites: kagome (corner-sharing triangles)
+    "kagome":      ([2.0, 0.0], [1.0, _S3], [[0.0, 0.0], [1.0, 0.0], [0.5, _S3 / 2]], ["A", "B", "C"]),
+    # three sites: Lieb (CuO2-like; A = corner, B and C = edge centres)
+    "lieb":        ([2.0, 0.0], [0.0, 2.0], [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]], ["A", "B", "C"]),
+}
+
+
+def preset(name, a=1.0):
+    """A predefined lattice, nearest-neighbour distance a.  Names: see PRESETS."""
+    key = str(name).lower()
+    if key not in PRESETS:
+        raise ValueError(f"unknown lattice type {name!r}; available: {', '.join(PRESETS)}")
+    a1, a2, sites, names = PRESETS[key]
+    a = float(a)
+    return Lattice(a * np.asarray(a1), a * np.asarray(a2), a * np.asarray(sites), names=list(names))

@@ -1,5 +1,6 @@
 # A different lattice: Neel antiferromagnet on the square lattice (two-site cell, checkerboard order).
-# Shows how to set up any 2D lattice; with PT symmetry and no DMI the second-order responses vanish.
+# Uses a predefined lattice (any 2D lattice can also be given with a1, a2, sites).
+# With PT symmetry and no DMI the second-order responses vanish.
 
 [model]
 name = "square-lattice AFM"
@@ -7,9 +8,7 @@ S = 0.5
 quantum_anisotropy = false         # for S = 1/2 the (2S-1) factor would remove the anisotropy
 
 [lattice]
-a1 = [2.0, 0.0]                    # a1 along x
-a2 = [1.0, 1.0]
-sites = [[0.0, 0.0], [1.0, 0.0]]
+type = "square_neel"               # two-site checkerboard cell: a1 = (2, 0), a2 = (1, 1), sites (0,0), (1,0)
 spins = [1, -1]
 
 [[interaction]]

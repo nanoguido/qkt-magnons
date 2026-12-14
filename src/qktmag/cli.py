@@ -2,7 +2,7 @@
 Command line interface.
 
     qkt check  input.toml     model summary, bonds per shell, magnon gap, stability
-    qkt bands  input.toml     magnon bands along Gamma - b1/2 - (b1+b2)/2 - Gamma
+    qkt bands  input.toml     magnon bands along a high-symmetry path (Gamma-M-K-Gamma, Gamma-X-M-Gamma, ...)
     qkt run    input.toml     every calculation table present in the file ([bulk], [ribbon], [flake], [light])
 """
 import argparse
@@ -82,8 +82,25 @@ def cmd_check(cfg):
     return model
 
 
+def high_symmetry_points(lat, tol=1e-6):
+    """Corners of the band path.  Detected from the reciprocal vectors: square (|b1| = |b2|, b1 . b2 = 0):
+    Gamma-X-M-Gamma; hexagonal (|b1| = |b2|, 60 or 120 degrees): Gamma-M-K-Gamma; otherwise
+    Gamma - b1/2 - (b1+b2)/2 - Gamma."""
+    b1, b2 = lat.b1, lat.b2
+    n1, n2 = np.linalg.norm(b1), np.linalg.norm(b2)
+    c = b1 @ b2 / (n1 * n2)
+    G = np.zeros(2)
+    if abs(n1 - n2) < tol * n1:
+        if abs(c) < tol:
+            return [G, 0.5 * b1, 0.5 * (b1 + b2), G], [r"$\Gamma$", r"$X$", r"$M$", r"$\Gamma$"]
+        if abs(abs(c) - 0.5) < tol:
+            K = (b1 + b2) / 3 if c > 0 else (2 * b1 + b2) / 3
+            return [G, 0.5 * b1, K, G], [r"$\Gamma$", r"$M$", r"$K$", r"$\Gamma$"]
+    return [G, 0.5 * b1, 0.5 * (b1 + b2), G], [r"$\Gamma$", r"$b_1/2$", r"$(b_1+b_2)/2$", r"$\Gamma$"]
+
+
 def band_path(lat, n=120):
-    pts = [np.zeros(2), 0.5 * lat.b1, 0.5 * (lat.b1 + lat.b2), np.zeros(2)]
+    pts, labels = high_symmetry_points(lat)
     ks, x, ticks = [], [], [0.0]
     s = 0.0
     for p, q in zip(pts[:-1], pts[1:]):
@@ -93,7 +110,7 @@ def band_path(lat, n=120):
             ks.append(kk); x.append(s); s += step
         ticks.append(s)
     ks.append(pts[-1]); x.append(s)
-    return np.array(ks), np.array(x), ticks, [r"$\Gamma$", r"$b_1/2$", r"$(b_1+b_2)/2$", r"$\Gamma$"]
+    return np.array(ks), np.array(x), ticks, labels
 
 
 def cmd_bands(cfg, folder):

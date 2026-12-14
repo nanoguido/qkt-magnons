@@ -97,6 +97,24 @@ plots = true
 `nu_ij = sign[(d1 × d2)_z]`, where `d1, d2` go from `i` to the common nearest neighbour and from there to `j`. If a
 bond has no unique common neighbour, give the signs explicitly: `bonds = [[i, j, n1, n2, nu], ...]`.
 
+**Predefined lattices.** Instead of `a1`, `a2` and `sites` you can write `type = "square"`, `"square_neel"`
+(two-site checkerboard cell), `"triangular"`, `"honeycomb"`, `"kagome"` or `"lieb"`, with the nearest-neighbour
+distance `a` (default 1); the order of `spins` follows the sites listed in `qkt check`:
+
+```toml
+[lattice]
+type = "kagome"                    # sites A, B, C; a1 along x
+spins = [1, 1, 1]
+```
+
+`qkt bands` follows Gamma-M-K-Gamma for hexagonal lattices and Gamma-X-M-Gamma for square ones. The automatic DMI
+signs (Kane-Mele rule through the common nearest neighbour) work for kagome (nearest neighbours), honeycomb and
+Lieb (second neighbours); where a bond has two common neighbours (square lattice) give the signs explicitly.
+
+**Degenerate and flat bands.** Bands closer than `degen_tol` (kagome and Lieb flat bands touching a dispersive
+band) are treated as one multiplet: the orbital moment and the Berry curvature are averaged over it (the
+gauge-invariant part), and `analysis.chern_numbers` gives the band Chern numbers when the bands are isolated.
+
 **Collinear order.** The spins are along ±z and every term conserves the total S^z, so the magnon Hamiltonian is
 written in the reduced Nambu basis `(a_up, b†_down)` without doubling. `qkt check` stops if the order you give is not
 stable for the interactions (the magnon Hamiltonian must be positive).
@@ -169,7 +187,7 @@ stable for the interactions (the magnon Hamiltonian must be positive).
 ## Python use
 
 The analysis tools are in `qktmag.analysis`: `kappa0_sectors`, `kappa0_geometry`, `second_order_exact`, `physical_currents`,
-`orbital_moments`, `orbital_response`, `ribbon_magnetization`, `plateau_profile`, `flake_cut_current`.
+`orbital_moments`, `orbital_response`, `berry_curvature`, `chern_numbers`, `ribbon_magnetization`, `plateau_profile`, `flake_cut_current`.
 
 
 ```python
@@ -196,7 +214,9 @@ pytest                    # Tables III-IV of the paper, gradient vs force, MnPS3
 | `afm_ribbon_light.toml` | the same in a ribbon (gradient vs Luttinger force) and a flake, and its photocurrents |
 | `fm_honeycomb.toml` | honeycomb ferromagnet: magnon thermal Hall effect from the Berry curvature |
 | `mnps3.toml` | monolayer MnPS3 with exchange constants from neutron scattering (meV), currents in W/m |
-| `square_afm.toml` | a different lattice (square Néel antiferromagnet) |
+| `square_afm.toml` | a different lattice (square Néel antiferromagnet, `type = "square_neel"`) |
+| `kagome_fm.toml` | kagome ferromagnet with DMI: topological magnon bands (Chern -1, 0, +1), flat band without DMI |
+| `lieb_ferrimagnet.toml` | Lieb ferrimagnet: one magnon branch of each spin plus an exactly flat band |
 | `afm_armchair_ribbon.toml` | the paper's antiferromagnet in a rectangular cell: ribbons with armchair edges and a plateau profile |
 | `reproductions/` | other works on the same bands (see below) |
 

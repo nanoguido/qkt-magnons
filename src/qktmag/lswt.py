@@ -101,8 +101,10 @@ def kane_mele_nu(lat, i, j, n1, n2, tol=1e-6):
         if abs(np.linalg.norm(rj - rk) - lat.shell_distances(1, tol)[0]) < tol:
             cands.append(rk)
     if len(cands) != 1:
-        raise ValueError(f"bond ({i},{j},{n1},{n2}): {len(cands)} common nearest neighbours; "
-                         "give the DMI signs explicitly")
+        raise ValueError(f"bond ({i},{j},{n1},{n2}): {len(cands)} common nearest neighbours, so the Kane-Mele "
+                         "orientation is not defined; give the bonds with explicit DMI signs [i, j, n1, n2, nu]. "
+                         "(For a site with inversion symmetry, e.g. the square lattice, an out-of-plane DMI is "
+                         "symmetry-forbidden: a nonzero value needs a polar or staggered structure.)")
     d1, d2 = cands[0] - ri, rj - cands[0]
     return float(np.sign(d1[0] * d2[1] - d1[1] * d2[0]))
 
