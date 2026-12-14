@@ -324,19 +324,9 @@ def ribbon_force_profile(rib, T, tau, Nkx=160, s=None, relaxation="same", kind="
     return yrow, rows
 
 
-def ribbon_finite_q(rib, T, tau, k, Nkx=160, s=None):
-    """
-    First-order response of a ribbon to the profile T = T0 + g s(y) e^{i k x} (modulated along the ribbon).
-    The perturbation couples Bloch momenta kx -> kx + k only, so every kx needs three ribbon-size diagonalizations
-    (no supercell), for any k.  The local equilibrium is the Weyl one: s at the pair midpoint, d_T N0 at kx + k/2.
-    Returns yrow (Ny,) and q (Ny,): complex amplitude (of e^{ikx}) of the heat delivered to the lattice per unit
-    length along x by each row of cells, per g (energy per site, site convention).  As k -> 0 the heat deposited
-    near an edge in quadrature with the profile measures the edge coefficient (analysis.edge_coefficient_finite_q).
-    """
-    eta, Lx, d = rib.eta, rib.lat.a1[0], rib.d
-    yc = rib.r[:, 1] - rib.y0
-    sf = (lambda yy: yy) if s is None else s
-    smid = sf(0.5 * (yc[:, None] + yc[None, :]))
+def _finite_q_amplitude(rib, T, tau, k, Nkx, smid):
+    """Complex-linear part L_k of the response: sum over kx of the energy deposited per site, block kx -> kx + k."""
+    eta, Lx = rib.eta, rib.lat.a1[0]
     de = np.zeros(rib.M, complex)
     for kx in (np.arange(Nkx) + 0.5) / Nkx * 2 * np.pi / Lx:
         H0, _ = rib.H(kx); H1, _ = rib.H(kx + k); Hm, _ = rib.H(kx + 0.5 * k)
@@ -347,9 +337,27 @@ def ribbon_finite_q(rib, T, tau, k, Nkx=160, s=None):
         den = 1.0 + 1j * tau * (L1[:, None] - L0[None, :])
         dN = T1m @ (Ft * (1.0 / den - 1.0)) @ T0i                    # deviation from the local equilibrium
         de += np.einsum("ij,ji->i", H1, dN * eta[None, :])
-    de *= rib.nambu / (Nkx * Lx) / tau
-    yrow = rib.r[:, 1].reshape(rib.Ny, d).mean(-1) - rib.y0
-    return yrow, de.reshape(rib.Ny, d).sum(-1)
+    return de * rib.nambu / (Nkx * Lx) / tau
+
+
+def ribbon_finite_q(rib, T, tau, k, Nkx=160, s=None):
+    """
+    First-order response of a ribbon to the profile T = T0 + g s(y) e^{i k x} (modulated along the ribbon).
+    The perturbation couples Bloch momenta kx -> kx + k only, so every kx needs three ribbon-size diagonalizations
+    (no supercell), for any k.  The local equilibrium is the Weyl one: s at the pair midpoint, d_T N0 at kx + k/2.
+    The deposited energy Re[(H dN eta)_ii] is real-linear, not complex-linear, in the profile: the physical amplitude
+    of e^{ikx} for a real profile is (L_k + conj(L_{-k})) / 2, which is what is returned (with complex hoppings, e.g.
+    DMI, L_{-k} != conj(L_k)).
+    Returns yrow (Ny,) and q (Ny,): complex amplitude (of e^{ikx}) of the heat delivered to the lattice per unit
+    length along x by each row of cells, per g (energy per site, site convention).  As k -> 0 the heat deposited
+    near an edge in quadrature with the profile measures the edge coefficient (analysis.edge_coefficient_finite_q).
+    """
+    yc = rib.r[:, 1] - rib.y0
+    sf = (lambda yy: yy) if s is None else s
+    smid = sf(0.5 * (yc[:, None] + yc[None, :]))
+    de = 0.5 * (_finite_q_amplitude(rib, T, tau, k, Nkx, smid) + np.conj(_finite_q_amplitude(rib, T, tau, -k, Nkx, smid)))
+    yrow = rib.r[:, 1].reshape(rib.Ny, rib.d).mean(-1) - rib.y0
+    return yrow, de.reshape(rib.Ny, rib.d).sum(-1)
 
 
 # ------------------------------------------------------------------ flake

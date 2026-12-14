@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* Fix `realspace.ribbon_finite_q`: the deposited energy is real-linear in the profile, so the physical amplitude of
+  e^{ikx} is (L_k + conj(L_{-k}))/2; with complex hoppings (DMI) L_{-k} != conj(L_k) and the previous result had a
+  spurious term ~ 1/k in quantities divided by k^2.
+
 * `realspace.ribbon_finite_q` (first-order response to a profile modulated along the ribbon, solved at finite k) and
   `analysis.edge_coefficient_finite_q` (edge coefficient from the heat deposited next to the edge). Test: conduction
   in phase, edge coefficient in quadrature, equal to the edge current of the uniform ribbon up to O(a/l).
