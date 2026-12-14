@@ -83,3 +83,28 @@ def test_edge_decomposition_of_the_net_current():
     other = AN.ribbon_edge_decomposition(RS.Ribbon(_honeycomb("afm_honeycomb.toml", [[0, 0], [s3 / 2, 0.5]]), 100),
                                          1.0, 2.0, order=2, Nkx=40)
     assert abs(other["limit"] / d1["limit"]) < 0.3
+
+
+def test_flake_temperature_profile(afm_cfg):
+    """flake_steady with an arbitrary profile T0 + g s(r) (Weyl local equilibrium at pair midpoints): a linear s
+    reproduces the default gradient; a local heater conserves energy, and the three-fold (cos 3 phi) part of the heat
+    delivered to the lattice changes sign with the Neel domain."""
+    import copy
+    from qktmag import config as C
+    m = afm_model(afm_cfg)
+    fl = RS.Flake(m, 8, 8)
+    a = RS.flake_steady(fl, 1.0, 2.0, axis=1)
+    b = RS.flake_steady(fl, 1.0, 2.0, profile=lambda r: r[..., 1])
+    for n in (1, 2):
+        assert np.max(np.abs(a["de"][n] - b["de"][n])) < 1e-10
+    heater = lambda r: np.exp(-np.sum(r ** 2, -1) / (2 * 3.0 ** 2))
+    c3 = []
+    for spins in ([1, -1], [-1, 1]):
+        cfg = copy.deepcopy(afm_cfg); cfg["lattice"]["spins"] = spins
+        f = RS.Flake(C.model_from_config(cfg), 12, 14)
+        st = RS.flake_steady(f, 1.0, 1.0, profile=heater)
+        assert max(st["cont_err_energy"]) < 1e-10
+        r = f.r_sites - np.array([f.x0, f.y0]); rad = np.hypot(r[:, 0], r[:, 1]); phi = np.arctan2(r[:, 1], r[:, 0])
+        sel = (rad > 2) & (rad < 6)
+        c3.append(np.sum(st["de"][1][sel] * np.cos(3 * phi[sel])))
+    assert abs(c3[0]) > 0 and abs(c3[0] + c3[1]) < 1e-6 * abs(c3[0])

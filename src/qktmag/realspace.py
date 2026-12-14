@@ -368,9 +368,13 @@ class Flake:
         self.H2 = None if lt is None else [[place(lt["H2_hop"][b][c]) for c in (0, 1)] for b in (0, 1)]
 
 
-def flake_steady(fl, T, tau, axis=1, h=None, cut_axis=None):
+def flake_steady(fl, T, tau, axis=1, h=None, cut_axis=None, profile=None):
     """
-    Steady state at orders 0, 1, 2 in g for T = T0 + g (r_axis - r0).
+    Steady state at orders 0, 1, 2 in g for T = T0 + g (r_axis - r0), or T = T0 + g s(r) with profile = s, a function
+    of the positions (array (..., 2), measured from the flake centre), e.g. a local heater.  For a profile the local
+    equilibrium is the Weyl one, [N0(T(r_ij))]_ij at the midpoint r_ij of each pair (as for the torus).
+    In the steady state the energy delivered to the bath at site i per unit time is de_i / tau (= the net energy
+    current flowing into i): with a profile, de / tau of order 2 is the map of heat sources of the nonlinear current.
     Returns spin accumulation ds and energy accumulation de per physical site (positions fl.r_sites), bond spin
     currents J (b -> a, between components, positions fl.r), coarse spin-current density j per site and the
     continuity errors (spin: cont_err, energy: cont_err_energy).
@@ -382,8 +386,16 @@ def flake_steady(fl, T, tau, axis=1, h=None, cut_axis=None):
     is still defined, but S^z is not conserved: the spin bond currents (J, j, cut_spin, cont_err) are nan.
     """
     L, Tm, Ti = colpa(fl.H, fl.eta)
-    P = Ti @ ((fl.r[:, axis] - (fl.x0, fl.y0)[axis])[:, None] * Tm)
-    F = local_eq(P, *occupations(L, T, h)); del P
+    if profile is None:
+        P = Ti @ ((fl.r[:, axis] - (fl.x0, fl.y0)[axis])[:, None] * Tm)
+        F = local_eq(P, *occupations(L, T, h)); del P
+    else:
+        rc = fl.r - np.array([fl.x0, fl.y0])
+        smid = profile(0.5 * (rc[:, None, :] + rc[None, :, :]))           # s at the midpoint of every pair
+        w0, X1, X2 = occupations(L, T, h)
+        site = lambda w: Tm @ (w[:, None] * Ti)                            # diag(w) in the site basis
+        F = [np.diag(w0).astype(complex), Ti @ (smid * site(X1)) @ Tm, 0.5 * (Ti @ (smid ** 2 * site(X2)) @ Tm)]
+        del smid
     den = 1.0 + 1j * tau * (L[:, None] - L[None, :])
     K = fl.eta[:, None] * fl.H
     nb = fl.nambu

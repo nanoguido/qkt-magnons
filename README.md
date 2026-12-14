@@ -244,6 +244,9 @@ reports its strength, but the bilinear theory keeps only two-magnon processes.
   the interior coefficient plus `(1/2) d/dT (J_top - J_bottom)` of the edge currents of order n - 1. At first order
   these are equilibrium currents, `-M(T)` for any edge (Qin-Niu-Shi); at second order they are the linear response
   of the edges to grad T, which the bulk does not fix.
+* Edge-free signature: around a local heater (`flake_steady(..., profile=...)`) the second-order current deposits
+  heat with a three-fold pattern, `q = -(d_x^3 - 3 d_x d_y^2) Phi(T)` with `Phi' = mu`: linear in the heating power
+  it measures `mu`, quadratic it measures `kappa = d mu/dT`.
 * Ribbons: the centre reaches the bulk value when the ribbon is much wider than the mean free path (the edge channels
   are about `v tau` wide). Increase `Ny` until the centre value stops changing.
 

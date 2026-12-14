@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* `realspace.flake_steady(..., profile=s)`: any temperature profile T0 + g s(r) (e.g. a local heater), with the Weyl
+  local equilibrium at pair midpoints; de / tau is then the map of heat delivered to the lattice. Test: a linear
+  profile reproduces the gradient, and the cos 3 phi heating around a heater changes sign with the Neel domain.
+
 * `analysis.ribbon_edge_decomposition`: net current of a strip = interior coefficient + d/dT of the edge currents
   of the previous order (exact for W -> infinity). Test: universal at first order (equals interior + dM/dT), edge
   dependent at second order.
