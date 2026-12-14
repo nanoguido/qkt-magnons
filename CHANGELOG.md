@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+* `analysis.ribbon_edge_decomposition`: net current of a strip = interior coefficient + d/dT of the edge currents
+  of the previous order (exact for W -> infinity). Test: universal at first order (equals interior + dM/dT), edge
+  dependent at second order.
+
 * `Ribbon(..., edge_onsite=(delta, which))`: extra on-site energy on the edge rows or outermost sites. Test: the net
   linear thermal Hall current of a wide ribbon is edge independent, the net second-order transverse current is not.
 

@@ -10,6 +10,8 @@ j_c = -sum_n tau^n kappa^(n)_{c;ab} d_aT d_bT, hbar = k_B = 1):
   * orbital_moments, orbital_response : orbital angular momentum of the magnons (wave-packet self-rotation,
                          Go et al.), its Drude current and the branch-resolved polarization by a gradient;
   * ribbon_magnetization, plateau_profile, flake_cut_current : finite-sample diagnostics;
+  * ribbon_edge_decomposition : net current of a strip = interior coefficient + d/dT of the edge currents of
+                         the previous order (universal at first order, edge dependent at second order);
   * gradient_expansion : local current j = sigma T' + mu T'' + kappa T'^2 for any profile, exact in tau, in the
                          Weyl (midpoint) or site convention of the local density (the latter is what ribbons measure).
 """
@@ -17,6 +19,7 @@ import itertools
 import numpy as np
 
 from . import responses as R
+from . import realspace
 
 XY = "xy"
 
@@ -321,6 +324,47 @@ def gradient_expansion(g, T, tau, comp=(0, 1), observable="heat", convention="si
         else:
             out.update({f"weyl_{k}": v for k, v in vals.items()})
     return out
+
+
+# ------------------------------------------------------------------ net current of a strip: interior + edges
+def ribbon_edge_decomposition(rib, T, tau, order=2, observable="heat", Nkx=60, h=1e-3):
+    """
+    Net current along x of a ribbon with the linear profile T = T0 + g y, at order g^n (n = order = 1 or 2), split
+    into the interior and the edges, per cell and per g^n (sign of kappa^(n), as the ribbon centre):
+
+        net       : (1/W) int j dy at this width
+        interior  : value at y = 0 of the linear fit over the central half (the bulk coefficient, site convention)
+        edge_top, edge_bottom : excess currents of the edge layers over that fit, integrated across them
+        limit     : interior + (1/2) d/dT [J_{n-1}^top - J_{n-1}^bottom],  J_{n-1} = edge excess currents of order n-1
+
+    'limit' is the net current per width for W -> infinity.  In a homogeneous medium the order-n current is a total
+    derivative, j^(n) = d_y Pi^(n) with Pi local (Pi^(1) = S(T), Pi^(2) = mu(T) T'); integrating across the strip,
+    the bulk gives the interior coefficient times W, and since the two edges sit at T0 +- g W/2, their order-(n-1)
+    currents contribute at order g^n a term proportional to W.  For n = 1 these are equilibrium currents, -M(T) for
+    any edge (Qin-Niu-Shi); for n = 2 they are the non-equilibrium response of the edges to grad T, which depends
+    on the edge structure.
+    """
+    if order not in (1, 2):
+        raise ValueError("order must be 1 or 2")
+    sg = R._sign(observable); A = rib.lat.cell_area; a2y = rib.lat.a2[1]
+
+    def prof(TT):
+        y, rows, _ = realspace.ribbon_profile(rib, TT, tau, Nkx=Nkx, kind=observable)
+        return y, -A * sg * rows
+
+    y, rows = prof(T)
+    sel = np.abs(y) < 0.25 * y.max()
+
+    def split(r):
+        b, a = np.polyfit(y[sel], r[sel], 1)
+        ex = (r - (a + b * y)) * a2y
+        return a, ex[y > 0].sum(), ex[y < 0].sum()
+
+    interior, top, bottom = split(rows[order])
+    (_, tp, bp), (_, tm, bm) = (split(prof(TT)[1][order - 1]) for TT in (T + h, T - h))
+    limit = interior + 0.5 * ((tp - tm) - (bp - bm)) / (2 * h)
+    return dict(net=float((rows[order] * a2y).sum() / rib.W), interior=float(interior), edge_top=float(top),
+                edge_bottom=float(bottom), limit=float(limit))
 
 
 # ------------------------------------------------------------------ physical units

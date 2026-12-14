@@ -55,3 +55,31 @@ def test_net_hall_current_is_universal_second_order_is_not():
     assert max(fm) - min(fm) < 2e-3 * abs(fm[0])
     afm = [_net_per_width(_honeycomb("afm_honeycomb.toml", c), (60, 120), 2) for c in cells]
     assert abs(afm[0] / afm[1]) > 3
+
+
+@pytest.mark.slow
+def test_edge_decomposition_of_the_net_current():
+    """Net current of a strip (W -> infinity) = interior coefficient + (1/2) d/dT of the edge currents of the
+    previous order.  First order (thermal Hall): the edge currents are equilibrium ones, -M(T): the same for every
+    edge and equal to interior + dM/dT.  Second order: the edge currents of order one are non-equilibrium, so the
+    limit depends on the edge; the net current at finite width approaches it as 1/W."""
+    from qktmag import analysis as AN, responses as R
+    from qktmag.engine import QKTGrid
+    s3 = np.sqrt(3.0)
+    fm0 = _honeycomb("fm_honeycomb.toml", [[0, 0], [0, -1]])
+    lim = [AN.ribbon_edge_decomposition(RS.Ribbon(m, 60, **kw), 1.0, 2.0, order=1, Nkx=40)["limit"]
+           for m, kw in ((fm0, {}), (_honeycomb("fm_honeycomb.toml", [[0, 0], [s3 / 2, 0.5]]), {}),
+                         (fm0, dict(edge_onsite=(0.5, "row"))))]
+    assert max(lim) - min(lim) < 1e-4
+    d = AN.ribbon_edge_decomposition(RS.Ribbon(fm0, 60), 1.0, 2.0, order=1, Nkx=40)
+    g, h = QKTGrid(fm0, N=60), 0.01
+    dM = (R.magnetization(g, 1.0 + h) - R.magnetization(g, 1.0 - h)) / (2 * h)
+    assert abs(d["limit"] - d["interior"] - dM) < 1e-3 * abs(dM)
+    afm = _honeycomb("afm_honeycomb.toml", [[0, 0], [0, -1]])
+    # the edge layers are ~7 mean free paths wide: the ribbon must be several times wider for the interior fit
+    d1, d2 = (AN.ribbon_edge_decomposition(RS.Ribbon(afm, Ny), 1.0, 2.0, order=2, Nkx=40) for Ny in (100, 160))
+    assert abs(d1["limit"] - d2["limit"]) < 1e-3 * abs(d2["limit"])
+    assert abs(d2["net"] - d2["limit"]) < 0.8 * abs(d1["net"] - d1["limit"])                # ~ 1/W
+    other = AN.ribbon_edge_decomposition(RS.Ribbon(_honeycomb("afm_honeycomb.toml", [[0, 0], [s3 / 2, 0.5]]), 100),
+                                         1.0, 2.0, order=2, Nkx=40)
+    assert abs(other["limit"] / d1["limit"]) < 0.3

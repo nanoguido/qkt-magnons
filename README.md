@@ -240,6 +240,10 @@ reports its strength, but the bilinear theory keeps only two-magnon processes.
   (`Ribbon(..., edge_onsite=(delta, 'row' | 'atom'))`). The linear thermal Hall current, by contrast, is the same for
   every edge (a test): there the edges carry equilibrium magnetization currents, here `mu` is a non-equilibrium
   response. With a linear Hall response the profile also has the slope `d(sigma)/dT * y`.
+* `analysis.ribbon_edge_decomposition` makes this exact: for W -> infinity the net current of order n per width is
+  the interior coefficient plus `(1/2) d/dT (J_top - J_bottom)` of the edge currents of order n - 1. At first order
+  these are equilibrium currents, `-M(T)` for any edge (Qin-Niu-Shi); at second order they are the linear response
+  of the edges to grad T, which the bulk does not fix.
 * Ribbons: the centre reaches the bulk value when the ribbon is much wider than the mean free path (the edge channels
   are about `v tau` wide). Increase `Ny` until the centre value stops changing.
 
