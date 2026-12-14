@@ -38,18 +38,25 @@ def geometry(g):
 
 
 def magnetization(g, T, observable="heat"):
-    """Equilibrium energy (heat) or spin-current magnetization per cell, closed band formula."""
+    """Equilibrium energy (heat) or spin-current magnetization per cell, closed band formula.
+    Spin: every band carries the spin charge q_n = -(T^-1 Q T)_nn (q = 1 for all bands in the reduced basis, where
+    Q = -1); the formula needs a conserved spin (Q commuting with K), i.e. a collinear order."""
     L, Om, _ = geometry(g)
     s = np.sign(L); e = np.abs(L)
     Lm, Ln = L[..., :, None], L[..., None, :]
     q = 1.0
+    if observable == "spin":
+        Qt = g.to_qp(np.broadcast_to(g.Q, g.K.shape).astype(complex))
+        if np.max(np.abs(Qt - np.where(g.offmask, 0.0, Qt))) > 1e-8 * max(1.0, np.max(np.abs(Qt))):
+            raise ValueError("spin magnetization: S^z is not conserved (non-collinear order); not defined")
+        q = -np.real(np.diagonal(Qt, axis1=-2, axis2=-1))[..., None, :]          # charge of band n
     w = 0.25 * (Ln ** 2 - Lm ** 2) if observable == "heat" else 0.5 * q * (Ln - Lm)
     m = np.sum(w * Om, -1); Omu = np.sum(Om, -1)
     rho = E.bose(e, T); x = e / T
     I0 = T * np.log1p(rho)
     I1 = T ** 2 * (x * np.log1p(rho) + spence(1 - rho / (1 + rho)))
-    integ = s * I1 if observable == "heat" else q * I0
-    return float(np.sum(s * rho * m - Omu * integ)) * g.meas * g.cell_area
+    integ = s * I1 if observable == "heat" else q[..., 0, :] * I0 if np.ndim(q) else q * I0
+    return float(np.sum(s * rho * m - Omu * integ)) * g.meas * g.cell_area * g.nambu
 
 
 # ------------------------------------------------------------------ linear response
@@ -57,6 +64,7 @@ def linear(g, T, observable="heat", drive="gradient"):
     """
     Linear coefficients per cell:
       hall       : transport Hall coefficient (kappa_xy or alpha_xy), magnetization current removed
+                   (nan for spin when S^z is not conserved, a non-collinear order)
       hall_local : the same before removing it
       drude_xx   : longitudinal coefficient per tau (kappa_xx / tau)
     """
@@ -68,20 +76,26 @@ def linear(g, T, observable="heat", drive="gradient"):
         _, lyx = g.linear_realgrad(T, 1, 0, kind=observable)
         hall_local = 0.5 * (conv(lxy) - conv(lyx))
         h = 0.01 * T
-        corr = (magnetization(g, T + h, observable) - magnetization(g, T - h, observable)) / (2 * h)
+        try:
+            corr = (magnetization(g, T + h, observable) - magnetization(g, T - h, observable)) / (2 * h)
+        except ValueError:                       # spin not conserved (non-collinear order): no magnetization
+            corr = float("nan")
     elif drive == "force":
         dxx, _ = g.linear(T, 0, 0, kind=observable)
         _, lxy = g.linear(T, 0, 1, kind=observable)
         _, lyx = g.linear(T, 1, 0, kind=observable)
         hall_local = 0.5 * (conv(lxy) - conv(lyx))
         if observable == "spin":
-            corr = magnetization(g, T, "spin") / T
+            try:
+                corr = magnetization(g, T, "spin") / T
+            except ValueError:
+                corr = float("nan")
         else:
             # force correction beyond 2M_E/T: 2 M_Berry + M_self-rotation + sum eps n m  (SM of the paper)
             L, Om, _ = geometry(g); s = np.sign(L); e = np.abs(L); rho = E.bose(e, T)
             Lm, Ln = L[..., :, None], L[..., None, :]; Omu = np.sum(Om, -1)
             I1 = T ** 2 * ((e / T) * np.log1p(rho) + spence(1 - rho / (1 + rho)))
-            S_ = lambda X: float(np.sum(X)) * g.meas * A
+            S_ = lambda X: float(np.sum(X)) * g.meas * A * g.nambu
             Mself = S_(s * rho * np.sum(0.25 * (Ln ** 2 - Lm ** 2) * Om, -1))
             Mber = S_(-Omu * s * I1)
             Mmom = S_(s * rho * L * np.sum(0.5 * (Ln - Lm) * Om, -1))

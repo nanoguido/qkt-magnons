@@ -116,9 +116,35 @@ signs explicitly.
 band) are treated as one multiplet: the orbital moment and the Berry curvature are averaged over it (the
 gauge-invariant part), and `analysis.chern_numbers` gives the band Chern numbers when the bands are isolated.
 
-**Collinear order.** The spins are along ±z and every term conserves the total S^z, so the magnon Hamiltonian is
-written in the reduced Nambu basis `(a_up, b†_down)` without doubling. `qkt check` stops if the order you give is not
-stable for the interactions (the magnon Hamiltonian must be positive).
+**Collinear order.** With `spins = [1, -1, ...]` the spins are along ±z and every term conserves the total S^z, so
+the magnon Hamiltonian is written in the reduced Nambu basis `(a_up, b†_down)` without doubling. `qkt check` stops if
+the order you give is not stable for the interactions (the magnon Hamiltonian must be positive).
+
+**Non-collinear order.** Give the direction of every spin instead, as 3-vectors or as `[theta, phi]` in degrees:
+
+```toml
+[lattice]
+type = "kagome"
+angles = [[90, 0], [90, 120], [90, 240]]   # or directions = [[1, 0, 0], ...]
+relax = true                               # relax to the nearest classical stationary point (e.g. an umbrella)
+
+[[interaction]]
+type = "dmi"
+D = 0.06                                   # out of plane (automatic signs)
+Dp = 0.05                                  # in plane: Dp z x (r_j - r_i) of the basis sites (jarosite type)
+shell = 1
+```
+
+Each spin gets a local frame {e1, e2, e3 = n}; with n^1 = e^-/sqrt2, n^2 = e^+/sqrt2, n^3 = e3 a bond becomes
+`S_i^T J S_j = calJ^ab_ij S~^a_i S~^b_j`, `calJ^ab_ij = n^a_i . J_ij . n^b_j`, and Holstein-Primakoff to quadratic
+order gives a bosonic BdG Hamiltonian for `(a_k, a†_-k)` (`src/qktmag/noncollinear.py`). The exchange tensor is
+`J 1 + [D]x`; anisotropy `K (S.u)^2` takes `axis = u` (per site or global) and the field a vector `B`.
+`qkt check` verifies that the directions are a classical stationary point (the linear terms vanish) and that the
+order is stable. Goldstone modes at k = 0 are allowed: the k grids are then shifted by half a step. The spin
+current is that of `spin_axis` (default z), which is not conserved in a non-collinear order (no spin
+magnetization, so the spin Hall coefficient is reported only before the magnetization correction).
+`[model] bdg = true` runs a collinear model through the same builder; it reproduces the reduced basis exactly (a test).
+Ribbons, flakes and light are collinear-only for now.
 
 ### Calculations
 
@@ -218,6 +244,7 @@ pytest                    # Tables III-IV of the paper, gradient vs force, MnPS3
 | `square_afm.toml` | a different lattice (square Néel antiferromagnet, `type = "square_neel"`) |
 | `kagome_fm.toml` | kagome ferromagnet with DMI: topological magnon bands (Chern -1, 0, +1), flat band without DMI |
 | `kagome_breathing_fm.toml` | breathing kagome (no inversion): a purely intrinsic, Drude-free second-order heat current |
+| `kagome_afm_jarosite.toml` | non-collinear: kagome 120-degree order with jarosite DMI, umbrella canting, thermal Hall |
 | `lieb_ferrimagnet.toml` | Lieb ferrimagnet: one magnon branch of each spin plus an exactly flat band |
 | `afm_armchair_ribbon.toml` | the paper's antiferromagnet in a rectangular cell: ribbons with armchair edges and a plateau profile |
 | `reproductions/` | other works on the same bands (see below) |

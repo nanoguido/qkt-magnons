@@ -65,17 +65,51 @@ def w_occ_dT(L, T):
     return s * d1, s * d2
 
 
+def _colpa(H, eta, Q=None):
+    """Colpa's para-unitary diagonalisation of a positive H(k) on a grid: K = eta H = T diag(L) T^-1,
+    T^dag eta T = eta.  Order: particles first, by decreasing signed energy (as the eig branch).
+    Q (optional, a conserved charge commuting with K, e.g. eta S^z of a collinear order): degenerate bands are
+    resolved into eigenstates of Q (X = C Q C^-1 commutes with W, so W + delta X has the common eigenvectors and the
+    energies are recomputed from W without any shift)."""
+    Hh = 0.5 * (H + np.conj(np.swapaxes(H, -1, -2)))
+    try:
+        C = np.conj(np.swapaxes(np.linalg.cholesky(Hh), -1, -2))     # H = C^dag C
+    except np.linalg.LinAlgError:
+        raise np.linalg.LinAlgError("H(k) is not positive definite on the grid (zero or negative magnon energies): "
+                                    "unstable order, or Goldstone modes at a grid point (use a shifted grid)")
+    W = (C * eta[None, :]) @ np.conj(np.swapaxes(C, -1, -2))
+    W = 0.5 * (W + np.conj(np.swapaxes(W, -1, -2)))
+    if Q is not None:
+        X = C @ Q @ np.linalg.inv(C)
+        X = 0.5 * (X + np.conj(np.swapaxes(X, -1, -2)))
+        comm = np.max(np.abs(W @ X - X @ W))
+        if comm < 1e-9 * max(1.0, np.max(np.abs(W))):
+            _, U = np.linalg.eigh(W + 1e-4 * X)
+            L = np.real(np.einsum("...ji,...jk,...ki->...i", np.conj(U), W, U))
+        else:
+            L, U = np.linalg.eigh(W)
+    else:
+        L, U = np.linalg.eigh(W)
+    order = np.argsort(-L, axis=-1)
+    L = np.take_along_axis(L, order, -1)
+    U = np.take_along_axis(U, order[..., None, :], -1)
+    T = np.linalg.solve(C, U)
+    Ti = np.conj(np.swapaxes(U, -1, -2)) @ C
+    return L, T, Ti
+
+
 class QKTGrid:
     """All k-resolved objects needed by the kinetic equation, on a periodic grid."""
 
-    def __init__(self, model, N=150, fd_order=4, degen_tol=1e-7):
-        self.model, self.N, self.tol = model, N, degen_tol
+    def __init__(self, model, N=150, fd_order=4, degen_tol=1e-7, shift=0.0):
+        """shift: offset of the k grid in units of the grid step (0.5 avoids k = 0, e.g. Goldstone modes)."""
+        self.model, self.N, self.tol, self.shift = model, N, degen_tol, shift
         lat = model["lattice"]
         self.lattice = lat
         B1, B2 = lat.b1, lat.b2
         self.b1, self.b2 = B1, B2
         self.cell_area = lat.cell_area
-        u = np.arange(N) / N
+        u = (np.arange(N) + shift) / N
         U, V = np.meshgrid(u, u, indexing="ij")
         self.k = U[..., None] * B1 + V[..., None] * B2
         self.dA = abs(B1[0] * B2[1] - B1[1] * B2[0]) / N ** 2
@@ -91,6 +125,9 @@ class QKTGrid:
         if self.herm:
             L, T = np.linalg.eigh(self.K)
             Ti = np.conj(np.swapaxes(T, -1, -2))
+        elif model.get("bdg", False):
+            Qc = np.diag(self.eta)[:, None] * np.asarray(model["Sz"], float)
+            L, T, Ti = _colpa(H, np.diag(self.eta), Qc)                # para-unitary, robust with degeneracies
         else:
             L, T = np.linalg.eig(self.K)
             L = L.real

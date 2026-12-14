@@ -1,0 +1,36 @@
+# Kagome antiferromagnet with the q = 0, 120-degree order and the DMI of the jarosites (KFe3(OH)6(SO4)2 type):
+# out-of-plane D selects the chirality and lifts the zero-energy flat band, the in-plane Dp cants the spins into
+# an umbrella, tan 2 eta = 2 Dp / (sqrt3 J + D) (Elhajal, Canals, Lacroix 2002), gaps the Goldstone mode and gives
+# a magnon thermal Hall effect odd in Dp.  The lattice keeps inversion: the second-order responses vanish.
+# Non-collinear order: rotated local frames and bosonic BdG (see src/qktmag/noncollinear.py).
+
+[model]
+name = "kagome AFM, jarosite DMI"
+S = 2.5
+
+[lattice]
+type = "kagome"
+angles = [[90, 0], [90, 120], [90, 240]]   # [theta, phi] in degrees: the coplanar 120-degree guess
+relax = true                               # relax to the classical ground state (the umbrella)
+
+[[interaction]]
+type = "heisenberg"
+J = 1.0
+shell = 1
+
+[[interaction]]
+type = "dmi"
+D = 0.06                                   # out of plane, signs from the triangle orientation
+Dp = 0.05                                  # in plane, z x (r_j - r_i) of the basis sites
+shell = 1
+
+[calculation]
+temperatures = { start = 0.5, stop = 5.0, num = 10 }
+
+[bulk]
+N = 80
+observables = ["heat"]
+orders = [1]
+
+[output]
+folder = "results/kagome_afm_jarosite"

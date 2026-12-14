@@ -47,6 +47,12 @@ def local_eq(P, w0, X1, X2):
             0.125 * (P2 * X2[None, :] + 2 * (P * X2[None, :]) @ P + X2[:, None] * P2)]
 
 
+def _check_collinear(model):
+    if model.get("bdg", False):
+        raise NotImplementedError("finite geometries (ribbons, tori, flakes) are not available yet for "
+                                  "non-collinear (BdG) models: the pairing couples k_x and -k_x")
+
+
 def _check_a1(lat):
     if abs(lat.a1[1]) > 1e-12 or lat.a1[0] <= 0:
         raise ValueError("finite geometries need a1 along +x; rotate the lattice vectors in the input file")
@@ -58,6 +64,7 @@ class Ribbon:
     no edges); then the temperature profile must be periodic too (see torus_profile)."""
 
     def __init__(self, model, Ny, periodic=False):
+        _check_collinear(model)
         lat = model["lattice"]; _check_a1(lat)
         self.lat, self.Ny, self.periodic = lat, Ny, periodic
         self.pos = np.asarray(model["pos"], float)
@@ -284,6 +291,7 @@ class Flake:
     """Rectangular flake of Nx x Ny cells (straight edges along x), real-space H and metric."""
 
     def __init__(self, model, Nx, Ny):
+        _check_collinear(model)
         lat = model["lattice"]; _check_a1(lat)
         self.d = np.asarray(model["metric"]).shape[0]
         eta1 = np.diag(np.asarray(model["metric"], float))

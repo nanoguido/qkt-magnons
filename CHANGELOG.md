@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+* Non-collinear orders (`noncollinear.py`): rotated local frames, spherical components n^a = (e^-/sqrt2, e^+/sqrt2,
+  e^3), `calJ^ab = n^a_i . J_ij . n^b_j`, bosonic BdG (`nambu = 1/2`, Colpa diagonalisation, degenerate bands resolved
+  by S^z when it is conserved). Input: `directions` or `angles`, `relax = true` (classical relaxation), in-plane DMI
+  `Dp` or explicit DMI vectors, anisotropy `axis`, field vector `B`, `[model] bdg`, `spin_axis`. Checks: classical
+  stationary point, stability with Goldstone modes (shifted k grid).
+* Validation (`tests/test_noncollinear.py`): collinear limit identical to the reduced basis (Tables III-IV of the
+  paper, Hall, magnetizations); triangular 120-degree dispersion; kagome q = 0 flat bands and D_z lift; umbrella
+  canting of Elhajal et al.; example `kagome_afm_jarosite.toml`.
+* Equilibrium magnetizations carry the `nambu` factor and band-resolved spin charges.
+
 * Predefined lattices in `[lattice]`: `type = "square" | "square_neel" | "triangular" | "honeycomb" | "kagome" |
   "lieb"` (nearest-neighbour distance `a`); examples `kagome_fm.toml` and `lieb_ferrimagnet.toml`.
 * Degenerate bands (flat bands): orbital moments averaged over each multiplet instead of diverging;

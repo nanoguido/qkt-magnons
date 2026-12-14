@@ -70,13 +70,23 @@ def cmd_check(cfg):
     lat = model["lattice"]
     _log(f"model      : {model['name']}")
     _log(f"cell       : a1 = {lat.a1}, a2 = {lat.a2}, area = {lat.cell_area:.6g}, {lat.n} sites")
-    for i, (r, s) in enumerate(zip(lat.sites, np.diag(model['metric']))):
-        _log(f"  site {i} ({lat.names[i]}): r = {r}, spin {'up' if s > 0 else 'down'}")
+    if model.get("bdg", False):
+        for i, (r, d) in enumerate(zip(lat.sites, model["directions"])):
+            th, ph = np.degrees(np.arccos(np.clip(d[2], -1, 1))), np.degrees(np.arctan2(d[1], d[0]))
+            _log(f"  site {i} ({lat.names[i]}): r = {r}, spin along [{d[0]:+.6f}, {d[1]:+.6f}, {d[2]:+.6f}] "
+                 f"(theta = {th:.4f}, phi = {ph:.4f} deg)")
+        _log("order      : rotated local frames, bosonic BdG (classical stationary point checked)")
+    else:
+        for i, (r, s) in enumerate(zip(lat.sites, np.diag(model['metric']))):
+            _log(f"  site {i} ({lat.names[i]}): r = {r}, spin {'up' if s > 0 else 'down'}")
     for k, d in enumerate(lat.shell_distances(4), 1):
         _log(f"  shell {k}: |d| = {d:.6g}, {len(lat.shell(k)) // 2} bonds per cell")
     emin = C.check_stability(model)
     _log(f"stable     : yes (min eigenvalue of H(k) = {emin:.4g})")
-    g = QKTGrid(model, N=48)
+    sh = C.grid_shift(model)
+    if sh:
+        _log("note       : zero modes at k = 0 (Goldstone); k grids are shifted by half a step")
+    g = QKTGrid(model, N=48, shift=sh)
     E = np.abs(g.L)
     _log(f"magnons    : gap = {E.min():.6g}, top of the band = {E.max():.6g} (energy units of the input)")
     return model
@@ -125,6 +135,8 @@ def cmd_bands(cfg, folder):
     npart = int(np.sum(np.diag(eta) > 0))
     up = np.sort(Lp, -1)[:, len(eta) - npart:]                      # positive eigenvalues
     dn = -np.sort(Lm, -1)[:, :len(eta) - npart]                     # minus the negative ones
+    if model.get("bdg", False):                                      # BdG: the holes repeat the particles
+        dn = dn[:, :0]
     path = P.bands(x, up, dn, ticks, labels, folder)
     _log(f"bands -> {path}")
 
@@ -145,7 +157,10 @@ def run_bulk(model, cfg, Ts, folder):
     comp = parse_comp(b.get("component", "x;yy"))
     orbital = bool(b.get("orbital", False))
     _log(f"[bulk] k grid {N} x {N}, T = {tlist(Ts)}" + (f", force relaxation '{relax}'" if "force" in drives else ""))
-    g = QKTGrid(model, N=N)
+    sh = C.grid_shift(model)
+    g = QKTGrid(model, N=N, shift=sh)
+    if sh:
+        _log("  zero modes at k = 0 (Goldstone): k grid shifted by half a step; check convergence in N")
     res = []
     for T in Ts:
         row = dict(T=T)
@@ -347,6 +362,8 @@ def run_light(model, cfg, Ts, folder):
         ([float(w)] if isinstance(w, (int, float)) else [float(x) for x in w])
     pols = l.get("polarization", ["x"]); gamma = float(l.get("gamma", 0.05))
     obs = l.get("observables", ["spin"]); N = int(l.get("N", 120))
+    if model.get("bdg", False):
+        raise C.ConfigError("[light] is not available yet for non-collinear (BdG) models")
     g = QKTGrid(model, N=N)
     _log(f"[light] {len(omegas)} frequencies, polarizations {pols}, gamma = {gamma}, T = {tlist(Ts)}")
     out = []
