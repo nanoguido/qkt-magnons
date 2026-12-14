@@ -161,6 +161,11 @@ def run_bulk(model, cfg, Ts, folder):
     g = QKTGrid(model, N=N, shift=sh)
     if sh:
         _log("  zero modes at k = 0 (Goldstone): k grid shifted by half a step; check convergence in N")
+    Emax = float(np.max(np.abs(g.L)))
+    if 2 in orders and g.min_gap < 1e-2 * Emax:
+        _log(f"  warning: near-degenerate bands (smallest interband gap {g.min_gap:.2g}, band top {Emax:.3g}): the "
+             "series coefficients kappa^(1), kappa^(0) (and band-resolved Drude terms) may not converge in N; "
+             "the finite-tau response (exact_tau = [...]) is regularized by 1/tau and converges")
     res = []
     for T in Ts:
         row = dict(T=T)
@@ -209,6 +214,14 @@ def run_bulk(model, cfg, Ts, folder):
                         for br in ("eta+", "eta-") for a in (0, 1)}) for r in res]
         P.write_csv(rows, os.path.join(folder, "bulk_orbital.csv"))
         _log("  orbital angular momentum -> bulk_orbital.csv")
+    if exact_taus:
+        for o in obs:
+            key = f"second_{o}_gradient_exact"
+            rows = [dict(T=r["T"], **{f"{t}_{c}": v for t, comps in r[key].items() for c, v in comps.items()})
+                    for r in res if key in r]
+            if rows:
+                P.write_csv(rows, os.path.join(folder, f"bulk_{o}_exact_tau.csv"))
+                _log(f"  finite-tau second order ({o}) -> bulk_{o}_exact_tau.csv")
     if decompose:
         for o in obs:
             rows = [dict(T=r["T"], **r[f"kappa0_sectors_{o}"]) for r in res if f"kappa0_sectors_{o}" in r]

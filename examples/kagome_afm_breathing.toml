@@ -1,0 +1,57 @@
+# Breathing kagome antiferromagnet with the 120-degree umbrella order (non-collinear): the first example with a
+# nonzero second-order heat current in a non-collinear magnet.
+#   * Up triangles: side d1 = 0.9, exchange J1 = 1; down triangles: side 1.1, J2 = 0.7 (chemical breathing).
+#   * J1 != J2 breaks the inversion of the spin Hamiltonian: with the umbrella and the DMI the magnons become
+#     nonreciprocal, e(k) != e(-k), so a Drude term appears (for J1 = J2 the spectrum is that of the regular
+#     kagome lattice and only the positions of the sites carry the breathing).
+#   * The nearly flat band crosses the Goldstone-derived branch with tiny avoided gaps (~1e-4): the tau^0 series
+#     coefficient is not well defined there (its grid convergence fails, and physically tau * gap << 1).  The
+#     finite-tau response (exact_tau) is regularized by 1/tau and converges: use it (bulk_heat_exact_tau.csv).
+#   * Trigonal pattern x;xx = -x;yy = -y;xy, plus a small y;xx = -y;yy (the umbrella breaks the vertical mirrors);
+#     odd in Dp (the umbrella) and in the breathing (d1 -> 2 - d1).
+
+[model]
+name = "breathing kagome AFM, umbrella"
+S = 2.5
+
+[lattice]
+a1 = [2.0, 0.0]
+a2 = [1.0, 1.7320508075688772]
+sites = [[0.0, 0.0], [0.9, 0.0], [0.45, 0.7794228634059948]]   # an up triangle of side d1 = 0.9
+angles = [[90, 0], [90, 120], [90, 240]]
+relax = true
+
+[[interaction]]
+type = "heisenberg"
+J = 1.0                            # up triangles
+shell = 1
+
+[[interaction]]
+type = "heisenberg"
+J = 0.7                            # down triangles
+shell = 2
+
+[[interaction]]
+type = "dmi"
+D = 0.06
+Dp = 0.05
+shell = 1
+
+[[interaction]]
+type = "dmi"
+D = 0.06
+Dp = 0.05
+shell = 2
+
+[calculation]
+temperatures = [0.5, 1.0, 2.0, 3.0]
+
+[bulk]
+N = 160
+observables = ["heat"]
+orders = [1, 2]
+component = "x;xx"
+exact_tau = [2.0, 5.0, 10.0]
+
+[output]
+folder = "results/kagome_afm_breathing"

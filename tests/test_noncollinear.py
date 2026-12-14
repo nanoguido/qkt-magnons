@@ -131,3 +131,40 @@ def test_finite_geometries_not_yet():
     m = C.model_from_config(kagome_afm(1.0, 0.06, 0.05, relax=True))
     with pytest.raises(NotImplementedError):
         RS.Ribbon(m, 10)
+
+
+def breathing_afm(d1=0.9, J2=0.7, Dp=0.05):
+    ints = [{"type": "heisenberg", "J": 1.0, "shell": 1}, {"type": "heisenberg", "J": J2, "shell": 2}]
+    ints += [{"type": "dmi", "D": 0.06, "Dp": Dp, "shell": s} for s in (1, 2)]
+    lat = {"a1": [2.0, 0.0], "a2": [1.0, S3], "sites": [[0, 0], [d1, 0], [d1 / 2, d1 * S3 / 2]], "angles": Q0,
+           "relax": True}
+    return C.model_from_config({"model": {"S": 2.5}, "lattice": lat, "interaction": ints})
+
+
+def test_breathing_afm_equal_couplings_same_spectrum():
+    """With J1 = J2 the spin Hamiltonian is that of the regular kagome lattice: same magnon energies (the breathing
+    only moves the sites, which enters the current operators)."""
+    m1 = breathing_afm(J2=1.0)
+    m0 = C.model_from_config(kagome_afm(1.0, 0.06, 0.05, S=2.5, relax=True))
+    k = np.random.default_rng(2).uniform(-4, 4, (100, 2))
+    ev = lambda m: np.sort(np.linalg.eigvals(np.einsum("ij,...jk->...ik", m["metric"], m["H"](k))).real, -1)
+    assert np.allclose(ev(m1), ev(m0), atol=1e-9)
+
+
+def test_breathing_afm_nonreciprocal_finite_tau():
+    """J1 != J2: nonreciprocal magnons and a second-order heat current.  The finite-tau response converges in N
+    (the tau^0 series coefficient does not, because of tiny avoided crossings), has the trigonal pattern and is odd
+    in the in-plane DMI and in the breathing."""
+    m = breathing_afm()
+    k = np.random.default_rng(0).uniform(-4, 4, (200, 2))
+    from qktmag.engine import _colpa
+    e = lambda q: _colpa(m["H"](q), np.diag(m["metric"]))[0][:, :3]
+    assert np.max(np.abs(e(k) - e(-k))) > 1e-2
+    from qktmag import analysis as AN
+    k60, k100 = (AN.second_order_exact(QKTGrid(m, N=N), 1.0, 5.0) for N in (60, 100))
+    assert abs(k60[0, 0, 0] / k100[0, 0, 0] - 1) < 1e-4
+    x = k100[0, 0, 0]
+    assert abs(x) > 0.1
+    assert np.isclose(k100[0, 1, 1], -x, rtol=1e-6) and np.isclose(k100[1, 0, 1], -x, rtol=1e-6)
+    for other in (breathing_afm(Dp=-0.05), breathing_afm(d1=1.1)):
+        assert np.isclose(AN.second_order_exact(QKTGrid(other, N=60), 1.0, 5.0)[0, 0, 0], -k60[0, 0, 0], rtol=1e-6)

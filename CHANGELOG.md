@@ -11,6 +11,9 @@
   paper, Hall, magnetizations); triangular 120-degree dispersion; kagome q = 0 flat bands and D_z lift; umbrella
   canting of Elhajal et al.; example `kagome_afm_jarosite.toml`.
 * Equilibrium magnetizations carry the `nambu` factor and band-resolved spin charges.
+* Example `kagome_afm_breathing.toml`: breathing kagome with the umbrella order (J1 != J2), nonreciprocal magnons and
+  a second-order heat current, the first non-collinear case with a nonlinear response; finite-tau results in
+  `bulk_<obs>_exact_tau.csv`, and `qkt run` warns when near-degenerate bands make the tau series ill-conditioned.
 
 * Predefined lattices in `[lattice]`: `type = "square" | "square_neel" | "triangular" | "honeycomb" | "kagome" |
   "lieb"` (nearest-neighbour distance `a`); examples `kagome_fm.toml` and `lieb_ferrimagnet.toml`.

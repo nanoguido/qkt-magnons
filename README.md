@@ -208,6 +208,10 @@ Ribbons, flakes and light are collinear-only for now.
   `relaxation = "adiabatic"` relaxes order `n` at `n/tau`, the switching-rate convention of Varshney *et al.*, which
   halves the second-order Drude term (`tau^2/2`). For the paper's antiferromagnet at `k_BT = J1`: gradient `0.2026`,
   force `0.5585` (same) or `0.2793` (adiabatic, Eq. (15) of Varshney *et al.*).
+* Near-degenerate bands (avoided crossings much smaller than the band width, e.g. a flat band crossing a dispersive
+  one): the series coefficients `kappa^(1)`, `kappa^(0)` are dominated by `1/gap^2` peaks narrower than any k grid and
+  do not converge in N (and the expansion needs `tau * gap >> 1` anyway). `qkt run` warns; use `exact_tau = [...]`,
+  the response at finite tau (regularized by `1/tau`, written to `bulk_<obs>_exact_tau.csv`).
 * Ribbons: the centre reaches the bulk value when the ribbon is much wider than the mean free path (the edge channels
   are about `v tau` wide). Increase `Ny` until the centre value stops changing.
 
@@ -245,6 +249,7 @@ pytest                    # Tables III-IV of the paper, gradient vs force, MnPS3
 | `kagome_fm.toml` | kagome ferromagnet with DMI: topological magnon bands (Chern -1, 0, +1), flat band without DMI |
 | `kagome_breathing_fm.toml` | breathing kagome (no inversion): a purely intrinsic, Drude-free second-order heat current |
 | `kagome_afm_jarosite.toml` | non-collinear: kagome 120-degree order with jarosite DMI, umbrella canting, thermal Hall |
+| `kagome_afm_breathing.toml` | non-collinear with broken inversion: nonreciprocal magnons and a second-order heat current at finite tau |
 | `lieb_ferrimagnet.toml` | Lieb ferrimagnet: one magnon branch of each spin plus an exactly flat band |
 | `afm_armchair_ribbon.toml` | the paper's antiferromagnet in a rectangular cell: ribbons with armchair edges and a plateau profile |
 | `reproductions/` | other works on the same bands (see below) |
