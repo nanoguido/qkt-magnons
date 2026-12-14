@@ -90,16 +90,24 @@ class Interaction:
 def kane_mele_nu(lat, i, j, n1, n2, tol=1e-6):
     """DMI orientation nu_ij = sign[(d1 x d2)_z] through the unique common nearest neighbor k,
     d1 = r_k - r_i, d2 = r_j - r_k  (Kane-Mele / Haldane convention)."""
-    nn = lat.shell(1, tol)
     ri = lat.sites[i]
     rj = lat.sites[j] + lat.R(n1, n2)
-    cands = []
-    for (a, b, m1, m2, d) in nn:
-        if a != i:
-            continue
-        rk = ri + d
-        if abs(np.linalg.norm(rj - rk) - lat.shell_distances(1, tol)[0]) < tol:
-            cands.append(rk)
+
+    def common(dist):
+        """Sites k with |r_k - r_i| = |r_j - r_k| = dist."""
+        out = []
+        for (a, b, m1, m2, d, r) in lat.all_bonds():
+            if a == i and abs(r - dist) < tol and abs(np.linalg.norm(rj - ri - d) - dist) < tol:
+                out.append(ri + d)
+        return out
+
+    cands = common(lat.shell_distances(1, tol)[0])
+    if len(cands) != 1:
+        # no unique common nearest neighbour: the bond's own equilateral triangle (kagome rule; needed for the
+        # down triangles of a breathing kagome lattice, which are not nearest neighbours)
+        eq = common(np.linalg.norm(rj - ri))
+        if len(eq) == 1:
+            cands = eq
     if len(cands) != 1:
         raise ValueError(f"bond ({i},{j},{n1},{n2}): {len(cands)} common nearest neighbours, so the Kane-Mele "
                          "orientation is not defined; give the bonds with explicit DMI signs [i, j, n1, n2, nu]. "

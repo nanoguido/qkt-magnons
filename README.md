@@ -108,8 +108,9 @@ spins = [1, 1, 1]
 ```
 
 `qkt bands` follows Gamma-M-K-Gamma for hexagonal lattices and Gamma-X-M-Gamma for square ones. The automatic DMI
-signs (Kane-Mele rule through the common nearest neighbour) work for kagome (nearest neighbours), honeycomb and
-Lieb (second neighbours); where a bond has two common neighbours (square lattice) give the signs explicitly.
+signs (Kane-Mele rule through the common nearest neighbour, or the bond's own equilateral triangle) work for kagome
+(also breathing kagome), honeycomb and Lieb; where a bond has two common neighbours (square lattice) give the
+signs explicitly.
 
 **Degenerate and flat bands.** Bands closer than `degen_tol` (kagome and Lieb flat bands touching a dispersive
 band) are treated as one multiplet: the orbital moment and the Berry curvature are averaged over it (the
@@ -216,6 +217,7 @@ pytest                    # Tables III-IV of the paper, gradient vs force, MnPS3
 | `mnps3.toml` | monolayer MnPS3 with exchange constants from neutron scattering (meV), currents in W/m |
 | `square_afm.toml` | a different lattice (square Néel antiferromagnet, `type = "square_neel"`) |
 | `kagome_fm.toml` | kagome ferromagnet with DMI: topological magnon bands (Chern -1, 0, +1), flat band without DMI |
+| `kagome_breathing_fm.toml` | breathing kagome (no inversion): a purely intrinsic, Drude-free second-order heat current |
 | `lieb_ferrimagnet.toml` | Lieb ferrimagnet: one magnon branch of each spin plus an exactly flat band |
 | `afm_armchair_ribbon.toml` | the paper's antiferromagnet in a rectangular cell: ribbons with armchair edges and a plateau profile |
 | `reproductions/` | other works on the same bands (see below) |

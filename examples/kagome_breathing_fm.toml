@@ -1,0 +1,56 @@
+# Breathing kagome ferromagnet with DMI: up triangles of side d1 = 0.9, down triangles of side d2 = 1.1
+# (d1 + d2 = 2 = lattice constant).  The breathing removes the inversion centre of the kagome lattice, so the
+# second-order heat and spin responses no longer vanish:
+#   * the bands stay reciprocal, e(k) = e(-k), so the Drude coefficient kappa^(2) is zero and the response is
+#     purely intrinsic (kappa^(0));
+#   * kappa^(0) has the trigonal pattern x;xx = -x;yy = -y;xy, is linear in the breathing (1 - d1) for small
+#     breathing, and is odd in D and in the breathing.
+# The up-triangle bonds form shell 1 and the down-triangle bonds shell 2; the DMI signs of both follow the
+# orientation of the triangle (automatic), and d1 -> 1 recovers kagome_fm.toml.
+
+[model]
+name = "breathing FM kagome"
+S = 1.0
+
+[lattice]
+a1 = [2.0, 0.0]
+a2 = [1.0, 1.7320508075688772]
+sites = [[0.0, 0.0], [0.9, 0.0], [0.45, 0.7794228634059948]]   # an up triangle of side d1 = 0.9
+spins = [1, 1, 1]
+
+[[interaction]]
+type = "heisenberg"
+J = -1.0                           # up triangles
+shell = 1
+
+[[interaction]]
+type = "heisenberg"
+J = -1.0                           # down triangles (a different value models a chemical breathing as well)
+shell = 2
+
+[[interaction]]
+type = "dmi"
+D = 0.15
+shell = 1
+
+[[interaction]]
+type = "dmi"
+D = 0.15
+shell = 2
+
+[field]
+Bz = 0.1
+
+[calculation]
+temperatures = { start = 0.2, stop = 2.0, num = 10 }
+
+[bulk]
+N = 100
+observables = ["heat", "spin"]
+drives = ["gradient"]
+orders = [1, 2]
+component = "x;xx"
+decompose = true
+
+[output]
+folder = "results/kagome_breathing_fm"

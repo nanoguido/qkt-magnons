@@ -8,6 +8,9 @@
   `analysis.berry_curvature` and `analysis.chern_numbers`.
 * `qkt bands`: high-symmetry path detected from the lattice (Gamma-M-K-Gamma, Gamma-X-M-Gamma).
 * Clearer errors: spins vs sites count, DMI signs on bonds with two common neighbours.
+* Automatic DMI signs from the bond's own equilateral triangle when there is no unique common nearest neighbour
+  (down triangles of a breathing kagome lattice); example `kagome_breathing_fm.toml`: no inversion, reciprocal
+  bands, so the second-order heat current is purely intrinsic (`kappa^(2) = 0`, `kappa^(0)` linear in the breathing).
 
 ## 0.3.0 (2026-12-13)
 
