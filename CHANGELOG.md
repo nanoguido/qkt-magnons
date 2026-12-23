@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (0.6.0)
+
+* Uniform strain (`[strain]`: `tensor`, `uniaxial` with `angle` and `poisson`, `biaxial`, `shear`;
+  `models/strain.py`): the lattice is deformed and every coupling follows its bond length (`strain_exponent`,
+  `strain_decay`; phonon springs `gruneisen`), for spins, phonons and quadratic models alike. Bonds are chosen on the
+  undeformed lattice. Tests: bond lengths and couplings, Grueneisen scaling of phonon frequencies, hopping decay, and
+  the symmetry lowering with the strain dipole of the trefoil (odd in the strain). Example `afm_honeycomb_strain.toml`.
+
 ## 0.5.0 (2026-12-23)
 
 * Symmetry analysis (`qktmag.symmetry`, `qkt symmetry input.toml`): the magnetic point group of a spin, phonon or

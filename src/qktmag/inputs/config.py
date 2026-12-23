@@ -24,6 +24,8 @@ See examples/*.toml for complete, commented inputs.  Sections:
        or bonds [i, j, n1, n2, Dx, Dy, Dz].
   hamiltonian = "quadratic": [[onsite]] site, eps; [[hopping]] / [[pairing]] bonds = [[i, j, n1, n2, re, im]];
                    [charges] name = per-site list (no spins, no [lattice] order)
+  [strain]         uniform strain: tensor, uniaxial (+ angle, poisson), biaxial, shear; bonds chosen on the
+                   undeformed lattice, couplings rescaled by strain_exponent / strain_decay / gruneisen (per table)
   hamiltonian = "phonons": [phonons] masses, directions, w0; [[force]] longitudinal / transverse / out_of_plane
                    springs on a shell or bonds, or explicit 3x3 blocks (acoustic sum rule applied)
   [calculation]    geometry, temperatures, N, ... and one table per calculation ([bulk], [ribbon], [flake], [light])
@@ -38,6 +40,7 @@ import numpy as np
 from ..models.lattice import Lattice, preset
 from ..models.spins.collinear import Interaction, build_model, kane_mele_nu
 from ..models.spins import noncollinear as NC
+from ..models.strain import strain_tensor, deform, bond_scale
 
 
 class ConfigError(ValueError):
@@ -157,7 +160,7 @@ def _site_vectors(x, n, name):
     raise ConfigError(f"{name}: a 3-vector or one 3-vector per site")
 
 
-def _bond_tensors(lat, cfg):
+def _bond_tensors(lat, cfg, latd=None):
     """Ordered bonds with 3x3 exchange tensors (non-collinear builder).  heisenberg: J 1; dmi: D nu z (automatic
     signs, as in the collinear case) + Dp z x e_ij (in plane), e_ij = unit vector of r_j - r_i between the BASIS
     positions (so the orientation depends on the sublattice pair, not on the bond: invariant under a site inversion,
@@ -173,15 +176,16 @@ def _bond_tensors(lat, cfg):
                 if len(b) != 7:
                     raise ConfigError(f"[[interaction]] #{k}: DMI vector bonds need [i, j, n1, n2, Dx, Dy, Dz]")
                 i, j, n1, n2 = (int(x) for x in b[:4]); D = np.asarray(b[4:], float)
-                out.append(NC.Bond(i, j, (n1, n2), NC.dmi_matrix(D)))
-                out.append(NC.Bond(j, i, (-n1, -n2), NC.dmi_matrix(-D)))
+                sc = bond_scale(lat, latd, i, j, n1, n2, it)
+                out.append(NC.Bond(i, j, (n1, n2), sc * NC.dmi_matrix(D)))
+                out.append(NC.Bond(j, i, (-n1, -n2), sc * NC.dmi_matrix(-D)))
             continue
         if kind == "exchange":
-            out += _exchange_bonds(lat, it, k)
+            out += _exchange_bonds(lat, it, k, latd)
         elif kind == "heisenberg":
             J = float(_need(it, "J", f"interaction #{k}"))
             for (i, j, n1, n2, _) in _bonds(lat, it, k):
-                out.append(NC.Bond(i, j, (n1, n2), J * np.eye(3)))
+                out.append(NC.Bond(i, j, (n1, n2), bond_scale(lat, latd, i, j, n1, n2, it) * J * np.eye(3)))
         elif kind == "dmi":
             Dz = float(it.get("D", 0.0)); Dp = float(it.get("Dp", 0.0))
             if "D" not in it and "Dp" not in it:
@@ -195,7 +199,7 @@ def _bond_tensors(lat, cfg):
                     if np.linalg.norm(e) < 1e-12:
                         raise ConfigError(f"[[interaction]] #{k}: Dp needs bonds between different basis sites")
                     D = D + Dp * np.cross([0.0, 0.0, 1.0], np.array([e[0], e[1], 0.0]) / np.linalg.norm(e))
-                out.append(NC.Bond(i, j, (n1, n2), NC.dmi_matrix(D)))
+                out.append(NC.Bond(i, j, (n1, n2), bond_scale(lat, latd, i, j, n1, n2, it) * NC.dmi_matrix(D)))
         else:
             raise ConfigError(f"[[interaction]] #{k}: unknown type {kind!r} (use 'exchange', 'heisenberg' or 'dmi')")
     return out
@@ -237,7 +241,7 @@ def _kitaev_tensor(it, d, k):
             + float(it.get("Gamma", 0.0)) * sym(ea, eb) + float(it.get("Gamma_p", 0.0)) * (sym(ea, eg) + sym(eb, eg)))
 
 
-def _exchange_bonds(lat, it, k):
+def _exchange_bonds(lat, it, k, latd=None):
     """General 3x3 exchange S_i^T J_ij S_j on every selected bond.
     crystal frame (default): J (isotropic), Jz (XXZ: diag(J, J, Jz)), and any of Jxx ... Jzz set one component;
     frame = 'kitaev': J, K, Gamma, Gamma_p in the cubic frame (bond type from the bond direction);
@@ -250,7 +254,8 @@ def _exchange_bonds(lat, it, k):
             raise ConfigError(f"[[interaction]] #{k}: explicit tensors need [i, j, n1, n2, 9 components]")
         out = []
         for b in it["bonds"]:
-            i, j, n1, n2 = (int(x) for x in b[:4]); Jt = np.asarray(b[4:], float).reshape(3, 3)
+            i, j, n1, n2 = (int(x) for x in b[:4])
+            Jt = bond_scale(lat, latd, i, j, n1, n2, it) * np.asarray(b[4:], float).reshape(3, 3)
             out.append(NC.Bond(i, j, (n1, n2), Jt)); out.append(NC.Bond(j, i, (-n1, -n2), Jt.T))
         return out
     frame = it.get("frame", "crystal")
@@ -269,7 +274,8 @@ def _exchange_bonds(lat, it, k):
         d = lat.bond_vector(i, j, n1, n2)
         Jt = _kitaev_tensor(it, d, k) if frame == "kitaev" else T0
         forward = d[0] > 1e-9 or (abs(d[0]) <= 1e-9 and d[1] > 0)
-        out.append(NC.Bond(i, j, (n1, n2), Jt if forward else Jt.T))
+        sc = bond_scale(lat, latd, i, j, n1, n2, it)
+        out.append(NC.Bond(i, j, (n1, n2), sc * (Jt if forward else Jt.T)))
     return out
 
 
@@ -286,12 +292,12 @@ def _needs_bdg(cfg, spins):
         return True
     if "axis" in cfg.get("anisotropy", {}) or "B" in cfg.get("field", {}):
         return True
-    if cfg.get("lattice", {}).get("relax") == "global":
+    if cfg.get("lattice", {}).get("relax") == "global" or "strain" in cfg:
         return True
     return False
 
 
-def _quadratic_from_config(cfg, lat, name, statistics):
+def _quadratic_from_config(cfg, lat, name, statistics, latd=None):
     """[[onsite]] site, eps;  [[hopping]] / [[pairing]] bonds = [[i, j, n1, n2, re, (im)], ...] (each bond once);
     [charges] name = per-site list."""
     from ..models.quadratic import build_quadratic
@@ -305,16 +311,17 @@ def _quadratic_from_config(cfg, lat, name, statistics):
                 if len(b) not in (5, 6):
                     raise ConfigError(f"[[{key}]] #{k}: bonds are [i, j, n1, n2, re] or [i, j, n1, n2, re, im]")
                 v = complex(float(b[4]), float(b[5]) if len(b) == 6 else 0.0)
-                out.append((int(b[0]), int(b[1]), int(b[2]), int(b[3]), v))
+                i, j, n1, n2 = (int(x) for x in b[:4])
+                out.append((i, j, n1, n2, bond_scale(lat, latd, i, j, n1, n2, t) * v))
         return out
     try:
-        return build_quadratic(lat, onsite, bonds("hopping"), bonds("pairing"), cfg.get("charges", {}),
+        return build_quadratic(latd or lat, onsite, bonds("hopping"), bonds("pairing"), cfg.get("charges", {}),
                                statistics=statistics, name=name)
     except NotImplementedError as e:
         raise ConfigError(str(e))
 
 
-def _phonons_from_config(cfg, lat, name):
+def _phonons_from_config(cfg, lat, name, latd=None):
     """[phonons] masses, directions ('xyz' | 'xy' | 'z'), w0;  [[force]] springs (longitudinal, transverse,
     out_of_plane) on a shell or explicit bonds, or explicit blocks bonds = [[i, j, n1, n2, 9 components]]."""
     from ..models.phonons import build_phonons, spring_block
@@ -326,19 +333,21 @@ def _phonons_from_config(cfg, lat, name):
             for b in it["bonds"]:
                 if len(b) != 13:
                     raise ConfigError(f"[[force]] #{k}: explicit blocks need [i, j, n1, n2, 9 components]")
-                i, j, n1, n2 = (int(x) for x in b[:4]); X = np.asarray(b[4:], float).reshape(3, 3)
+                i, j, n1, n2 = (int(x) for x in b[:4])
+                X = bond_scale(lat, latd, i, j, n1, n2, it) * np.asarray(b[4:], float).reshape(3, 3)
                 blocks.append((i, j, n1, n2, X)); blocks.append((j, i, -n1, -n2, X.T))
             continue
         kL, kT, kZ = (float(it.get(x, 0.0)) for x in ("longitudinal", "transverse", "out_of_plane"))
         if not (kL or kT or kZ):
             raise ConfigError(f"[[force]] #{k}: give longitudinal, transverse and/or out_of_plane spring constants")
         for (i, j, n1, n2, _) in _bonds(lat, {**it, "type": "heisenberg"}, k):
-            blocks.append((i, j, n1, n2, spring_block(lat.bond_vector(i, j, n1, n2), kL, kT, kZ)))
+            sc = bond_scale(lat, latd, i, j, n1, n2, it)
+            blocks.append((i, j, n1, n2, spring_block((latd or lat).bond_vector(i, j, n1, n2), sc * kL, sc * kT, sc * kZ)))
     dirs = ph.get("directions", "xyz")
     if dirs not in ("xyz", "xy", "z"):
         raise ConfigError("[phonons] directions: 'xyz', 'xy' or 'z'")
     try:
-        return build_phonons(lat, masses, blocks, directions=dirs, w0=float(ph.get("w0", 1.0)), name=name)
+        return build_phonons(latd or lat, masses, blocks, directions=dirs, w0=float(ph.get("w0", 1.0)), name=name)
     except ValueError as e:
         raise ConfigError(f"[phonons]: {e}")
 
@@ -346,18 +355,24 @@ def _phonons_from_config(cfg, lat, name):
 def model_from_config(cfg):
     m = cfg.get("model", {})
     L = _need(cfg, "lattice", "root")
-    lat = lattice_from_config(L)
+    lat = lattice_from_config(L)                              # bonds are chosen on the undeformed lattice
+    latd = None
+    if "strain" in cfg:
+        try:
+            latd = deform(lat, strain_tensor(cfg["strain"]))     # couplings follow the deformed bond lengths
+        except ValueError as e:
+            raise ConfigError(str(e))
     statistics = m.get("statistics", "bose"); ham = m.get("hamiltonian", "spins")
     if statistics not in ("bose", "fermi"):
         raise ConfigError("[model] statistics: 'bose' or 'fermi'")
     if ham not in ("spins", "quadratic", "phonons"):
         raise ConfigError("[model] hamiltonian: 'spins', 'quadratic' or 'phonons'")
     if ham == "quadratic":
-        return _quadratic_from_config(cfg, lat, m.get("name", "quadratic model"), statistics)
+        return _quadratic_from_config(cfg, lat, m.get("name", "quadratic model"), statistics, latd)
     if statistics != "bose":
         raise ConfigError(f"[model] hamiltonian = '{ham}' describes bosons: statistics = 'bose'")
     if ham == "phonons":
-        return _phonons_from_config(cfg, lat, m.get("name", "phonons"))
+        return _phonons_from_config(cfg, lat, m.get("name", "phonons"), latd)
     dirs, spins = _directions(L, lat.n)
     S = float(m.get("S", 1.0))
     qa = bool(m.get("quantum_anisotropy", True))
@@ -392,20 +407,21 @@ def model_from_config(cfg):
         B = np.outer(np.broadcast_to(np.asarray(fd["Bz"], float), (lat.n,)), [0.0, 0.0, 1.0])
     else:
         B = None
-    bonds = _bond_tensors(lat, cfg)
+    bonds = _bond_tensors(lat, cfg, latd)
+    lat_model = latd if latd is not None else lat
     relax = L.get("relax", False)
     if relax == "global":
         try:
-            dirs, _ = NC.ground_state(lat, bonds, S, K, axes, B, seeds=[dirs])
+            dirs, _ = NC.ground_state(lat_model, bonds, S, K, axes, B, seeds=[dirs])
         except RuntimeError as e:
             raise ConfigError(f"[lattice] relax: {e}")
     elif bool(relax):
         try:
-            dirs, _ = NC.relax_directions(lat, dirs, bonds, S, K, axes, B)
+            dirs, _ = NC.relax_directions(lat_model, dirs, bonds, S, K, axes, B)
         except RuntimeError as e:
             raise ConfigError(f"[lattice] relax: {e}")
     try:
-        return NC.build_model(lat, dirs, S, bonds, K=K, axes=axes, B=B, quantum_anisotropy=qa,
+        return NC.build_model(lat_model, dirs, S, bonds, K=K, axes=axes, B=B, quantum_anisotropy=qa,
                               name=name, spin_axis=m.get("spin_axis", [0.0, 0.0, 1.0]))
     except ValueError as e:
         raise ConfigError(str(e) + " (or set relax = true in [lattice])")

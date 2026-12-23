@@ -7,7 +7,7 @@ builds the spin-wave Hamiltonian, solves the quantum kinetic equation order by o
 
 | | what you get |
 |---|---|
-| **Models** | spins on any 2D lattice with a basis: collinear or non-collinear orders (BdG); general exchange tensors (XXZ, Kitaev, Gamma, Gamma', DMI), several single-ion anisotropies, fields; ground states by global minimization (spin-flop, canted phases). Or harmonic phonons from masses and force constants, or any quadratic boson model given by its hoppings and pairings |
+| **Models** | uniform strain (deformed lattice, couplings following the bond lengths); spins on any 2D lattice with a basis: collinear or non-collinear orders (BdG); general exchange tensors (XXZ, Kitaev, Gamma, Gamma', DMI), several single-ion anisotropies, fields; ground states by global minimization (spin-flop, canted phases). Or harmonic phonons from masses and force constants, or any quadratic boson model given by its hoppings and pairings |
 | **Thermal transport** | linear and second order in the temperature gradient: thermal Hall, spin Nernst, Drude, Berry-curvature dipole, intrinsic (quantum-metric) terms; statistical drive or Luttinger's gravitational potential |
 | **Geometries** | bulk, ribbons, tori and flakes with the real temperature on every site (no gradient expansion); flakes with the order relaxed site by site |
 | **Local heating** | the heat a laser spot deposits, solved self-consistently on the lattice for both domains; harmonics of the second-order response around a spot (three-fold trefoil, strain dipole); the continuum pattern of a heated membrane |
@@ -178,6 +178,32 @@ The on-site blocks follow from the acoustic sum rule; the acoustic branches vani
 shifted. Phonons carry heat (no spin charge). Tests: the square-lattice dispersion is exact; for an hBN-like
 monolayer (no inversion) time reversal forbids the thermal Hall effect and the tau^2 and tau^0 second-order terms,
 C3 forbids the Berry-curvature dipole, and a uniaxial strain opens it (`examples/phonons_hbn.toml`).
+
+**Strain.** A `[strain]` table deforms the lattice uniformly, `r -> (1 + eps) r` (sites, lattice vectors and
+therefore the Brillouin zone), and every coupling follows the new length of its bond:
+
+```toml
+[strain]
+uniaxial = 0.01        # stretch along `angle` (degrees from x) with Poisson contraction
+angle = 90
+poisson = 0.16
+# tensor = [[exx, exy], [exy, eyy]],  biaxial = e,  shear = exy  (they add up)
+
+[[interaction]]
+type = "heisenberg"
+shell = 1
+J = 1.0
+strain_exponent = 3.0  # J(d) = J (d0/d)^3   (Bloch's rule for superexchange: about 10)
+# strain_decay = 3.37  # J(d) = J exp[-b (d/d0 - 1)]   (graphene hopping)
+```
+
+Bonds are chosen on the undeformed lattice (`shell`, `direction`, the Kitaev bond types keep their meaning); a
+coupling without `strain_exponent` or `strain_decay` keeps its value. Phonon springs take `gruneisen = g`,
+`k(d) = k (d0/d)^(2g)` (the springs act around the strained positions, without the tension terms of an anharmonic
+potential); quadratic models take the same keys in `[[hopping]]` and `[[pairing]]`. The symmetry analysis sees the
+deformed model: uniaxial strain along y removes C3 and keeps M_y. `examples/afm_honeycomb_strain.toml`: with 1%
+strain the trefoil of the heater acquires a dipole `c1 ~ 0.07 c3`, odd in the strain. Tests: bond lengths and
+couplings, phonon frequencies scale as `(1 + e)^(-g)` under biaxial strain, the dipole is odd in the strain.
 
 **DMI orientation.** With `shell`, the sign `nu_ij = ±1` of each bond follows the Kane–Mele convention:
 `nu_ij = sign[(d1 × d2)_z]`, where `d1, d2` go from `i` to the common nearest neighbour and from there to `j`. If a
@@ -487,6 +513,7 @@ pytest                    # the paper's tables, gradient vs force, MnPS3 in W/m,
 | `kagome_afm_breathing.toml` | non-collinear with broken inversion: nonreciprocal magnons and a second-order heat current at finite tau |
 | `lieb_ferrimagnet.toml` | Lieb ferrimagnet: one magnon branch of each spin plus an exactly flat band |
 | `kitaev_honeycomb.toml` | Kitaev magnet in a [111] field (cubic frame): topological magnons and thermal Hall effect |
+| `afm_honeycomb_strain.toml` | the paper's antiferromagnet under 1% uniaxial strain: lowered symmetry, strain dipole of the trefoil |
 | `phonons_hbn.toml` | phonons of an hBN-like monolayer: no Drude second-order heat (time reversal); strain opens the phonon Berry dipole |
 | `bosons_quadratic.toml` | a quadratic boson model given directly (no spins): complex hoppings and pairing |
 | `afm_honeycomb_field.toml` | the same antiferromagnet above the spin-flop: canted order (global relaxation), a disk relaxed site by site |
