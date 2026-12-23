@@ -166,3 +166,21 @@ def light_plot(out, folder):
         ax.legend(fontsize=7)
     fig.tight_layout()
     return _save(fig, folder, "light_spectra")
+
+
+def heater_plot(out, folder):
+    """Self-consistent heater: even (circular) and odd (domain-dependent) parts of the lattice temperature."""
+    from matplotlib.tri import Triangulation
+    rec = out[0]
+    r = np.asarray(rec["r"]); tri = Triangulation(r[:, 0], r[:, 1])
+    fig, axs = plt.subplots(1, 2, figsize=(8, 3.6))
+    for a, key, name, cm in ((axs[0], "even", "even part (both domains)", "Oranges"),
+                             (axs[1], "odd", "odd part (reverses with the order)", "RdBu_r")):
+        v = np.asarray(rec[key], float); m = np.abs(v).max()
+        im = a.tripcolor(tri, v, shading="gouraud", cmap=cm, vmin=(0 if key == "even" else -m), vmax=m)
+        a.set_aspect("equal"); a.axis("off"); a.set_title(name)
+        fig.colorbar(im, ax=a, shrink=0.8)
+    fig.suptitle(f"lattice temperature around a heater, T = {rec['T']:.3g}, tau = {rec['tau']:.3g}")
+    path = os.path.join(folder, "heater.png")
+    fig.savefig(path, dpi=150, bbox_inches="tight"); plt.close(fig)
+    return path

@@ -466,3 +466,48 @@ def flake_cut_current(fl, steady, axis=0, position=None):
     ra, rb = fl.r[a, axis], fl.r[b, axis]
     cross = (ra < x0) & (rb >= x0)                      # bond from a (left) to b (right); J is b -> a
     return [float(-np.sum(J[cross])) for J in steady["J"]]
+
+
+# ------------------------------------------------------------------ local heater
+def heat_harmonics(kappa):
+    """
+    Harmonics of the heat deposited by a second-order coefficient kappa[c, a, b] (or mu) around a circular spot.
+    Only the part S symmetric in all three indices deposits heat, -div j = -S_cab d_c d_a d_b Phi; in two dimensions it
+    has four components, returned as dict:
+        c3 = (S_xxx - 3 S_xyy)/4,  s3 = (3 S_xxy - S_yyy)/4      cos 3phi and sin 3phi (the trefoil and its rotation)
+        c1 = 3 (S_xxx + S_xyy)/4,  s1 = 3 (S_xxy + S_yyy)/4      the dipolar d_x lap and d_y lap (open without C3)
+    With C3 and the mirror M_y only c3 survives; a uniaxial strain opens c1 or s1."""
+    import itertools
+    k = np.asarray(kappa, float)
+    S = np.zeros((2, 2, 2))
+    for c, a, b in itertools.product(range(2), repeat=3):
+        S[c, a, b] = np.mean([k[p] for p in set(itertools.permutations((c, a, b)))])
+    xxx, xxy, xyy, yyy = S[0, 0, 0], S[0, 0, 1], S[0, 1, 1], S[1, 1, 1]
+    return dict(c3=(xxx - 3 * xyy) / 4, s3=(3 * xxy - yyy) / 4, c1=3 * (xxx + xyy) / 4, s1=3 * (xxy + yyy) / 4)
+
+
+def heater_radial(m, K, sigma, R, P=None, dT_peak=None, mprime=None, N=200001):
+    """
+    Three-fold temperature pattern of a membrane heated by a Gaussian spot (continuum, C3 and M_y):
+        -K lap T + D3[Phi(T)] = p,   D3 = d_x^3 - 3 d_x d_y^2,   Phi' = m   (m = mu_{x;xx}, kappa = m'),
+    with the rim r = R held at T0.  Order P:  K lap dT3 = m D3[dT1], solved for the cos 3phi harmonic with
+    dT3(R) = 0 by the radial Green function; order P^2 (read at 2 Omega): source (1/2) m' D3[dT1^2].
+    On a radial function D3 f(r) = cos 3phi (f''' - 3 f''/r + 3 f'/r^2).
+    Give the absorbed power P or the peak heating dT_peak (any consistent units: K sheet conductance, m per sheet).
+    Returns dict(r, dT1, dT3, dT3_2w (or None), P): dT3 is the amplitude of cos 3phi."""
+    from scipy.special import exp1
+    f0 = np.log(R ** 2 / (2 * sigma ** 2)) + np.euler_gamma + exp1(R ** 2 / (2 * sigma ** 2))
+    if P is None:
+        if dT_peak is None:
+            raise ValueError("give P or dT_peak")
+        P = dT_peak * 4 * np.pi * K / f0
+    r = np.linspace(1e-4 * sigma, R, N); h = r[1] - r[0]
+    dT1 = P / (4 * np.pi * K) * (np.log(R ** 2 / r ** 2) + exp1(R ** 2 / (2 * sigma ** 2)) - exp1(r ** 2 / (2 * sigma ** 2)))
+
+    def m3(F, coef):
+        f1 = np.gradient(F, h); f2 = np.gradient(f1, h); f3 = np.gradient(f2, h)
+        src = coef / K * (f3 - 3 * f2 / r + 3 * f1 / r ** 2)
+        I1 = np.cumsum(r ** 4 * src) * h; I2 = (np.cumsum((r ** -2 * src)[::-1]) * h)[::-1]
+        g = -(1 / 6) * (r ** -3 * I1 + r ** 3 * I2)
+        return g - g[-1] * (r / R) ** 3                       # dT3(R) = 0
+    return dict(r=r, dT1=dT1, dT3=m3(dT1, m), dT3_2w=None if mprime is None else m3(dT1 ** 2, 0.5 * mprime), P=P)

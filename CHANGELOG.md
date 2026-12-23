@@ -1,6 +1,34 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
+
+* Several single-ion anisotropies (`[[anisotropy]]` tables; `noncollinear.anisotropy_terms`), e.g. an easy axis z and
+  a weaker easy axis x. `noncollinear.minimize_spins` (L-BFGS on free vectors, then projected descent to a given
+  torque) and `noncollinear.ground_state` (lowest of several starts; `[lattice] relax = "global"`). Test: the
+  two-sublattice spin-flop and saturation fields and the canting angle of the honeycomb antiferromagnet.
+
+* `realspace.RelaxedFlake`: finite pieces (any lattice, optional shape) whose classical order is relaxed site by site
+  with free edges, then expanded in spin waves in the local frame of every site. `[flake] relaxed = true`,
+  `radius = R`. Tests: a collinear order gives the bonds of `Flake` (on-site energies differ by J S per missing bond:
+  physical free edge); in the canted phase the interior follows the bulk canting and the edge cants differently.
+
+* Energy-dependent relaxation `tau(eps)`: `alpha` (Gilbert, `G_n = 1/tau + 2 alpha |eps_n|`) or any `rate(|eps|)`,
+  pair rate `(G_n + G_m)/2`, in `flake_steady`, `ribbon_profile`, `ribbon_cross_profile` and `torus_profile`
+  (`[flake] alpha`). Tests: a constant rate reproduces the default exactly; energy continuity holds with Gilbert damping.
+
+* New module `qktmag.heater`: `FlakeResponse` (first-order map from site temperatures to the heat the magnons hand
+  to the lattice; Weyl or Kubo-Mori local equilibrium; tau(eps); an energy-conserving magnon-magnon channel with a
+  self-consistent magnon temperature), `laplacian` and `heat_balance` (self-consistent lattice temperature of a
+  heated membrane, GMRES). CLI table `[heater]` (both domains; even and odd parts; harmonics per ring). Tests:
+  Weyl map = `flake_steady` for a linear profile; Kubo-Mori Onsager reciprocity with Gilbert damping to 1e-12;
+  energy conservation of the magnon-magnon channel; the odd temperature of a heated disk is pure cos 3phi.
+
+* `analysis.heat_harmonics` (c3, s3, c1, s1 of the deposited-heat operator; `[bulk] heater = true`) and
+  `analysis.heater_radial` (continuum three-fold pattern of a membrane, radial Green function with the rim at T0,
+  orders P and P^2). Tests: the Néel model gives only c3; a uniaxial strain opens c1 and keeps s3 = s1 = 0.
+
+* Examples `afm_honeycomb_field.toml` (canted phase above the spin-flop, relaxed disk) and
+  `afm_honeycomb_heater.toml` (harmonics and the self-consistent heater).
 
 * Fix `realspace.ribbon_finite_q`: the deposited energy is real-linear in the profile, so the physical amplitude of
   e^{ikx} is (L_k + conj(L_{-k}))/2; with complex hoppings (DMI) L_{-k} != conj(L_k) and the previous result had a

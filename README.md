@@ -1,6 +1,6 @@
 # qkt-magnons
 
-**Quantum kinetic theory of magnon heat, spin and light responses in collinear magnets.**
+**Quantum kinetic theory of magnon heat, spin and light responses in collinear and non-collinear magnets.**
 
 Describe a magnet in a plain-text file (lattice, spins, interactions) and choose the responses you want. `qkt`
 builds the spin-wave Hamiltonian, solves the quantum kinetic equation order by order and writes tables and figures:
@@ -13,6 +13,11 @@ builds the spin-wave Hamiltonian, solves the quantum kinetic equation order by o
 * **Three geometries**: the bulk, ribbons with the real temperature profile on every site, and finite flakes, all
   without a gradient expansion.
 * **Light**: absorption and DC (shift and injection) photocurrents of spin or heat.
+* **Local heating**: the heat a laser spot deposits in a finite piece, solved self-consistently on the lattice, and
+  the harmonics (three-fold trefoil, strain dipole) of the second-order response around a spot.
+* **Beyond a constant relaxation time** in finite geometries: energy-dependent rates tau(eps) (Gilbert damping),
+  the Kubo-Mori local equilibrium, and an energy-conserving magnon-magnon channel.
+* **Non-collinear orders**, including canted phases in a field and orders relaxed site by site with free edges.
 
 The method and its conventions are those of G. Sáez, A. Qaiumzadeh and R. E. Troncoso, *Pure nonlinear transverse magnon heat current in a honeycomb antiferromagnet at zero field* (2026). The test suite reproduces Tables III and IV of that
 paper.
@@ -159,16 +164,47 @@ order they reduce to the minimal coupling `K(k + A)` of the reduced basis (a tes
 rotation can also create single magnons (an electromagnon at k = 0, e.g. the breathing kagome lattice); `qkt run`
 reports its strength, but the bilinear theory keeps only two-magnon processes.
 
+**Field sweeps and several anisotropies.** Several single-ion terms go in `[[anisotropy]]` tables (e.g. an easy axis z
+and a weaker easy axis x, which fixes the plane of a spin-flop and removes the Goldstone mode of the canted phase).
+`relax = "global"` in `[lattice]` takes the lowest classical state among several starting points (the order given,
+uniform states, random states), so one input follows the order from the Néel state through the spin-flop to
+saturation as the field changes (`examples/afm_honeycomb_field.toml`; a test checks the two-sublattice spin-flop and
+saturation fields). Only orders that fit in the magnetic cell given are found.
+
+**Orders relaxed site by site.** In a flake (`[flake] relaxed = true`, optionally `radius = R` for a disk) the
+classical order is relaxed spin by spin with free edges before the spin-wave expansion (`realspace.RelaxedFlake`):
+edge spins cant differently from the bulk (near the spin-flop the edges flop first), and the spin-wave Hamiltonian
+is built in the local frame of every site. The edges are physical free edges (a site with missing bonds has a
+smaller exchange field), unlike `Flake`, which keeps the bulk on-site energy on every site.
+
 ### Calculations
 
 | table | keys |
 |---|---|
-| `[bulk]` | `N`, `observables` (`heat`, `spin`), `drives` (`gradient`, `force`), `orders` (`1`, `2`), `transport` (default true), `tau`, `relaxation`, `ordering`, `exact_tau`, `decompose`, `component`, `orbital` |
+| `[bulk]` | `N`, `observables` (`heat`, `spin`), `drives` (`gradient`, `force`), `orders` (`1`, `2`), `transport` (default true), `tau`, `relaxation`, `ordering`, `exact_tau`, `decompose`, `component`, `orbital`, `heater` |
 | `[ribbon]` | `Ny` (cells across), `Nkx`, `tau` (list), `observables`, `drives`, `relaxation`, `profile` (`"linear"` or `"plateau"`), `fade`, `direction` (`"along"` or `"across"`) |
 | `[torus]` | `Ny`, `Nkx`, `tau` (list, `0` allowed), `observables` |
-| `[flake]` | `Nx`, `Ny`, `tau`, `gradient_axis` (`"x"` or `"y"`) |
+| `[flake]` | `Nx`, `Ny`, `tau`, `gradient_axis` (`"x"` or `"y"`), `alpha` (Gilbert), `relaxed`, `radius` |
+| `[heater]` | `radius`, `sigma`, `tau`, `alpha`, `local_eq` (`"weyl"`, `"kubo-mori"`), `tau_mm`, `phonon_ratio`, `relaxed`, `Nx`, `Ny` |
 | `[units]` | `energy_meV`, `length_A`, `temperature` (`"K"` or `"code"`), `tau_ps`, `gradT_K_per_um`, `phonon_sheet_conductance` |
 
+* `heater = true`: harmonics of the heat the second-order current deposits around a circular spot, from the part of
+  the tensor symmetric in all three indices: `c3`, `s3` (the three-fold trefoil and its rotation) and `c1`, `s1`
+  (dipoles `d_x lap`, `d_y lap`, which a uniaxial strain opens). With C3 and the mirror only `c3` survives.
+* `[heater]`: a disk of radius `radius` heated by a Gaussian spot of width `sigma`, solved self-consistently on the
+  lattice, `g_ph (L v)_i - q_i[v] = p_i`: `v` the lattice temperature, `L` the nearest-neighbour Laplacian (phonons)
+  with the rim tied to the bath, `q[v]` the energy the magnons hand to the lattice from the full kinetic equation,
+  and `g_ph = phonon_ratio x` the magnon conductance. It runs both domains (all spins and the field reversed) and
+  writes the even and odd parts of the temperature, the odd part being the three-fold pattern, with its `cos 3phi`,
+  `sin 3phi`, `cos phi`, `sin phi` harmonics per ring -> `heater.json`, `heater.png`. Each GMRES product is one
+  solution of the kinetic equation (cost ~ (number of sites)^3).
+* Relaxation beyond a constant `tau` (flakes, ribbons, tori, heater): every mode relaxes at
+  `G_n = 1/tau + 2 alpha |eps_n|` (`alpha`, Gilbert damping), a pair at `(G_n + G_m)/2`; in Python any
+  `rate(|eps|)`. `local_eq = "kubo-mori"`: the local equilibrium `exp(-sum_i h_i / T_i)` built from site energies
+  `h_i`, with the heat measured by the same `h_i`; drive and probe are then conjugate and the heating map obeys
+  Onsager reciprocity for any `tau(eps)` (a test). `tau_mm`: an energy-conserving magnon-magnon channel that relaxes
+  towards a magnon temperature fixed by energy conservation on every site (solved by GMRES; a test checks the
+  conservation).
 * `exact_tau = [1.0, 5.0]`: also the second-order coefficient at these relaxation times without the `tau` expansion
   (statistical drive), in `bulk.json`.
 * `decompose = true`: `kappa^(0)` of `component` (default `"x;yy"`) split by its origin, as in Table III of the
@@ -257,7 +293,25 @@ reports its strength, but the bilinear theory keeps only two-magnon processes.
 ## Python use
 
 The analysis tools are in `qktmag.analysis`: `kappa0_sectors`, `kappa0_geometry`, `second_order_exact`, `physical_currents`,
-`orbital_moments`, `orbital_response`, `berry_curvature`, `chern_numbers`, `ribbon_magnetization`, `plateau_profile`, `flake_cut_current`.
+`orbital_moments`, `orbital_response`, `berry_curvature`, `chern_numbers`, `ribbon_magnetization`, `plateau_profile`, `flake_cut_current`,
+`heat_harmonics`, `heater_radial` (the three-fold pattern of a heated membrane in the continuum, with the rim held at
+`T0`). Local heating of finite pieces is in `qktmag.heater`: `FlakeResponse` (the first-order map from site
+temperatures to the heat handed to the lattice, with the Weyl or Kubo-Mori local equilibrium, `tau(eps)` and the
+conserving channel), `laplacian` and `heat_balance`. Ground states: `noncollinear.ground_state`, `minimize_spins`;
+pieces relaxed site by site: `realspace.RelaxedFlake`.
+
+```python
+import numpy as np
+from qktmag import config, realspace, heater
+
+cfg = config.load("examples/afm_honeycomb_heater.toml")
+disk = lambda r: np.hypot(r[:, 0], r[:, 1]) < 12
+fl = realspace.RelaxedFlake(config.model_from_config(cfg), 20, 22, keep=disk)
+r = fl.r_sites - [fl.x0, fl.y0]
+p = np.exp(-(r ** 2).sum(1) / 18); p /= p.sum()                 # Gaussian spot, sigma = 3
+sol = heater.heat_balance(heater.FlakeResponse(fl, T=1.0, tau=1.0), p, ratio=1.0)
+print(sol["residual"], sol["v"].max())                          # lattice temperature of one domain
+```
 
 
 ```python
@@ -290,6 +344,8 @@ pytest                    # Tables III-IV of the paper, gradient vs force, MnPS3
 | `kagome_afm_jarosite.toml` | non-collinear: kagome 120-degree order with jarosite DMI, umbrella canting, thermal Hall |
 | `kagome_afm_breathing.toml` | non-collinear with broken inversion: nonreciprocal magnons and a second-order heat current at finite tau |
 | `lieb_ferrimagnet.toml` | Lieb ferrimagnet: one magnon branch of each spin plus an exactly flat band |
+| `afm_honeycomb_field.toml` | the same antiferromagnet above the spin-flop: canted order (global relaxation), a disk relaxed site by site |
+| `afm_honeycomb_heater.toml` | laser heater: bulk harmonics of the trefoil and the self-consistent lattice temperature of both domains |
 | `afm_armchair_ribbon.toml` | the paper's antiferromagnet in a rectangular cell: ribbons with armchair edges and a plateau profile |
 | `reproductions/` | other works on the same bands (see below) |
 

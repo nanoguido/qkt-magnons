@@ -3,7 +3,7 @@ Command line interface.
 
     qkt check  input.toml     model summary, bonds per shell, magnon gap, stability
     qkt bands  input.toml     magnon bands along a high-symmetry path (Gamma-M-K-Gamma, Gamma-X-M-Gamma, ...)
-    qkt run    input.toml     every calculation table present in the file ([bulk], [ribbon], [flake], [light])
+    qkt run    input.toml     every calculation table present in the file ([bulk], [ribbon], [flake], [heater], [light])
 """
 import argparse
 import json
@@ -156,6 +156,7 @@ def run_bulk(model, cfg, Ts, folder):
     exact_taus = [float(t) for t in b.get("exact_tau", [])]
     comp = parse_comp(b.get("component", "x;yy"))
     orbital = bool(b.get("orbital", False))
+    heater_h = bool(b.get("heater", False))
     _log(f"[bulk] k grid {N} x {N}, T = {tlist(Ts)}" + (f", force relaxation '{relax}'" if "force" in drives else ""))
     sh = C.grid_shift(model)
     g = QKTGrid(model, N=N, shift=sh)
@@ -196,6 +197,11 @@ def run_bulk(model, cfg, Ts, folder):
                             geo = AN.kappa0_geometry(g, T, comp)
                             sec_.update({f"geometry_{k}": geo[k] for k in ("metric", "dipole", "dispersion", "rest")})
                         row[f"kappa0_sectors_{o}"] = sec_
+                    if d == "gradient" and heater_h:
+                        hh = {f"n={n}": AN.heat_harmonics(so[n]) for n in (2, 1, 0)}
+                        row[f"heater_harmonics_{o}"] = hh
+                        _log(f"  T = {tstr(T)}  {tag:15s} heater harmonics (Drude): "
+                             + ", ".join(f"{k} {v:+.4g}" for k, v in hh["n=2"].items()))
                     _log(f"  T = {tstr(T)}  {tag:15s} second order done ({time.time() - t0:.1f} s)")
         if orbital:
             o_ = AN.orbital_response(g, T)
@@ -356,12 +362,14 @@ def run_flake(model, cfg, Ts, folder):
     fcfg = cfg["flake"]
     Nx, Ny = int(fcfg.get("Nx", 20)), int(fcfg.get("Ny", 20))
     tau = float(fcfg.get("tau", 5.0)); axis = {"x": 0, "y": 1}[fcfg.get("gradient_axis", "y")]
-    fl = RS.Flake(model, Nx, Ny)
-    _log(f"[flake] {Nx} x {Ny} cells ({len(fl.r_sites)} sites), tau = {tau}, gradient along {'xy'[axis]}")
+    alpha = float(fcfg.get("alpha", 0.0))
+    fl = _make_flake(model, fcfg, Nx, Ny)
+    _log(f"[flake] {Nx} x {Ny} cells ({len(fl.r_sites)} sites), tau = {tau}" + (f", Gilbert alpha = {alpha}" if alpha else "")
+         + f", gradient along {'xy'[axis]}")
     out = []
     for T in Ts:
         t0 = time.time()
-        st = RS.flake_steady(fl, T, tau, axis=axis, cut_axis=1 - axis)
+        st = RS.flake_steady(fl, T, tau, axis=axis, cut_axis=1 - axis, alpha=alpha)
         rec = dict(T=T, tau=tau, r=fl.r_sites, spin_accumulation=st["ds"], energy_accumulation=st["de"],
                    continuity_error=st["cont_err"], continuity_error_energy=st["cont_err_energy"],
                    cut_spin_current=st["cut_spin"], cut_heat_current=st["cut_heat"])
@@ -373,6 +381,86 @@ def run_flake(model, cfg, Ts, folder):
         json.dump(_jsonable(out), f)
     if cfg.get("output", {}).get("plots", True):
         _log(f"  figure -> {P.flake_plot(out, folder)}")
+    return out
+
+
+def _make_flake(model, fcfg, Nx, Ny, dirs0=None):
+    """Flake (bulk order) or RelaxedFlake (relaxed = true: classical order relaxed site by site, free edges);
+    radius = R cuts a disk from the Nx x Ny patch."""
+    keep = None
+    if "radius" in fcfg:
+        Rd = float(fcfg["radius"])
+        keep = lambda rc: np.hypot(rc[:, 0], rc[:, 1]) < Rd
+    if bool(fcfg.get("relaxed", False)) or keep is not None:
+        if not model.get("bdg", False):
+            raise C.ConfigError("[flake]/[heater] relaxed or radius: needs a BdG model (set [model] bdg = true)")
+        return RS.RelaxedFlake(model, Nx, Ny, keep=keep, dirs0=dirs0, relax=bool(fcfg.get("relaxed", False)))
+    return RS.Flake(model, Nx, Ny)
+
+
+def _reversed_config(cfg):
+    """The time-reversed partner: every spin and the field reversed (the other domain, -L or -M)."""
+    import copy
+    c = copy.deepcopy(cfg); L = c["lattice"]
+    if "spins" in L:
+        L["spins"] = [-x for x in L["spins"]]
+    elif "directions" in L:
+        L["directions"] = [[-x for x in d] for d in L["directions"]]
+    elif "angles" in L:
+        L["angles"] = [[180.0 - t, p + 180.0] for t, p in L["angles"]]
+    fd = c.get("field", {})
+    for k in ("Bz", "B"):
+        if k in fd:
+            fd[k] = (-np.asarray(fd[k], float)).tolist()
+    return c
+
+
+def run_heater(model, cfg, Ts, folder):
+    """Self-consistent heater on a lattice disk: g_ph L v - q[v] = p for both domains; the part odd in the order
+    is the three-fold pattern (heater.heat_balance)."""
+    from . import heater as HT
+    h = cfg["heater"]
+    Rd = float(h.get("radius", 20.0)); sig = float(h.get("sigma", Rd / 6))
+    tau = float(h.get("tau", 1.0)); alpha = float(h.get("alpha", 0.0))
+    leq = h.get("local_eq", "weyl"); ratio = float(h.get("phonon_ratio", 1.0))
+    mm = None if "tau_mm" not in h else dict(tau=float(h["tau_mm"]))
+    lat = model["lattice"]
+    Nx = int(h.get("Nx", np.ceil(2.4 * Rd / lat.a1[0]) + 4)); Ny = int(h.get("Ny", np.ceil(2.4 * Rd / lat.a2[1]) + 4))
+    fc = dict(radius=Rd, relaxed=bool(h.get("relaxed", False)))
+    fp = _make_flake(model, fc, Nx, Ny)
+    mrev = C.model_from_config(_reversed_config(cfg))
+    fm = _make_flake(mrev, fc, Nx, Ny)
+    r = fp.r_sites - [fp.x0, fp.y0]
+    p = np.exp(-(r[:, 0] ** 2 + r[:, 1] ** 2) / (2 * sig ** 2)); p /= p.sum()
+    _log(f"[heater] disk of radius {Rd} ({len(r)} sites), sigma = {sig}, tau = {tau}"
+         + (f", Gilbert alpha = {alpha}" if alpha else "") + f", local equilibrium {leq}"
+         + (f", magnon-magnon tau = {mm['tau']}" if mm else "") + f", g_ph / g_mag = {ratio}")
+    lap = HT.laplacian(fp)
+    out = []
+    for T in Ts:
+        t0 = time.time()
+        sol = [HT.heat_balance(HT.FlakeResponse(fp, T, tau, alpha=alpha, local_eq=leq, mm=mm), p, ratio=ratio, lap=lap)]
+        sol.append(HT.heat_balance(HT.FlakeResponse(fm, T, tau, alpha=alpha, local_eq=leq, mm=mm), p,
+                                   g_ph=sol[0]["g_ph"], lap=lap))      # the same phonon network for both domains
+        vp, vm = sol[0]["v"], sol[1]["v"]
+        odd = 0.5 * (vp - vm); ph = np.arctan2(r[:, 1], r[:, 0]); rr = np.hypot(r[:, 0], r[:, 1])
+        rings = []
+        for a, b in zip(np.arange(0, Rd, 3.0), np.arange(3.0, Rd + 3.0, 3.0)):
+            k = (rr >= a) & (rr < b)
+            if k.sum() > 6:
+                rings.append(dict(r=0.5 * (a + b), cos3=2 * float(np.mean(odd[k] * np.cos(3 * ph[k]))),
+                                  sin3=2 * float(np.mean(odd[k] * np.sin(3 * ph[k]))),
+                                  cos1=2 * float(np.mean(odd[k] * np.cos(ph[k]))),
+                                  sin1=2 * float(np.mean(odd[k] * np.sin(ph[k])))))
+        rec = dict(T=T, tau=tau, r=r, p=p, v_plus=vp, v_minus=vm, odd=odd, even=0.5 * (vp + vm), rings=rings,
+                   g_mag=sol[0]["g_mag"], g_ph=sol[0]["g_ph"], residual=[o["residual"] for o in sol])
+        out.append(rec)
+        _log(f"  T = {tstr(T)}: max odd / max even = {np.abs(odd).max() / np.abs(rec['even']).max():.3e}, "
+             f"residual {max(rec['residual']):.1e} ({time.time() - t0:.1f} s)")
+    with open(os.path.join(folder, "heater.json"), "w") as f:
+        json.dump(_jsonable(out), f)
+    if cfg.get("output", {}).get("plots", True):
+        _log(f"  figure -> {P.heater_plot(out, folder)}")
     return out
 
 
@@ -421,11 +509,11 @@ def cmd_run(cfg, folder):
         _TK["factor"] = None
     done = False
     for name, fn in (("bulk", run_bulk), ("ribbon", run_ribbon), ("torus", run_torus), ("flake", run_flake),
-                     ("light", run_light)):
+                     ("heater", run_heater), ("light", run_light)):
         if name in cfg:
             fn(model, cfg, Ts, folder); done = True
     if not done:
-        _log("nothing to run: add a [bulk], [ribbon], [torus], [flake] or [light] table to the input file")
+        _log("nothing to run: add a [bulk], [ribbon], [torus], [flake], [heater] or [light] table to the input file")
 
 
 def main(argv=None):
