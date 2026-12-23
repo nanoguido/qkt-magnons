@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (0.5.0)
+## 0.5.0 (2026-12-23)
 
 * Symmetry analysis (`qktmag.symmetry`, `qkt symmetry input.toml`): the magnetic point group of a spin, phonon or
   quadratic model, found by checking every lattice-compatible operation (with and without time reversal) on the
@@ -33,7 +33,7 @@
 * `QuadraticModel.summary()` and its display in Jupyter; the library no longer forces the matplotlib backend (only
   the command line does), so figures appear inline in notebooks. `python -m qktmag.cli` works.
 
-## 0.4.0
+## 0.4.0 (2026-12-23)
 
 * Several single-ion anisotropies (`[[anisotropy]]` tables; `noncollinear.anisotropy_terms`), e.g. an easy axis z and
   a weaker easy axis x. `noncollinear.minimize_spins` (L-BFGS on free vectors, then projected descent to a given

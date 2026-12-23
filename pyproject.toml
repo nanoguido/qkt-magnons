@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qkt-magnons"
-version = "0.4.0"
-description = "Quantum kinetic theory of magnon heat, spin and light responses in collinear magnets: bulk, ribbons and flakes from a plain-text input file"
+version = "0.5.0"
+description = "Quantum kinetic theory of heat, spin and light responses of magnons, phonons and other bosonic quasiparticles: bulk, ribbons, flakes and symmetry analysis from a plain-text input file"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }

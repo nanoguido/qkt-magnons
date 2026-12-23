@@ -20,6 +20,6 @@ from . import analysis
 from .analysis import literature
 from .models.spins import noncollinear
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 __all__ = ["Lattice", "QuadraticModel", "Species", "Interaction", "build_model", "kane_mele_nu", "QKTGrid", "responses",
            "realspace", "heater", "config", "analysis", "literature", "noncollinear"]
