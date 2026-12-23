@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased (0.5.0)
+
+* Layered package (no change of results; every output file is identical): `models` (QuadraticModel and Species, the
+  contract every builder returns; lattices; spin builders), `engines` (kinetic, statistics, diagonalize, collisions,
+  optics, responses), `geometries` (ribbons, tori, flakes, heater), `analysis`, `inputs`, `exporters` (tables,
+  figures) and `cli` (main, runners). The flat modules of earlier versions remain as aliases.
+* `QuadraticModel.summary()` and its display in Jupyter; the library no longer forces the matplotlib backend (only
+  the command line does), so figures appear inline in notebooks. `python -m qktmag.cli` works.
+
 ## 0.4.0
 
 * Several single-ion anisotropies (`[[anisotropy]]` tables; `noncollinear.anisotropy_terms`), e.g. an easy axis z and

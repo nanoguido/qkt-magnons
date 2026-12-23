@@ -331,14 +331,20 @@ src/qktmag/
   models/      model.py           QuadraticModel and Species: the contract every builder returns
                lattice.py         lattices, presets, neighbour shells
                spins/             collinear.py (reduced basis), noncollinear.py (BdG, ground states)
-  engines/     kinetic.py         the quantum kinetic equation on a k grid (QKTGrid), occupations, light
-               responses.py       linear and second-order coefficients, magnetization, photocurrents
+  engines/     kinetic.py         the quantum kinetic equation on a k grid (QKTGrid)
+               statistics.py      Bose and Fermi occupations
+               diagonalize.py     para-unitary (Colpa) and unitary diagonalization
+               collisions.py      relaxation rates, tau(eps), Kubo-Mori weights
+               optics.py          absorption, photocurrents
+               responses.py       linear and second-order coefficients, magnetization
   geometries/  realspace.py       ribbons, tori, flakes (Flake, RelaxedFlake)
                heater.py          local heating of finite pieces, collisions, heat balance
   analysis/    tools.py           decompositions, edges, harmonics, continuum heater, units
                literature.py      formulas of other works
-  exporters/   figures.py         tables and figures
-  cli/         main.py            qkt check | bands | run
+  exporters/   tables.py          JSON and CSV
+               figures.py         figures (png, pdf)
+  cli/         main.py            qkt check | bands | run (parse and dispatch)
+               runners.py         one function per calculation table of the input file
 ```
 
 Dependencies go one way: `inputs -> models -> engines -> geometries / analysis -> exporters`, and the command line

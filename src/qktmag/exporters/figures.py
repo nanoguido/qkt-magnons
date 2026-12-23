@@ -41,33 +41,7 @@ def bands(x, up, dn, ticks, labels, folder):
 
 
 # ------------------------------------------------------------------ bulk
-def write_csv(rows, path):
-    """List of flat dicts -> CSV."""
-    keys = list(dict.fromkeys(k for r in rows for k in r))
-    with open(path, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=keys)
-        w.writeheader(); w.writerows(rows)
-
-
-def bulk_tables(res, folder):
-    """One CSV per observable/drive: linear and second-order coefficients versus T."""
-    keys = sorted({k.split("_", 1)[1] for r in res for k in r if k.startswith(("linear_", "second_")) and
-                   not k.endswith(("_total", "_exact"))})
-    for tag in keys:
-        rows = []
-        for r in res:
-            row = {"T": r["T"]}
-            lin = r.get(f"linear_{tag}")
-            if lin:
-                row.update({f"linear_{k}": v for k, v in lin.items()})
-            sec = r.get(f"second_{tag}")
-            if sec:
-                for n, comps in sec.items():
-                    row.update({f"second_{n}_{c}": v for c, v in comps.items()})
-            rows.append(row)
-        with open(os.path.join(folder, f"bulk_{tag}.csv"), "w", newline="") as f:
-            w = csv.DictWriter(f, fieldnames=list(rows[0]))
-            w.writeheader(); w.writerows(rows)
+from .tables import write_csv, bulk_tables   # noqa: E402,F401  (moved to tables.py)
 
 
 def bulk_plots(res, folder):
