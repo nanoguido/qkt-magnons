@@ -3,12 +3,14 @@ Read a TOML input file and build the magnon model.
 
 See examples/*.toml for complete, commented inputs.  Sections:
 
-  [model]          name, S, quantum_anisotropy
+  [model]          name, statistics ("bose"; "fermi" next), hamiltonian ("spins" | "quadratic"), S, quantum_anisotropy
   [lattice]        a1, a2, sites, names (optional), and the order: spins (+1 / -1 per site, collinear along z)
                    or directions (3-vectors) or angles ([theta, phi] in degrees) for a non-collinear order;
                    or type = "square" | "square_neel" | "triangular" | "honeycomb" | "kagome" | "lieb"
                    (nearest-neighbour distance a, default 1) instead of a1, a2, sites
-  [[interaction]]  type = "heisenberg" (key J) or "dmi" (key D), and either shell = n or an explicit bond list;
+  [[interaction]]  type = "exchange" (general 3x3: J, Jz, Jxx ... Jzz; frame = "kitaev": J, K, Gamma, Gamma_p;
+                   or explicit tensors), or the shortcuts "heisenberg" (key J) and "dmi" (key D),
+                   and either shell = n or an explicit bond list;
                    optional filters: direction = [dx, dy] (bonds parallel to it), sites = [i, ...]
   [anisotropy]     K = number or list per site          (K (S.u)^2, K < 0 easy axis), axis = u (default z);
                    several terms as [[anisotropy]] tables, e.g. an easy axis z and a weaker in-plane axis x (BdG)
@@ -19,6 +21,8 @@ See examples/*.toml for complete, commented inputs.  Sections:
   [model] bdg = true forces the BdG (non-collinear) builder; spin_axis = the spin component of the spin current.
   DMI: D (out of plane, automatic signs), Dp (in plane, z x (r_j - r_i) of the basis sites, jarosite type),
        or bonds [i, j, n1, n2, Dx, Dy, Dz].
+  hamiltonian = "quadratic": [[onsite]] site, eps; [[hopping]] / [[pairing]] bonds = [[i, j, n1, n2, re, im]];
+                   [charges] name = per-site list (no spins, no [lattice] order)
   [calculation]    geometry, temperatures, N, ... and one table per calculation ([bulk], [ribbon], [flake], [light])
   [output]         folder, plots
 """
@@ -169,7 +173,9 @@ def _bond_tensors(lat, cfg):
                 out.append(NC.Bond(i, j, (n1, n2), NC.dmi_matrix(D)))
                 out.append(NC.Bond(j, i, (-n1, -n2), NC.dmi_matrix(-D)))
             continue
-        if kind == "heisenberg":
+        if kind == "exchange":
+            out += _exchange_bonds(lat, it, k)
+        elif kind == "heisenberg":
             J = float(_need(it, "J", f"interaction #{k}"))
             for (i, j, n1, n2, _) in _bonds(lat, it, k):
                 out.append(NC.Bond(i, j, (n1, n2), J * np.eye(3)))
@@ -188,13 +194,87 @@ def _bond_tensors(lat, cfg):
                     D = D + Dp * np.cross([0.0, 0.0, 1.0], np.array([e[0], e[1], 0.0]) / np.linalg.norm(e))
                 out.append(NC.Bond(i, j, (n1, n2), NC.dmi_matrix(D)))
         else:
-            raise ConfigError(f"[[interaction]] #{k}: unknown type {kind!r} (use 'heisenberg' or 'dmi')")
+            raise ConfigError(f"[[interaction]] #{k}: unknown type {kind!r} (use 'exchange', 'heisenberg' or 'dmi')")
+    return out
+
+
+_AX = {"x": 0, "y": 1, "z": 2}
+_NAMED = [f"J{a}{b}" for a in "xyz" for b in "xyz"]
+
+
+def kitaev_axes(theta_z=0.0):
+    """Cubic spin axes e_x, e_y, e_z in the crystal frame (c = z = [111]): e_g = sqrt(2/3) (cos t_g, sin t_g, 0)
+    + (1/sqrt3) z, with t_z = theta_z and the other two at +-120 degrees, ordered so that e_x x e_y = e_z.
+    The gamma bond is the bond perpendicular to the in-plane projection of e_gamma (theta_z = 0: z bonds along y)."""
+    t = np.deg2rad(theta_z) + np.array([0.0, 2 * np.pi / 3, 4 * np.pi / 3])
+    e = [np.sqrt(2 / 3) * np.array([np.cos(a), np.sin(a), 0.0]) + np.array([0.0, 0.0, 1 / np.sqrt(3)]) for a in t]
+    ez, e1, e2 = e
+    ex, ey = (e1, e2) if np.cross(e1, e2) @ ez > 0 else (e2, e1)
+    return {"x": ex, "y": ey, "z": ez}
+
+
+def _kitaev_tensor(it, d, k):
+    """K S^g S^g + Gamma (S^a S^b + S^b S^a) + Gamma_p (S^a S^g + S^g S^a + S^b S^g + S^g S^b) + J S.S on a gamma
+    bond (a, b the other two cubic axes), written in the crystal frame."""
+    ax = kitaev_axes(float(it.get("theta_z", 0.0)))
+    phi = np.arctan2(d[1], d[0]) + np.pi / 2                   # in-plane normal of the bond
+    best, g = None, None
+    for name, e in ax.items():
+        t = np.arctan2(e[1], e[0])
+        dev = abs(((phi - t) + np.pi / 2) % np.pi - np.pi / 2)  # equal modulo 180 degrees
+        if best is None or dev < best:
+            best, g = dev, name
+    if best > 1e-6:
+        raise ConfigError(f"[[interaction]] #{k}: frame = 'kitaev' needs bonds along the three directions of a "
+                          f"honeycomb or triangular lattice (bond {np.round(d, 4).tolist()} is not)")
+    a, b = [x for x in "xyz" if x != g]
+    eg, ea, eb = ax[g], ax[a], ax[b]
+    sym = lambda u, v: np.outer(u, v) + np.outer(v, u)
+    return (float(it.get("J", 0.0)) * np.eye(3) + float(it.get("K", 0.0)) * np.outer(eg, eg)
+            + float(it.get("Gamma", 0.0)) * sym(ea, eb) + float(it.get("Gamma_p", 0.0)) * (sym(ea, eg) + sym(eb, eg)))
+
+
+def _exchange_bonds(lat, it, k):
+    """General 3x3 exchange S_i^T J_ij S_j on every selected bond.
+    crystal frame (default): J (isotropic), Jz (XXZ: diag(J, J, Jz)), and any of Jxx ... Jzz set one component;
+    frame = 'kitaev': J, K, Gamma, Gamma_p in the cubic frame (bond type from the bond direction);
+    explicit: bonds = [[i, j, n1, n2, Jxx, Jxy, Jxz, Jyx, Jyy, Jyz, Jzx, Jzy, Jzz], ...] (each bond once).
+    On a shell every physical bond appears from both ends; the tensor is used on the bond oriented with d_x > 0
+    (or d_x = 0, d_y > 0) and its transpose on the reversed one."""
+    where = f"interaction #{k}"
+    if "bonds" in it and any(len(b) == 13 for b in it["bonds"]):
+        if any(len(b) != 13 for b in it["bonds"]):
+            raise ConfigError(f"[[interaction]] #{k}: explicit tensors need [i, j, n1, n2, 9 components]")
+        out = []
+        for b in it["bonds"]:
+            i, j, n1, n2 = (int(x) for x in b[:4]); Jt = np.asarray(b[4:], float).reshape(3, 3)
+            out.append(NC.Bond(i, j, (n1, n2), Jt)); out.append(NC.Bond(j, i, (-n1, -n2), Jt.T))
+        return out
+    frame = it.get("frame", "crystal")
+    if frame not in ("crystal", "kitaev"):
+        raise ConfigError(f"[[interaction]] #{k}: frame = 'crystal' or 'kitaev'")
+    if frame == "crystal":
+        if not any(x in it for x in ["J", "Jz"] + _NAMED):
+            raise ConfigError(f"[[interaction]] #{where}: give J, Jz or components Jxx ... Jzz")
+        J = float(it.get("J", 0.0))
+        T0 = np.diag([J, J, float(it.get("Jz", J))])
+        for nm in _NAMED:
+            if nm in it:
+                T0[_AX[nm[1]], _AX[nm[2]]] = float(it[nm])
+    out = []
+    for (i, j, n1, n2, _) in _bonds(lat, {**it, "type": "heisenberg"}, k):
+        d = lat.bond_vector(i, j, n1, n2)
+        Jt = _kitaev_tensor(it, d, k) if frame == "kitaev" else T0
+        forward = d[0] > 1e-9 or (abs(d[0]) <= 1e-9 and d[1] > 0)
+        out.append(NC.Bond(i, j, (n1, n2), Jt if forward else Jt.T))
     return out
 
 
 def _needs_bdg(cfg, spins):
     """Collinear z order with z-symmetric terms only -> reduced basis (lswt.py); anything else -> BdG."""
     if bool(cfg.get("model", {}).get("bdg", False)) or spins is None:
+        return True
+    if any(it.get("type") == "exchange" for it in cfg.get("interaction", [])):
         return True
     for it in cfg.get("interaction", []):
         if it.get("type") == "dmi" and ("Dp" in it or any(len(b) == 7 for b in it.get("bonds", []))):
@@ -208,10 +288,42 @@ def _needs_bdg(cfg, spins):
     return False
 
 
+def _quadratic_from_config(cfg, lat, name, statistics):
+    """[[onsite]] site, eps;  [[hopping]] / [[pairing]] bonds = [[i, j, n1, n2, re, (im)], ...] (each bond once);
+    [charges] name = per-site list."""
+    from ..models.quadratic import build_quadratic
+    onsite = []
+    for k, t in enumerate(cfg.get("onsite", []), 1):
+        onsite.append((int(_need(t, "site", f"onsite #{k}")), float(_need(t, "eps", f"onsite #{k}"))))
+    def bonds(key):
+        out = []
+        for k, t in enumerate(cfg.get(key, []), 1):
+            for b in _need(t, "bonds", f"{key} #{k}"):
+                if len(b) not in (5, 6):
+                    raise ConfigError(f"[[{key}]] #{k}: bonds are [i, j, n1, n2, re] or [i, j, n1, n2, re, im]")
+                v = complex(float(b[4]), float(b[5]) if len(b) == 6 else 0.0)
+                out.append((int(b[0]), int(b[1]), int(b[2]), int(b[3]), v))
+        return out
+    try:
+        return build_quadratic(lat, onsite, bonds("hopping"), bonds("pairing"), cfg.get("charges", {}),
+                               statistics=statistics, name=name)
+    except NotImplementedError as e:
+        raise ConfigError(str(e))
+
+
 def model_from_config(cfg):
     m = cfg.get("model", {})
     L = _need(cfg, "lattice", "root")
     lat = lattice_from_config(L)
+    statistics = m.get("statistics", "bose"); ham = m.get("hamiltonian", "spins")
+    if statistics not in ("bose", "fermi"):
+        raise ConfigError("[model] statistics: 'bose' or 'fermi'")
+    if ham not in ("spins", "quadratic"):
+        raise ConfigError("[model] hamiltonian: 'spins' or 'quadratic' ('phonons' in a later version)")
+    if ham == "quadratic":
+        return _quadratic_from_config(cfg, lat, m.get("name", "quadratic model"), statistics)
+    if statistics != "bose":
+        raise ConfigError("[model] spins give magnons: statistics = 'bose'")
     dirs, spins = _directions(L, lat.n)
     S = float(m.get("S", 1.0))
     qa = bool(m.get("quantum_anisotropy", True))

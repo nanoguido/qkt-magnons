@@ -1,0 +1,47 @@
+# A quadratic boson model given directly by its one-body terms (no spins): honeycomb bosons with a complex
+# next-nearest-neighbour hopping (a Haldane-type phase, which breaks time reversal) and a Bogoliubov pairing.
+# The same format describes phonons in the (a, a^dag) basis, cavity photons or hybrids, and magnons written by hand.
+#   H = sum eps_i a^dag_i a_i + sum [t a^dag_i a_j(R) + h.c.] + sum [Delta a^dag_i a^dag_j(R) + h.c.]
+# Each bond is listed once (its Hermitian conjugate is added); complex values are [re, im].
+
+[model]
+name = "honeycomb bosons with a Haldane phase and pairing"
+hamiltonian = "quadratic"
+statistics = "bose"
+
+[lattice]
+type = "honeycomb"
+
+[[onsite]]
+site = 0
+eps = 4.0
+
+[[onsite]]
+site = 1
+eps = 4.0
+
+[[hopping]]                              # nearest neighbours, real
+bonds = [[0, 1, 0, 0, -1.0], [0, 1, -1, 1, -1.0], [0, 1, 0, 1, -1.0]]
+
+[[hopping]]                              # next nearest neighbours with a phase (+i on A, -i on B)
+bonds = [[0, 0, 1, 0, 0.0, 0.1], [0, 0, -1, 1, 0.0, 0.1], [0, 0, 0, -1, 0.0, 0.1],
+         [1, 1, 1, 0, 0.0, -0.1], [1, 1, -1, 1, 0.0, -0.1], [1, 1, 0, -1, 0.0, -0.1]]
+
+[[pairing]]
+bonds = [[0, 1, 0, 0, 0.2, 0.0]]
+
+[charges]
+number = [1, 1]                          # tracked density (spin-like observables need a 'spin' charge)
+
+[calculation]
+temperatures = 1.0
+
+[bulk]
+N = 72
+observables = ["heat"]
+drives = ["gradient"]
+orders = [1]
+
+[output]
+folder = "results/bosons_quadratic"
+plots = true

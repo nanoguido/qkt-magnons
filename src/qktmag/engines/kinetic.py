@@ -81,7 +81,7 @@ class QKTGrid:
             L, T = np.linalg.eigh(self.K)
             Ti = np.conj(np.swapaxes(T, -1, -2))
         elif model.get("bdg", False):
-            Qc = np.diag(self.eta)[:, None] * np.asarray(model["Sz"], float)
+            Qc = None if model.get("Sz") is None else np.diag(self.eta)[:, None] * np.asarray(model["Sz"], float)
             L, T, Ti = _colpa(H, np.diag(self.eta), Qc)                # para-unitary, robust with degeneracies
         else:
             L, T = np.linalg.eig(self.K)
@@ -99,7 +99,8 @@ class QKTGrid:
             self.V = [np.einsum("ij,...jk->...ik", self.eta, self.bloch_D(self._hop, (a,))) for a in (0, 1)]
         else:
             self.V = [self.Dk(self.K, a) for a in (0, 1)]
-        self.Q = np.einsum("ij,jk->ik", self.eta, np.asarray(model["Sz"], float))
+        Sz = model.get("Sz")                                           # no spin charge (e.g. phonons): Q = 0
+        self.Q = np.einsum("ij,jk->ik", self.eta, np.zeros_like(self.eta) if Sz is None else np.asarray(Sz, float))
         self.nambu = model.get("nambu", 1.0)
         self.min_gap = np.min(np.where(self.offmask, np.abs(self.Lqp), np.inf))
         n_deg = np.sum(~self.offmask) - np.prod(self.k.shape[:-1]) * self.d

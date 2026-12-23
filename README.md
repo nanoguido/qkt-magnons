@@ -7,7 +7,7 @@ builds the spin-wave Hamiltonian, solves the quantum kinetic equation order by o
 
 | | what you get |
 |---|---|
-| **Magnets** | any 2D lattice with a basis; collinear or non-collinear orders (BdG); Heisenberg, DMI (out of and in plane), several single-ion anisotropies, fields; ground states found by global minimization (spin-flop, canted phases) |
+| **Models** | spins on any 2D lattice with a basis: collinear or non-collinear orders (BdG); general exchange tensors (XXZ, Kitaev, Gamma, Gamma', DMI), several single-ion anisotropies, fields; ground states by global minimization (spin-flop, canted phases). Or any quadratic boson model given by its hoppings and pairings |
 | **Thermal transport** | linear and second order in the temperature gradient: thermal Hall, spin Nernst, Drude, Berry-curvature dipole, intrinsic (quantum-metric) terms; statistical drive or Luttinger's gravitational potential |
 | **Geometries** | bulk, ribbons, tori and flakes with the real temperature on every site (no gradient expansion); flakes with the order relaxed site by site |
 | **Local heating** | the heat a laser spot deposits, solved self-consistently on the lattice for both domains; harmonics of the second-order response around a spot (three-fold trefoil, strain dipole); the continuum pattern of a heated membrane |
@@ -92,11 +92,67 @@ plots = true
 
 | key | meaning |
 |---|---|
-| `type` | `"heisenberg"` (value `J`) or `"dmi"` (value `D`, out-of-plane component) |
+| `type` | `"exchange"` (general 3x3 tensor, see below), or the shortcuts `"heisenberg"` (value `J`) and `"dmi"` (value `D`, out-of-plane component; `Dp` in plane) |
 | `shell = n` | all bonds of the n-th neighbour shell |
 | `bonds = [[i, j, n1, n2], ...]` | explicit bonds from site `i` in cell 0 to site `j` in cell `n1 a1 + n2 a2` (each bond once) |
 | `direction = [dx, dy]` | keep only bonds parallel to this vector (e.g. a strain on one bond direction) |
 | `sites = [i, ...]` | keep only bonds whose two ends are in this list |
+
+**General exchange.** `type = "exchange"` puts a 3x3 tensor `S_i^T J_ij S_j` on every selected bond:
+
+```toml
+[[interaction]]                 # crystal frame: XXZ and single components
+type = "exchange"
+shell = 1
+J = 1.0                         # J (SxSx + SySy) + Jz SzSz
+Jz = 0.8
+# Jxy = 0.1, ...                # any of Jxx ... Jzz sets one component
+
+[[interaction]]                 # Kitaev materials: cubic frame, bond type x, y, z from the bond direction
+type = "exchange"
+frame = "kitaev"                # c = z = [111]; theta_z = angle of the z axis projection (default 0: z bonds along y)
+shell = 1
+J = -0.1
+K = -1.0                        # K S^g S^g
+Gamma = 0.5                     # Gamma (S^a S^b + S^b S^a)
+Gamma_p = -0.02                 # Gamma' (S^a S^g + S^g S^a + S^b S^g + S^g S^b)
+
+[[interaction]]                 # explicit tensors (crystal frame), each bond once
+type = "exchange"
+bonds = [[0, 1, 0, 0,  1.0, 0.1, 0.0,  -0.1, 1.0, 0.0,  0.0, 0.0, 0.9]]
+```
+
+The antisymmetric part of a tensor is a DMI, `D.(S_i x S_j) = S_i^T [D]_x S_j`. On a shell each physical bond
+appears from both ends; the tensor given is used on the bond oriented with `d_x > 0` (or `d_x = 0`, `d_y > 0`) and its
+transpose on the reversed one. `frame = "kitaev"` works on the three bond directions of honeycomb and triangular
+lattices. Any `exchange` term uses the BdG builder. `examples/kitaev_honeycomb.toml`: the polarized Kitaev magnet in a
+[111] field, with magnon Chern numbers -+1 (McClarty *et al.*, a test) and a thermal Hall effect.
+
+**Quadratic models without spins.** `[model] hamiltonian = "quadratic"` takes the one-body terms directly, for any
+boson with a quadratic Hamiltonian (phonons in the `(a, a†)` basis, cavity photons, hybrids, magnons written by hand):
+
+```toml
+[model]
+hamiltonian = "quadratic"       # "spins" (default) | "quadratic"; "phonons" next
+statistics = "bose"             # "fermi" with the fermionic engine (next version)
+
+[[onsite]]                      # eps a†_i a_i
+site = 0
+eps = 4.0
+
+[[hopping]]                     # t a†_i a_j(R) + h.c.,  [i, j, n1, n2, re, im]  (each bond once)
+bonds = [[0, 1, 0, 0, -1.0], [0, 0, 1, 0, 0.0, 0.1]]
+
+[[pairing]]                     # Delta a†_i a†_j(R) + h.c.  (Bogoliubov; switches to the BdG basis)
+bonds = [[0, 1, 0, 0, 0.2, 0.0]]
+
+[charges]                       # tracked densities, one number per site; "spin" enables the spin observables
+number = [1, 1]
+```
+
+No order is given in `[lattice]`. Tests write the magnon Hamiltonians of the ferromagnet (complex hoppings) and of
+the Néel antiferromagnet (pairing) as quadratic models and recover their thermal Hall and second-order coefficients.
+`examples/bosons_quadratic.toml`: honeycomb bosons with a Haldane phase and pairing.
 
 **DMI orientation.** With `shell`, the sign `nu_ij = ±1` of each bond follows the Kane–Mele convention:
 `nu_ij = sign[(d1 × d2)_z]`, where `d1, d2` go from `i` to the common nearest neighbour and from there to `j`. If a
@@ -374,6 +430,8 @@ pytest                    # the paper's tables, gradient vs force, MnPS3 in W/m,
 | `kagome_afm_jarosite.toml` | non-collinear: kagome 120-degree order with jarosite DMI, umbrella canting, thermal Hall |
 | `kagome_afm_breathing.toml` | non-collinear with broken inversion: nonreciprocal magnons and a second-order heat current at finite tau |
 | `lieb_ferrimagnet.toml` | Lieb ferrimagnet: one magnon branch of each spin plus an exactly flat band |
+| `kitaev_honeycomb.toml` | Kitaev magnet in a [111] field (cubic frame): topological magnons and thermal Hall effect |
+| `bosons_quadratic.toml` | a quadratic boson model given directly (no spins): complex hoppings and pairing |
 | `afm_honeycomb_field.toml` | the same antiferromagnet above the spin-flop: canted order (global relaxation), a disk relaxed site by site |
 | `afm_honeycomb_heater.toml` | laser heater: bulk harmonics of the trefoil and the self-consistent lattice temperature of both domains |
 | `afm_armchair_ribbon.toml` | the paper's antiferromagnet in a rectangular cell: ribbons with armchair edges and a plateau profile |

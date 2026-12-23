@@ -1,0 +1,39 @@
+# Kitaev magnet polarized by a field along c = [111]: topological magnons (Chern numbers -+1) and a magnon thermal
+# Hall effect (P. A. McClarty et al., Phys. Rev. B 98, 060404 (2018)).
+# The exchange is given in the cubic frame of the Kitaev materials (frame = "kitaev"): the bond type x, y, z follows
+# from the bond direction, and the package writes the tensor in the crystal frame (c = z) used by the field.
+# Energies in units of |K|.
+
+[model]
+name = "Kitaev ferromagnet in a [111] field"
+S = 0.5
+quantum_anisotropy = false
+
+[lattice]
+type = "honeycomb"
+directions = [[0, 0, 1], [0, 0, 1]]   # polarized along c = [111]
+
+[[interaction]]
+type = "exchange"
+frame = "kitaev"
+shell = 1
+K = -1.0                              # ferromagnetic Kitaev
+Gamma = 0.0                           # Gamma = 0.5 drives a topological transition (Chern numbers -> 0)
+Gamma_p = 0.0
+J = 0.0
+
+[field]
+Bz = 2.0                              # above the polarization field
+
+[calculation]
+temperatures = { start = 0.2, stop = 2.0, num = 6 }
+
+[bulk]
+N = 72
+observables = ["heat"]
+drives = ["gradient"]
+orders = [1]
+
+[output]
+folder = "results/kitaev_honeycomb"
+plots = true

@@ -2,6 +2,17 @@
 
 ## Unreleased (0.5.0)
 
+* `type = "exchange"`: general 3x3 exchange tensors, in the crystal frame (`J`, `Jz`, `Jxx` ... `Jzz`), in the cubic
+  frame of Kitaev materials (`frame = "kitaev"`: `J`, `K`, `Gamma`, `Gamma_p`, bond type from the bond direction) or
+  explicit per bond. `heisenberg` and `dmi` remain as shortcuts. Tests: `J` alone and `J = Jz` equal Heisenberg;
+  components equal XXZ; an explicit antisymmetric tensor equals the DMI; the Kitaev magnet in a [111] field has
+  magnon Chern numbers -+1 (McClarty et al.), and a Gamma term drives them to zero.
+* `[model] hamiltonian = "spins" | "quadratic"` and `statistics` ("bose"; "fermi" with the next version).
+  `models/quadratic.py`: quadratic boson models from `[[onsite]]`, `[[hopping]]` (complex), `[[pairing]]` and
+  `[charges]`. Tests: the ferromagnet and the Néel antiferromagnet written as quadratic models reproduce their bands,
+  thermal Hall and second-order coefficients; a model without a spin charge runs the heat responses.
+* Examples `kitaev_honeycomb.toml` and `bosons_quadratic.toml`.
+
 * Layered package (no change of results; every output file is identical): `models` (QuadraticModel and Species, the
   contract every builder returns; lattices; spin builders), `engines` (kinetic, statistics, diagonalize, collisions,
   optics, responses), `geometries` (ribbons, tori, flakes, heater), `analysis`, `inputs`, `exporters` (tables,

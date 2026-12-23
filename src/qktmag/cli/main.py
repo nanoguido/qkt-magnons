@@ -27,7 +27,12 @@ def cmd_check(cfg):
     lat = model["lattice"]
     _log(f"model      : {model['name']}")
     _log(f"cell       : a1 = {lat.a1}, a2 = {lat.a2}, area = {lat.cell_area:.6g}, {lat.n} sites")
-    if model.get("bdg", False):
+    if model.get("directions") is None:                    # a quadratic model given directly (no spins)
+        _log(f"species    : {model.species.statistics}, {'BdG (pairing)' if model.bdg else 'number conserving'}, "
+             f"charges {sorted(model.species.charges) or 'none'}")
+        for i, r in enumerate(lat.sites):
+            _log(f"  site {i} ({lat.names[i]}): r = {r}")
+    elif model.get("bdg", False):
         for i, (r, d) in enumerate(zip(lat.sites, model["directions"])):
             th, ph = np.degrees(np.arccos(np.clip(d[2], -1, 1))), np.degrees(np.arctan2(d[1], d[0]))
             _log(f"  site {i} ({lat.names[i]}): r = {r}, spin along [{d[0]:+.6f}, {d[1]:+.6f}, {d[2]:+.6f}] "
@@ -45,7 +50,8 @@ def cmd_check(cfg):
         _log("note       : zero modes at k = 0 (Goldstone); k grids are shifted by half a step")
     g = QKTGrid(model, N=48, shift=sh)
     E = np.abs(g.L)
-    _log(f"magnons    : gap = {E.min():.6g}, top of the band = {E.max():.6g} (energy units of the input)")
+    _log(f"{'magnons' if model.get('directions') is not None else 'bands':11s}: gap = {E.min():.6g}, top of the band = "
+         f"{E.max():.6g} (energy units of the input)")
     return model
 
 
