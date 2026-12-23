@@ -10,9 +10,12 @@ See examples/*.toml for complete, commented inputs.  Sections:
                    (nearest-neighbour distance a, default 1) instead of a1, a2, sites
   [[interaction]]  type = "heisenberg" (key J) or "dmi" (key D), and either shell = n or an explicit bond list;
                    optional filters: direction = [dx, dy] (bonds parallel to it), sites = [i, ...]
-  [anisotropy]     K = number or list per site          (K (S.u)^2, K < 0 easy axis), axis = u (default z)
+  [anisotropy]     K = number or list per site          (K (S.u)^2, K < 0 easy axis), axis = u (default z);
+                   several terms as [[anisotropy]] tables, e.g. an easy axis z and a weaker in-plane axis x (BdG)
   [field]          Bz = number or list per site         (-Bz S^z, energy units), or B = 3-vector(s)
-  [lattice] relax = true relaxes the given directions to the nearest classical stationary point.
+  [lattice] relax = true relaxes the given directions to the nearest classical stationary point;
+                   relax = "global" takes the lowest of several minimizations (the given order, uniform states,
+                   random states), e.g. to follow a spin-flop with the field.
   [model] bdg = true forces the BdG (non-collinear) builder; spin_axis = the spin component of the spin current.
   DMI: D (out of plane, automatic signs), Dp (in plane, z x (r_j - r_i) of the basis sites, jarosite type),
        or bonds [i, j, n1, n2, Dx, Dy, Dz].
@@ -196,7 +199,11 @@ def _needs_bdg(cfg, spins):
     for it in cfg.get("interaction", []):
         if it.get("type") == "dmi" and ("Dp" in it or any(len(b) == 7 for b in it.get("bonds", []))):
             return True
+    if isinstance(cfg.get("anisotropy"), list):
+        return True
     if "axis" in cfg.get("anisotropy", {}) or "B" in cfg.get("field", {}):
+        return True
+    if cfg.get("lattice", {}).get("relax") == "global":
         return True
     return False
 
@@ -225,8 +232,12 @@ def model_from_config(cfg):
         return build_model(lat, spins, S, ints, K=K, B=B, quantum_anisotropy=qa, name=name)
     # non-collinear (or forced) BdG
     an = cfg.get("anisotropy", {}); fd = cfg.get("field", {})
-    K = an.get("K")
-    axes = _site_vectors(an.get("axis", [0.0, 0.0, 1.0]), lat.n, "[anisotropy] axis")
+    if isinstance(an, list):                                  # [[anisotropy]] tables: several single-ion terms
+        K = np.array([np.broadcast_to(np.asarray(_need(t, "K", "anisotropy"), float), (lat.n,)) for t in an])
+        axes = np.array([_site_vectors(t.get("axis", [0.0, 0.0, 1.0]), lat.n, "[[anisotropy]] axis") for t in an])
+    else:
+        K = an.get("K")
+        axes = _site_vectors(an.get("axis", [0.0, 0.0, 1.0]), lat.n, "[anisotropy] axis")
     if "B" in fd and "Bz" in fd:
         raise ConfigError("[field]: give B (vector) or Bz, not both")
     if "B" in fd:
@@ -236,7 +247,13 @@ def model_from_config(cfg):
     else:
         B = None
     bonds = _bond_tensors(lat, cfg)
-    if bool(L.get("relax", False)):
+    relax = L.get("relax", False)
+    if relax == "global":
+        try:
+            dirs, _ = NC.ground_state(lat, bonds, S, K, axes, B, seeds=[dirs])
+        except RuntimeError as e:
+            raise ConfigError(f"[lattice] relax: {e}")
+    elif bool(relax):
         try:
             dirs, _ = NC.relax_directions(lat, dirs, bonds, S, K, axes, B)
         except RuntimeError as e:

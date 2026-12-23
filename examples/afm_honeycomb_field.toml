@@ -1,0 +1,57 @@
+# Neel antiferromagnet of the paper in a field Bz above the spin-flop: a canted (non-collinear) order.
+# Two single-ion terms: the easy axis z and a weaker easy axis x, which fixes the plane of the flop and removes the
+# Goldstone mode of the canted phase.  relax = "global" takes the lowest classical state among several starts, so the
+# same file follows the order from the Neel state (Bz < B_sf) through the canted phase to saturation (Bz > B_sat):
+#   B_sf = S sqrt(2 dK (6J - 2 dK)) = 0.488,  B_sat = S (6J - 2 dK) = 5.96,  dK = K_x - K_z = 0.02.
+# [flake] relaxed = true relaxes the order site by site in a disk with free edges (the edges flop first).
+
+[model]
+name = "Neel AFM in a field, honeycomb"
+S = 1.0
+quantum_anisotropy = false        # large-S single-ion form: the spin-wave Hamiltonian is the classical Hessian
+
+[lattice]
+type = "honeycomb"
+spins = [1, -1]                   # starting order; relax = "global" finds the ground state for this field
+relax = "global"
+
+[[interaction]]
+type = "heisenberg"
+J = 1.0
+shell = 1
+
+[[interaction]]
+type = "dmi"
+D = 0.3
+shell = 2
+
+[[anisotropy]]
+K = -0.05
+axis = [0, 0, 1]
+
+[[anisotropy]]
+K = -0.03
+axis = [1, 0, 0]
+
+[field]
+Bz = 3.0                          # canted phase
+
+[calculation]
+temperatures = 1.0
+
+[bulk]
+N = 90
+observables = ["heat"]
+drives = ["gradient"]
+orders = [1]
+
+[flake]
+Nx = 14
+Ny = 16
+radius = 8.0
+relaxed = true
+tau = 1.0
+
+[output]
+folder = "results/afm_honeycomb_field"
+plots = true

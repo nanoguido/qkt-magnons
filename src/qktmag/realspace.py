@@ -142,8 +142,18 @@ class Ribbon:
         return H, dH
 
 
-def ribbon_profile(rib, T, tau, Nkx=160, s=None, kind="heat"):
+def _pair_den(L, tau, alpha=0.0, rate=None):
+    """1 + i (L_n - L_m) / G_nm: the steady state is rho = F / den.  G_nm = 1/tau (constant), or the pair rate
+    (G_n + G_m)/2 with G_n = 1/tau + 2 alpha |L_n| (Gilbert) or rate(|L_n|) (energy-dependent relaxation)."""
+    if alpha == 0.0 and rate is None:
+        return 1.0 + 1j * tau * (L[:, None] - L[None, :])
+    G = np.asarray(rate(np.abs(L)), float) if rate is not None else 1.0 / tau + 2.0 * alpha * np.abs(L)
+    return 1.0 + 1j * (L[:, None] - L[None, :]) / (0.5 * (G[:, None] + G[None, :]))
+
+
+def ribbon_profile(rib, T, tau, Nkx=160, s=None, kind="heat", alpha=0.0, rate=None):
     """
+    alpha, rate: energy-dependent relaxation (see flake_steady); constant 1/tau by default.
     Current j_x per row at orders 0, 1, 2 in g for the REAL temperature profile T = T0 + g y, or T0 + g s(y).
     s: None (linear), a function of y measured from the centre (curved profiles: the local equilibrium is the Weyl
     one, [N0(T(y_ij))]_ij at the midpoint of each pair), or an array per site (symmetric operator ordering, exact
@@ -169,7 +179,7 @@ def ribbon_profile(rib, T, tau, Nkx=160, s=None, kind="heat"):
             w0, X1, X2 = occupations(L, T)
             site = lambda w: Tm @ (w[:, None] * Ti)
             F = [np.diag(w0).astype(complex), Ti @ (smid * site(X1)) @ Tm, 0.5 * (Ti @ (smid ** 2 * site(X2)) @ Tm)]
-        den = 1.0 + 1j * tau * (L[:, None] - L[None, :])
+        den = _pair_den(L, tau, alpha, rate)
         K = eta[:, None] * H; dK = eta[:, None] * dH
         if kind == "heat":
             J0 = 0.5 * (K @ dK + dK @ K)
@@ -186,8 +196,9 @@ def ribbon_profile(rib, T, tau, Nkx=160, s=None, kind="heat"):
     return yrow, rows, I
 
 
-def torus_profile(model, Ny, T, tau, Nkx=120, kind="heat"):
+def torus_profile(model, Ny, T, tau, Nkx=120, kind="heat", alpha=0.0, rate=None):
     """
+    alpha, rate: energy-dependent relaxation (see flake_steady); constant 1/tau by default.
     Closed ribbon (torus, no edges): periodic along a1 and along Ny a2 (the closure shifts x by Ny a2_x), with the
     periodic temperature T(y) = T0 + g s(y), s = sin(q y)/q, q = 2 pi / (Ny a2_y), so that d_yT = g cos(q y).
     The local equilibrium is the Weyl one, rho_loc,ij = [N0(T(y_ij))]_ij with y_ij the midpoint (minimum image) of
@@ -220,7 +231,7 @@ def torus_profile(model, Ny, T, tau, Nkx=120, kind="heat"):
         w0, X1, X2 = occupations(L, T)
         site = lambda w: Tm @ (w[:, None] * Ti)                            # diag(w) in the site basis
         F = [np.diag(w0).astype(complex), Ti @ (smid * site(X1)) @ Tm, 0.5 * (Ti @ (smid ** 2 * site(X2)) @ Tm)]
-        den = 1.0 + 1j * tau * (L[:, None] - L[None, :])
+        den = _pair_den(L, tau, alpha, rate)
         K = eta[:, None] * H; dK = eta[:, None] * dH
         J0 = 0.5 * (K @ dK + dK @ K) if Qv is None else 0.5 * (Qv[:, None] * dK + dK * Qv[None, :])
         for n in range(3):
@@ -232,8 +243,9 @@ def torus_profile(model, Ny, T, tau, Nkx=120, kind="heat"):
     return yrow, rows, q
 
 
-def ribbon_cross_profile(rib, T, tau, Nkx=160, s=None, kind="heat", cut_fluxes=False):
+def ribbon_cross_profile(rib, T, tau, Nkx=160, s=None, kind="heat", cut_fluxes=False, alpha=0.0, rate=None):
     """
+    alpha, rate: energy-dependent relaxation (see flake_steady); constant 1/tau by default.
     Current ACROSS the ribbon (along y, the finite direction), orders 0, 1, 2 in g, for T = T0 + g s(y)
     (s: None for linear, or a function of y from the centre; Weyl local equilibrium at pair midpoints).
     Local current density per row with the symmetrized vertex (1/2){K, D_yK}, D_yK = eta i[H, y] built from the real
@@ -259,7 +271,7 @@ def ribbon_cross_profile(rib, T, tau, Nkx=160, s=None, kind="heat", cut_fluxes=F
         w0, X1, X2 = occupations(L, T)
         site = lambda w: Tm @ (w[:, None] * Ti)
         F = [np.diag(w0).astype(complex), Ti @ (smid * site(X1)) @ Tm, 0.5 * (Ti @ (smid ** 2 * site(X2)) @ Tm)]
-        den = 1.0 + 1j * tau * (L[:, None] - L[None, :])
+        den = _pair_den(L, tau, alpha, rate)
         K = eta[:, None] * H; dKy = eta[:, None] * (1j * dy * H)
         J0 = 0.5 * (K @ dKy + dKy @ K) if Qv is None else 0.5 * (Qv[:, None] * dKy + dKy * Qv[None, :])
         HeH = H @ (eta[:, None] * H)
@@ -404,7 +416,125 @@ class Flake:
         self.H2 = None if lt is None else [[place(lt["H2_hop"][b][c]) for c in (0, 1)] for b in (0, 1)]
 
 
-def flake_steady(fl, T, tau, axis=1, h=None, cut_axis=None, profile=None):
+class RelaxedFlake:
+    """
+    Finite piece of a BdG (non-collinear) model whose classical order is relaxed SITE BY SITE with free edges, then
+    expanded in spin waves in the local frame of every site.  Use it when the edges change the order: a canted phase
+    near the spin-flop, edge flop before the bulk, a field sweep from the Neel state to saturation.
+
+    model : BdG model from config.model_from_config (it carries the bonds, single-ion terms and field per basis site)
+    Nx, Ny : cells of the rectangular patch the piece is cut from (straight edges along x, as Flake)
+    keep  : optional function of the site positions measured from the centre (array (n, 2)) -> bool mask, e.g. a disk;
+            sites left without any shortest bond are removed (repeatedly)
+    dirs0 : starting directions, function (r, sub) -> (n, 3), with sub the basis index of every site; default the
+            bulk order of the model.  A starting order that is already a stationary point is kept by relax=False.
+
+    Classical step: E = S^2 sum_<ij> n_i J_ij n_j + S^2 sum_terms K (u.n_i)^2 - S sum_i B.n_i, minimized with
+    noncollinear.minimize_spins (relative torque < tol).  Spin waves: the quadratic terms of noncollinear.build_model
+    (same bond tensors, the model's quantum_anisotropy convention, Zeeman (B.n_i) a^dag a).
+    Edges: physical free edges (a site with missing bonds has a smaller exchange field), unlike Flake, which keeps the
+    bulk on-site energy on every site; the bonds are the same.
+    Attributes for flake_steady: H, eta, r, r_sites, site, q, M, nambu, x0, y0; also dirs, sub, torque, energy.
+    """
+
+    def __init__(self, model, Nx, Ny, keep=None, dirs0=None, relax=True, tol=1e-10):
+        from . import noncollinear as NC
+        if not model.get("bdg", False) or "classical" not in model:
+            raise ValueError("RelaxedFlake needs a BdG model with its classical data (config.model_from_config, "
+                             "with a non-collinear order, several anisotropy terms or [model] bdg = true)")
+        lat = model["lattice"]; _check_a1(lat)
+        c = model["classical"]; S = c["S"]; nb = lat.n
+        shear = lat.a2[0] / lat.a1[0]
+        cells = [(n1 - int(np.floor(n2 * shear)), n2) for n2 in range(Ny) for n1 in range(Nx)]
+        r = np.array([lat.R(*cc) + lat.sites[s] for cc in cells for s in range(nb)])
+        sub = np.tile(np.arange(nb), len(cells))
+        key = [(cc, s) for cc in cells for s in range(nb)]
+        x0 = 0.5 * (r[:, 0].max() + r[:, 0].min()); y0 = 0.5 * (r[:, 1].max() + r[:, 1].min())
+        kp = np.ones(len(r), bool) if keep is None else np.asarray(keep(r - [x0, y0]), bool)
+        # bonds of the patch (both orders, as in the bulk list)
+        index = {k: i for i, k in enumerate(key)}
+        pairs = []
+        for i, (cc, s) in enumerate(key):
+            for b in c["bonds"]:
+                if b.i == s:
+                    j = index.get(((cc[0] + b.R[0], cc[1] + b.R[1]), b.j))
+                    if j is not None:
+                        pairs.append((i, j, b.Jt))
+        dist = np.array([np.linalg.norm(r[j] - r[i]) for i, j, _ in pairs])
+        short = np.abs(dist - dist.min()) < 1e-6
+        for _ in range(20):                                 # remove sites left without a shortest bond
+            nnb = np.zeros(len(r), int)
+            for (i, j, _), sh in zip(pairs, short):
+                if sh and kp[i] and kp[j]:
+                    nnb[i] += 1
+            bad = kp & (nnb == 0)
+            if not bad.any():
+                break
+            kp &= ~bad
+        new = -np.ones(len(r), int); new[kp] = np.arange(kp.sum())
+        bonds = [NC.Bond(new[i], new[j], (0, 0), Jt) for i, j, Jt in pairs if kp[i] and kp[j]]
+        r, sub = r[kp], sub[kp]; n = len(r)
+        terms = [(Kt[sub], ut[sub]) for Kt, ut in c["terms"]]
+        B = np.zeros((n, 3)) if c["B"] is None else np.asarray(c["B"], float)[sub]
+        # classical step: sparse field matrix
+        import scipy.sparse as sps
+        rows, cols, vals = [], [], []
+        for b in bonds:
+            for a in range(3):
+                for e in range(3):
+                    if b.Jt[a, e] != 0.0:
+                        rows.append(3 * b.i + a); cols.append(3 * b.j + e); vals.append(S ** 2 * b.Jt[a, e])
+        Jsp = sps.csr_matrix((vals, (rows, cols)), shape=(3 * n, 3 * n))
+
+        def field(d):
+            g = (Jsp @ d.ravel()).reshape(n, 3) - S * B
+            for Kt, ut in terms:
+                g += 2 * S ** 2 * (Kt * np.sum(ut * d, 1))[:, None] * ut
+            return g
+
+        def energy(d):
+            E = 0.5 * d.ravel() @ (Jsp @ d.ravel()) - S * np.sum(B * d)
+            for Kt, ut in terms:
+                E += S ** 2 * np.sum(Kt * np.sum(ut * d, 1) ** 2)
+            return float(E)
+        d = (np.asarray(model["directions"], float)[sub] if dirs0 is None
+             else np.asarray(dirs0(r - [x0, y0], sub), float))
+        d = d / np.linalg.norm(d, axis=1)[:, None]
+        if relax:
+            d, _, _ = NC.minimize_spins(field, energy, d, tol=tol)
+        g = field(d); t = g - np.sum(g * d, 1)[:, None] * d
+        self.torque = float(np.max(np.linalg.norm(t, axis=1)) / max(np.max(np.linalg.norm(g, axis=1)), 1e-300))
+        self.energy = energy(d); self.dirs = d; self.sub = sub
+        # spin waves in the local frames
+        nv = [NC.spherical(x) for x in d]
+        Mb, Pb = {}, {}
+        NC._add_bonds(Mb, Pb, n, nv, S, bonds, lambda b: b.Jt)
+        Mm = Mb.get((0, 0), np.zeros((n, n), complex)); Pm = Pb.get((0, 0), np.zeros((n, n), complex))
+        q_off, q_d = ((np.sqrt(S * (S - 0.5)) if S > 0.5 else 0.0, 2 * S - 1) if c.get("quantum_anisotropy", True)
+                      else (S, 2 * S))
+        idx = np.arange(n)
+        for Kt, ut in terms:
+            cc = np.array([v @ u for v, u in zip(nv, ut)])     # cc[i, a] = u_i . n^a_i
+            Mm[idx, idx] += Kt * q_d * (np.abs(cc[:, 0]) ** 2 - np.abs(cc[:, 2]) ** 2)
+            Pm[idx, idx] += 2 * Kt * q_off * cc[:, 1] ** 2
+        Mm[idx, idx] += np.sum(d * B, 1)
+        Ps = 0.5 * (Pm + Pm.T)
+        H = np.block([[Mm, Ps], [Ps.conj().T, Mm.T]])
+        if np.abs(H - H.conj().T).max() > 1e-10:
+            raise RuntimeError("flake Hamiltonian is not Hermitian")
+        self.H = 0.5 * (H + H.conj().T)
+        self.eta = np.concatenate([np.ones(n), -np.ones(n)])
+        self.r = np.vstack([r, r]); self.r_sites = r; self.M = 2 * n; self.d = 2
+        self.site = np.concatenate([idx, idx])
+        ax = c.get("spin_axis", np.array([0.0, 0.0, 1.0])); ax = ax / np.linalg.norm(ax)
+        sz = -(d @ ax)                                      # quadratic part of S.axis per site
+        self.q = np.concatenate([sz, sz]) * self.eta
+        self.nambu = 0.5
+        self.x0, self.y0 = x0, y0
+        self.H1 = self.H2 = None
+
+
+def flake_steady(fl, T, tau, axis=1, h=None, cut_axis=None, profile=None, alpha=0.0, rate=None):
     """
     Steady state at orders 0, 1, 2 in g for T = T0 + g (r_axis - r0), or T = T0 + g s(r) with profile = s, a function
     of the positions (array (..., 2), measured from the flake centre), e.g. a local heater.  For a profile the local
@@ -416,6 +546,11 @@ def flake_steady(fl, T, tau, axis=1, h=None, cut_axis=None, profile=None):
     continuity errors (spin: cont_err, energy: cont_err_energy).
     cut_axis = 0 or 1: also the net spin and energy (heat) currents through the straight line through the centre
     perpendicular to that axis, from the side r_cut < centre to the other ('cut_spin', 'cut_heat', per order).
+    Energy-dependent relaxation (tau(eps)): every mode n relaxes at its own rate G_n, a pair (n, m) at
+    G_nm = (G_n + G_m)/2, and the steady state is rho_nm = F_nm G_nm / (G_nm + i (L_n - L_m)).  Rates:
+    G_n = 1/tau + 2 alpha |L_n| (Gilbert damping on top of a constant rate), or rate(|L_n|) for any function.
+    The energy then delivered to the bath per unit time at site i is q_i = nambu Re[H (G o (rho - F)) eta]_ii; the
+    returned de is tau q (so that de / tau keeps its meaning), and for alpha = 0, rate = None nothing changes.
     The energy current between sites i and r is J^E_{r->i} = Im[(H eta H)_{ir} (N eta)_{ri}] (it joins sites up to
     two bonds apart).  Spin: every component carries the charge -q_a, q = diag(eta S^z) (q = -1 in the reduced basis).
     For a non-collinear order the spin accumulation ds = delta <S_i . spin_axis> = -(n_i . axis) delta <a^dag_i a_i>
@@ -432,7 +567,14 @@ def flake_steady(fl, T, tau, axis=1, h=None, cut_axis=None, profile=None):
         site = lambda w: Tm @ (w[:, None] * Ti)                            # diag(w) in the site basis
         F = [np.diag(w0).astype(complex), Ti @ (smid * site(X1)) @ Tm, 0.5 * (Ti @ (smid ** 2 * site(X2)) @ Tm)]
         del smid
-    den = 1.0 + 1j * tau * (L[:, None] - L[None, :])
+    const = alpha == 0.0 and rate is None
+    if const:
+        den = 1.0 + 1j * tau * (L[:, None] - L[None, :])
+    else:
+        G = (np.asarray(rate(np.abs(L)), float) if rate is not None else 1.0 / tau + 2.0 * alpha * np.abs(L))
+        Gnm = 0.5 * (G[:, None] + G[None, :])
+        den = 1.0 + 1j * (L[:, None] - L[None, :]) / Gnm
+        Gt = tau * Gnm                                           # rate relative to 1/tau
     K = fl.eta[:, None] * fl.H
     nb = fl.nambu
     Qd = fl.q
@@ -449,7 +591,8 @@ def flake_steady(fl, T, tau, axis=1, h=None, cut_axis=None, profile=None):
     for n in range(3):
         Ns = Tm @ (F[n] / den) @ Ti
         dN = Tm @ (F[n] * (1.0 / den - 1.0)) @ Ti
-        de = nb * np.real(np.einsum("ij,ji->i", fl.H, dN * fl.eta[None, :]))
+        dNr = dN if const else Tm @ (Gt * F[n] * (1.0 / den - 1.0)) @ Ti   # tau G o (rho - F)
+        de = nb * np.real(np.einsum("ij,ji->i", fl.H, dNr * fl.eta[None, :]))
         JE = nb * np.imag(HeH * (Ns * fl.eta[None, :]).T)           # JE[i, r]: energy flowing r -> i
         out["de"].append(per_site(de))
         out["cont_err_energy"].append(float(np.abs(JE.sum(1) - de / tau).max()))
@@ -459,7 +602,8 @@ def flake_steady(fl, T, tau, axis=1, h=None, cut_axis=None, profile=None):
             Jab = -Qd[a] * nb * np.real(1j * (K[a, b] * Ns[b, a] - Ns[a, b] * K[b, a]))
             jvec = np.zeros((fl.M, 2)); np.add.at(jvec, a, -0.5 * Jab[:, None] * dr)
             cont = np.zeros(fl.M); np.add.at(cont, a, Jab)
-            out["cont_err"].append(float(np.abs(cont - ds / tau).max()))
+            dsr = ds if const else Qd * nb * np.real(np.diag(dNr))
+            out["cont_err"].append(float(np.abs(cont - dsr / tau).max()))
             out["J"].append(Jab)
             out["j"].append(np.stack([per_site(jvec[:, 0]), per_site(jvec[:, 1])], -1))
         else:
