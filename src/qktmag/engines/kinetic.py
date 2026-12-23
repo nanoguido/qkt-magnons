@@ -20,49 +20,21 @@ Currents: heat j_a = (1/2){K, V_a}, spin j_a = (1/2){Q, V_a}, Q = eta Sz.
 Thermal drives
   * force (Luttinger potential):  first_order / second_order / linear / nonlinear   (form 'luttinger' or 'varshney')
   * real temperature gradient (Wigner/Moyal, relaxation to the LOCAL equilibrium): realgrad_series / realgrad_exact
-Optics: absorption, circular_dichroism, photocurrent, helicity_current.
 Units: hbar = k_B = 1; energies in the model unit, lengths in the lattice unit.
+
+Pieces in sibling modules (re-exported here for earlier code):
+  statistics.py   occupations (Bose of a signed energy, Fermi) and their temperature derivatives
+  diagonalize.py  Colpa (para-unitary, bosons); a metric equal to the identity uses the unitary eigh (fermions)
+  collisions.py   relaxation rates, tau(eps), pair rates, Kubo-Mori weights
+  optics.py       absorption, circular dichroism, photocurrents
 """
 import numpy as np
 from scipy.special import spence as _spence
 
+from .statistics import bose, fermi, w_occ, w_occ_dT          # noqa: F401  (also re-exported)
+from .diagonalize import colpa_grid as _colpa                 # noqa: F401
+from .collisions import relaxation_rate                       # noqa: F401
 
-def relaxation_rate(relaxation, n):
-    """Relaxation rate of order n in units of 1/tau: 1 ('same') or n ('adiabatic')."""
-    if relaxation == "same":
-        return 1
-    if relaxation == "adiabatic":
-        return n
-    raise ValueError("relaxation must be 'same' or 'adiabatic'")
-
-
-def bose(x, T):
-    return 1.0 / np.expm1(x / T)
-
-
-def fermi(L, T):
-    """Fermi-Dirac occupation of energies L measured from the chemical potential."""
-    return 0.5 * (1.0 - np.tanh(0.5 * L / T))
-
-
-def w_occ(L, T):
-    """Vacuum-subtracted Bose occupation of a signed energy."""
-    out = np.zeros_like(L)
-    pos = L > 0
-    out[pos] = bose(L[pos], T)
-    out[~pos] = -bose(-L[~pos], T)
-    return out
-
-
-def w_occ_dT(L, T):
-    """Analytic first and second temperature derivatives of w_occ (exact; no finite differences).
-    n = 1/(e^{E/T} - 1), E = |L|:  d_T n = (E/T^2) n (1+n),
-    d_T^2 n = n (1+n) [ -2E/T^3 + (E/T^2)^2 (1+2n) ];  w = sign(L) n(|L|)."""
-    E = np.abs(L); s = np.sign(L)
-    n = bose(E, T); nn = n * (1 + n)
-    d1 = (E / T ** 2) * nn
-    d2 = nn * (-2 * E / T ** 3 + (E / T ** 2) ** 2 * (1 + 2 * n))
-    return s * d1, s * d2
 
 
 def bloch_derivative(hop, lat, pos, k, axes=()):
@@ -79,39 +51,6 @@ def bloch_derivative(hop, lat, pos, k, axes=()):
         mats = mats * (1j * dvec[..., a])
     ph = np.exp(1j * np.einsum("...i,ri->...r", k, Rc))
     return np.einsum("...r,rab->...ab", ph, mats)
-
-
-def _colpa(H, eta, Q=None):
-    """Colpa's para-unitary diagonalisation of a positive H(k) on a grid: K = eta H = T diag(L) T^-1,
-    T^dag eta T = eta.  Order: particles first, by decreasing signed energy (as the eig branch).
-    Q (optional, a conserved charge commuting with K, e.g. eta S^z of a collinear order): degenerate bands are
-    resolved into eigenstates of Q (X = C Q C^-1 commutes with W, so W + delta X has the common eigenvectors and the
-    energies are recomputed from W without any shift)."""
-    Hh = 0.5 * (H + np.conj(np.swapaxes(H, -1, -2)))
-    try:
-        C = np.conj(np.swapaxes(np.linalg.cholesky(Hh), -1, -2))     # H = C^dag C
-    except np.linalg.LinAlgError:
-        raise np.linalg.LinAlgError("H(k) is not positive definite on the grid (zero or negative magnon energies): "
-                                    "unstable order, or Goldstone modes at a grid point (use a shifted grid)")
-    W = (C * eta[None, :]) @ np.conj(np.swapaxes(C, -1, -2))
-    W = 0.5 * (W + np.conj(np.swapaxes(W, -1, -2)))
-    if Q is not None:
-        X = C @ Q @ np.linalg.inv(C)
-        X = 0.5 * (X + np.conj(np.swapaxes(X, -1, -2)))
-        comm = np.max(np.abs(W @ X - X @ W))
-        if comm < 1e-9 * max(1.0, np.max(np.abs(W))):
-            _, U = np.linalg.eigh(W + 1e-4 * X)
-            L = np.real(np.einsum("...ji,...jk,...ki->...i", np.conj(U), W, U))
-        else:
-            L, U = np.linalg.eigh(W)
-    else:
-        L, U = np.linalg.eigh(W)
-    order = np.argsort(-L, axis=-1)
-    L = np.take_along_axis(L, order, -1)
-    U = np.take_along_axis(U, order[..., None, :], -1)
-    T = np.linalg.solve(C, U)
-    Ti = np.conj(np.swapaxes(U, -1, -2)) @ C
-    return L, T, Ti
 
 
 class QKTGrid:
@@ -432,198 +371,7 @@ def semiclassical_bcd(g, T, a, c):
 
 # ======================================================= sliding bilayer (manuscript Eq. 2.8)
 
-def absorption(g, omega, pol, T, gamma=0.05, split=False):
-    """
-    Absorbed power P(omega) for light coupling through the velocity vertex,
-        delta K(t) = A e^{-i w t} + A^dag e^{+i w t},   A = pol . V  (V = D_k K, eta-Hermitian),
-    from the first-order Liouville equation at frequency w with damping gamma = 1/tau:
-        (-i w + i[K,.] + gamma) N_-  = -i [A, N0]  ,   (+i w + i[K,.] + gamma) N_+ = -i [A^dag, N0]
-        P = Tr[-i w A N_+] + Tr[+i w A^dag N_-]      (time average, nambu weight)
-    N0 keeps the VACUUM part of the Bose function (pair creation out of the vacuum).
-    split=True also returns the particle-particle / hole-hole / particle-hole channels.
-    """
-    pol = np.asarray(pol, complex); pol = pol / np.linalg.norm(pol)
-    C1 = _light_vertices(g)[0]
-    A = pol[0] * C1[0] + pol[1] * C1[1]
-    Ad = np.conj(pol[0]) * C1[0] + np.conj(pol[1]) * C1[1]
-    W = bose(g.L, T)                                                     # full Bose incl. vacuum
-    At, Adt = g.to_qp(A), g.to_qp(Ad)
-    dW = W[..., None, :] - W[..., :, None]                              # w_p - w_q  for element (q,p)
-    Nm = -1j * At * dW / (1j * (g.Lqp - omega) + gamma)
-    Np = -1j * Adt * dW / (1j * (g.Lqp + omega) + gamma)
-    # Tr[X N] = sum_qp X~_pq N~_qp
-    term = (-1j * omega * np.swapaxes(At, -1, -2) * Np + 1j * omega * np.swapaxes(Adt, -1, -2) * Nm)
-    P = np.real(np.sum(term)) * g.meas * g.nambu
-    if not split:
-        return P
-    part = g.L > 0
-    pp = part[..., :, None] & part[..., None, :]
-    hh = (~part[..., :, None]) & (~part[..., None, :])
-    ph = ~(pp | hh)
-    return P, {nm: np.real(np.sum(np.where(m, term, 0))) * g.meas * g.nambu
-               for nm, m in (("pp", pp), ("hh", hh), ("ph", ph))}
 
-
-def circular_dichroism(g, omega, T, gamma=0.05, split=False):
-    Pp = absorption(g, omega, (1, 1j), T, gamma, split)
-    Pm = absorption(g, omega, (1, -1j), T, gamma, split)
-    if not split:
-        return Pp - Pm, Pp, Pm
-    return (Pp[0] - Pm[0], Pp[0], Pm[0], {k: Pp[1][k] - Pm[1][k] for k in Pp[1]})
-
-
-# ======================================================= optics: photo-induced DC spin/heat currents
-def _vertex_derivatives(g):
-    """W_bc = D_b D_c K  and  X_abc = D_a W_bc  (covariant, position-including gauge),
-    cached on the grid.  They are the 2nd and 3rd Taylor coefficients of K(k + A)."""
-    if not hasattr(g, "_Wv"):
-        if getattr(g, "_hop", None) is not None:                    # exact, from the Bloch table
-            eK = lambda ax: np.einsum("ij,...jk->...ik", g.eta, g.bloch_D(g._hop, ax))
-            W = [[eK((b, c)) for c in (0, 1)] for b in (0, 1)]
-            X = [[[eK((a, b, c)) for c in (0, 1)] for b in (0, 1)] for a in (0, 1)]
-        else:
-            W = [[0.5 * (g.Dk(g.V[c], b) + g.Dk(g.V[b], c)) for c in (0, 1)] for b in (0, 1)]
-            X = [[[g.Dk(W[b][c], a) for c in (0, 1)] for b in (0, 1)] for a in (0, 1)]
-        g._Wv, g._Xv = W, X
-    return g._Wv, g._Xv
-
-
-def _light_vertices(g):
-    """Light vertices of K(A) = K + A_b C1_b + (1/2) A_b A_c C2_bc and of the velocity V_a(A) = V_a + A_b D1_ab +
-    (1/2) A_b A_c D2_abc (D1_ab = D_a C1_b, D2_abc = D_a C2_bc), cached on the grid.
-    Default (minimal coupling K(k + A), collinear models): C1 = V, C2 = W, D1 = W, D2 = X.
-    Models with model['light'] (non-collinear, noncollinear.py): Aharonov-Casher (Meier-Loss) vertices
-    C1_b = eta dH/dA_b, C2_bc = eta d2H/dA_b dA_c."""
-    if not hasattr(g, "_lv"):
-        lt = g.model.get("light")
-        if lt is None:
-            Wv, Xv = _vertex_derivatives(g)
-            g._lv = (g.V, Wv, Wv, Xv)
-        else:
-            e = lambda X: np.einsum("ij,...jk->...ik", g.eta, X)
-            C1 = [e(g.bloch_D(lt["H1_hop"][b])) for b in (0, 1)]
-            C2 = [[e(g.bloch_D(lt["H2_hop"][b][c])) for c in (0, 1)] for b in (0, 1)]
-            D1 = [[e(g.bloch_D(lt["H1_hop"][b], (a,))) for b in (0, 1)] for a in (0, 1)]
-            D2 = [[[e(g.bloch_D(lt["H2_hop"][b][c], (a,))) for c in (0, 1)] for b in (0, 1)] for a in (0, 1)]
-            g._lv = (C1, C2, D1, D2)
-    return g._lv
-
-
-def _trace(g, j, X):
-    return float(np.real(np.sum(np.trace(j @ X, axis1=-2, axis2=-1)))) * g.meas * g.nambu
-
-
-def photocurrent(g, omega, pol, T, gamma=0.05, kind="spin", split=True, vertices="full", dressed=False):
-    """
-    DC current at second order in the light field, minimal coupling K(k) -> K(k + A(t)),
-    A(t) = A e^{-iwt} + A* e^{+iwt},  A = pol (field amplitude 1):
-
-        K(k+A)   = K + A_b V_b + (1/2) A_b A_c W_bc + ...        W_bc  = D_b D_c K
-        V_a(k+A) = V_a + A_b W_ab + (1/2) A_b A_c X_abc + ...     X_abc = D_a W_bc
-
-      N1(-)  : (-i w + i[K,.] + gamma) N1m = -i [pol.V,  N0]
-      N1(+)  : (+i w + i[K,.] + gamma) N1p = -i [pol*.V, N0]
-      DC source S2 = -i ([pol.V, N1p] + [pol*.V, N1m]) - i [R_bc W_bc, N0],
-                     R_bc = 2 Re(pol_b pol_c*) / 2  (two-photon vertex)
-      N2~_pp = S2~_pp / gamma            (INJECTION: population pumping, ~ tau = 1/gamma)
-      N2~_qp = S2~_qp / (i L_qp + gamma) (coherence, ~ tau^0)
-      J_a = Tr[j_a N2] + Tr[j1_a(pol) N1p + j1_a(pol*) N1m] + Tr[j2_a N0]
-            (field-dependent current operator, first and second order in A)
-
-    vertices = "full"   : all terms above (fix 2026-10-02).  Required for the SHIFT current:
-                          with the A.V vertex alone the velocity gauge misses it entirely
-                          (verified: ~1e-13 for a C3v gapped FM, where Sipe-Shkrebtii is
-                          finite; the full result -> Sipe-Shkrebtii as gamma -> 0).
-               "linear" : previous behaviour (A.V vertex only).  The injection part is the
-                          same in both.
-    Returns total J_a (a = x, y) and, if split, parts:
-        inj    : diagonal N2 (injection, ~ 1/gamma)
-        coh    : off-diagonal N2 through the bare current (old 'shift')
-        vertex : two-photon source + field-dependent current (zero if vertices="linear")
-        shift  : coh + vertex  (the full tau^0 shift-type current)
-    N0 includes the vacuum part (pair creation).  Units: field amplitude = 1 (current ~ |A|^2).
-
-    dressed = True (fix 2026-10-06, recommended for kind="heat"):
-      (i)  relaxation toward the equilibrium of the time-averaged (ponderomotive) Hamiltonian K + W_e,
-           W_e = Re(pol_b pol_c*) W_bc, instead of the bare N0 (adds gamma R0(delta N_eq), reported in 'vertex');
-      (ii) heat-current vertex of the averaged Hamiltonian, (1/2){K_eff, d K_eff}: drops the rectified
-           quiver term  2 Re(pol_b pol_c*) (1/2){V_b, W_ac}.
-      Without it the heat photocurrent has an unphysical frequency-independent tail above the pair band
-      (-0.45 at w = 30 for the Neel AFM); with it the tail decays as 1/w^2.  Near resonance the change is ~0.1 %.
-    """
-    if vertices not in ("full", "linear"):
-        raise ValueError("vertices must be 'full' or 'linear'")
-    pol = np.asarray(pol, complex); pol = pol / np.linalg.norm(pol)
-    C1, C2, D1, D2 = _light_vertices(g)
-    A = pol[0] * C1[0] + pol[1] * C1[1]
-    Ad = np.conj(pol[0]) * C1[0] + np.conj(pol[1]) * C1[1]
-    W = bose(g.L, T)
-    At, Adt = g.to_qp(A), g.to_qp(Ad)
-    dW = W[..., None, :] - W[..., :, None]
-    N1m = -1j * At * dW / (1j * (g.Lqp - omega) + gamma)
-    N1p = -1j * Adt * dW / (1j * (g.Lqp + omega) + gamma)
-    S2 = -1j * ((At @ N1p - N1p @ At) + (Adt @ N1m - N1m @ Adt))
-    full = vertices == "full"
-    if full:
-        R = np.real(np.outer(pol, np.conj(pol)))                    # Re(pol_b pol_c*)
-        W2 = sum(R[b, c] * C2[b][c] for b in (0, 1) for c in (0, 1))
-        S2_2ph = -1j * g.to_qp(W2) * dW                                # -i [W2, N0] in qp basis
-        S2 = S2 + S2_2ph
-    diag = ~g.offmask
-    N2_inj = np.where(diag, S2 / gamma, 0.0)
-    N2_coh = np.where(diag, 0.0, S2 / (1j * g.Lqp + gamma))
-    out = {}
-    for nm, N2t in (("inj", N2_inj), ("coh", N2_coh)):
-        N2 = g.from_qp(N2t)
-        out[nm] = np.array([g.current(N2, a, kind) for a in (0, 1)])
-    vert = np.zeros(2)
-    if full:
-        # the two-photon source already went into 'coh'/'inj'; move it to 'vertex' for clarity
-        N2_2ph = g.from_qp(np.where(diag, S2_2ph / gamma, S2_2ph / (1j * g.Lqp + gamma)))
-        N1m_o, N1p_o = g.from_qp(N1m), g.from_qp(N1p)
-        N0 = g.from_qp(W[..., :, None] * np.eye(g.d))
-        anti = lambda X, Y: 0.5 * (X @ Y + Y @ X)
-        for a in (0, 1):
-            Wa = [D1[a][b] for b in (0, 1)]
-            WaP = pol[0] * Wa[0] + pol[1] * Wa[1]
-            WaPc = np.conj(pol[0]) * Wa[0] + np.conj(pol[1]) * Wa[1]
-            X2 = sum(R[b, c] * D2[a][b][c] for b in (0, 1) for c in (0, 1))
-            if kind == "spin":
-                Qb = np.broadcast_to(g.Q, g.K.shape)
-                j1p, j1m = anti(Qb, WaP), anti(Qb, WaPc)
-                j2 = anti(Qb, X2)
-            elif kind == "heat":
-                Va = g.V[a]
-                j1p = anti(A, Va) + anti(g.K, WaP)
-                j1m = anti(Ad, Va) + anti(g.K, WaPc)
-                j2 = anti(W2, Va) + anti(g.K, X2)
-                if not dressed:
-                    j2 = j2 + sum(2 * R[b, c] * anti(C1[b], D1[a][c]) for b in (0, 1) for c in (0, 1))
-            else:
-                raise ValueError(kind)
-            vert[a] = (g.current(N2_2ph, a, kind) + _trace(g, j1p, N1p_o)
-                       + _trace(g, j1m, N1m_o) + _trace(g, j2, N0))
-        out["inj"] = out["inj"] - np.array([g.current(g.from_qp(np.where(diag, S2_2ph / gamma, 0.0)), a, kind)
-                                            for a in (0, 1)])
-        out["coh"] = out["coh"] - np.array([g.current(g.from_qp(np.where(diag, 0.0, S2_2ph / (1j * g.Lqp + gamma))), a, kind)
-                                            for a in (0, 1)])
-    if dressed and full:
-        h = 1e-5
-        dWb = (bose(g.L + h, T) - bose(g.L - h, T)) / (2 * h)
-        ok = np.abs(g.Lqp) > g.tol
-        dif = np.where(ok, (W[..., :, None] - W[..., None, :]) / np.where(ok, g.Lqp, 1.0),
-                       dWb[..., :, None] * np.ones_like(g.Lqp))
-        dNeq = g.from_qp(gamma * g.to_qp(W2) * dif / (1j * g.Lqp + gamma))
-        vert = vert + np.array([g.current(dNeq, a, kind) for a in (0, 1)])
-    out["vertex"] = vert
-    out["shift"] = out["coh"] + out["vertex"]
-    tot = out["inj"] + out["shift"]
-    return (tot, out) if split else tot
-
-
-def helicity_current(g, omega, T, gamma=0.05, kind="spin"):
-    """Helicity-odd (circular) and helicity-even (linear) parts:  J_circ = J(s+) - J(s-)."""
-    Jp, pp = photocurrent(g, omega, (1, 1j), T, gamma, kind)
-    Jm, pm = photocurrent(g, omega, (1, -1j), T, gamma, kind)
-    return dict(circ=Jp - Jm, lin=0.5 * (Jp + Jm),
-                circ_inj=pp["inj"] - pm["inj"], circ_shift=pp["shift"] - pm["shift"])
+# light: in optics.py (re-exported here for earlier code)
+from .optics import (absorption, circular_dichroism, _vertex_derivatives, _light_vertices, _trace,  # noqa: E402,F401
+                     photocurrent, helicity_current)

@@ -32,18 +32,12 @@ import numpy as np
 import scipy.sparse as sps
 import scipy.sparse.linalg as spla
 
-from ..engines import kinetic as E
+from ..engines import collisions as CL
 from .realspace import colpa, occupations
 
 
-def _rates(L, tau, alpha=0.0, rate=None):
-    if rate is not None:
-        return np.asarray(rate(np.abs(L)), float)
-    return 1.0 / tau + 2.0 * alpha * np.abs(L)
-
-
-def _pair(G):
-    return 0.5 * (G[:, None] + G[None, :])
+_rates = CL.mode_rates
+_pair = CL.pair_rates
 
 
 def _gmres(op, rhs, M=None, tol=1e-10, restart=60, maxiter=20, x0=None):
@@ -88,11 +82,7 @@ class FlakeResponse:
             _, X1, _ = occupations(L, T)
             self.A1 = Tm @ (X1[:, None] * Ti)                  # d_T N0 in the site basis
         else:
-            w = E.w_occ(L, T)
-            h = 1e-6
-            wp = (E.w_occ(L + h, T) - E.w_occ(L - h, T)) / (2 * h)
-            deg = np.abs(dL) < 1e-9
-            self.W = np.where(deg, 0.5 * (wp[:, None] + wp[None, :]), (w[:, None] - w[None, :]) / np.where(deg, 1.0, dL))
+            self.W = CL.kubo_mori_weights(L, T)
             self.etaH = fl.eta[:, None] * fl.H
         self.calls = 0
         self.mm_iters = []

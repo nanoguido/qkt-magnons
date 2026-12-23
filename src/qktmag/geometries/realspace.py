@@ -21,6 +21,8 @@ import warnings
 import numpy as np
 
 from ..engines import kinetic as E
+from ..engines.diagonalize import colpa                 # noqa: F401  (realspace.colpa, earlier code)
+from ..engines.collisions import pair_den as _pair_den, mode_rates, pair_rates
 
 
 def _warn_edges(model, cells, what):
@@ -37,17 +39,6 @@ def _warn_edges(model, cells, what):
 
 
 # ------------------------------------------------------------------ para-unitary diagonalisation
-def colpa(H, eta):
-    """K = eta H = T diag(L) T^-1 with H > 0 (stable magnet).  Returns L, T, Ti."""
-    Lc = np.linalg.cholesky(0.5 * (H + H.conj().T))
-    C = Lc.conj().T
-    Wm = (C * eta[None, :]) @ C.conj().T
-    L, U = np.linalg.eigh(0.5 * (Wm + Wm.conj().T))
-    T = np.linalg.solve(C, U)
-    Ti = U.conj().T @ C
-    return L, T, Ti
-
-
 def occupations(L, T, h=None):
     """w, d_T w, d_T^2 w (analytic unless a finite-difference step h is given)."""
     if h is None:
@@ -140,15 +131,6 @@ class Ribbon:
         if self.edge_delta:
             H[self.edge_sites, self.edge_sites] += self.edge_delta
         return H, dH
-
-
-def _pair_den(L, tau, alpha=0.0, rate=None):
-    """1 + i (L_n - L_m) / G_nm: the steady state is rho = F / den.  G_nm = 1/tau (constant), or the pair rate
-    (G_n + G_m)/2 with G_n = 1/tau + 2 alpha |L_n| (Gilbert) or rate(|L_n|) (energy-dependent relaxation)."""
-    if alpha == 0.0 and rate is None:
-        return 1.0 + 1j * tau * (L[:, None] - L[None, :])
-    G = np.asarray(rate(np.abs(L)), float) if rate is not None else 1.0 / tau + 2.0 * alpha * np.abs(L)
-    return 1.0 + 1j * (L[:, None] - L[None, :]) / (0.5 * (G[:, None] + G[None, :]))
 
 
 def ribbon_profile(rib, T, tau, Nkx=160, s=None, kind="heat", alpha=0.0, rate=None):
@@ -571,8 +553,7 @@ def flake_steady(fl, T, tau, axis=1, h=None, cut_axis=None, profile=None, alpha=
     if const:
         den = 1.0 + 1j * tau * (L[:, None] - L[None, :])
     else:
-        G = (np.asarray(rate(np.abs(L)), float) if rate is not None else 1.0 / tau + 2.0 * alpha * np.abs(L))
-        Gnm = 0.5 * (G[:, None] + G[None, :])
+        Gnm = pair_rates(mode_rates(L, tau, alpha, rate))
         den = 1.0 + 1j * (L[:, None] - L[None, :]) / Gnm
         Gt = tau * Gnm                                           # rate relative to 1/tau
     K = fl.eta[:, None] * fl.H
