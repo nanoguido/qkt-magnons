@@ -7,7 +7,7 @@ builds the spin-wave Hamiltonian, solves the quantum kinetic equation order by o
 
 | | what you get |
 |---|---|
-| **Models** | uniform strain (deformed lattice, couplings following the bond lengths); spins on any 2D lattice with a basis: collinear or non-collinear orders (BdG); general exchange tensors (XXZ, Kitaev, Gamma, Gamma', DMI), several single-ion anisotropies, fields; ground states by global minimization (spin-flop, canted phases). Or harmonic phonons from masses and force constants, or any quadratic boson model given by its hoppings and pairings |
+| **Models** | commensurate multilayers (stacking, sliding, interlayer couplings by distance); uniform strain (deformed lattice, couplings following the bond lengths); spins on any 2D lattice with a basis: collinear or non-collinear orders (BdG); general exchange tensors (XXZ, Kitaev, Gamma, Gamma', DMI), several single-ion anisotropies, fields; ground states by global minimization (spin-flop, canted phases). Or harmonic phonons from masses and force constants, or any quadratic boson model given by its hoppings and pairings |
 | **Thermal transport** | linear and second order in the temperature gradient: thermal Hall, spin Nernst, Drude, Berry-curvature dipole, intrinsic (quantum-metric) terms; statistical drive or Luttinger's gravitational potential |
 | **Geometries** | bulk, ribbons, tori and flakes with the real temperature on every site (no gradient expansion); flakes with the order relaxed site by site |
 | **Local heating** | the heat a laser spot deposits, solved self-consistently on the lattice for both domains; harmonics of the second-order response around a spot (three-fold trefoil, strain dipole); the continuum pattern of a heated membrane |
@@ -204,6 +204,38 @@ potential); quadratic models take the same keys in `[[hopping]]` and `[[pairing]
 deformed model: uniaxial strain along y removes C3 and keeps M_y. `examples/afm_honeycomb_strain.toml`: with 1%
 strain the trefoil of the heater acquires a dipole `c1 ~ 0.07 c3`, odd in the strain. Tests: bond lengths and
 couplings, phonon frequencies scale as `(1 + e)^(-g)` under biaxial strain, the dipole is odd in the strain.
+
+**Multilayers: stacking and sliding.** A `[layers]` table stacks the monolayer of `[lattice]` (same Bravais
+lattice, no supercell):
+
+```toml
+[layers]
+number = 2
+stacking = "AB"                 # "AA", "AB" (Bernal), "ABC", ... or shifts = [[sx, sy], ...] per layer
+interlayer_distance = 2.0
+sliding = [0.0, 0.3]            # rigid in-plane shift of the layers above the first
+spins = [[1, -1], [-1, 1]]      # order of each layer (default: the monolayer order in every layer)
+
+[[interaction]]                 # intralayer: the monolayer couplings, copied to every layer
+type = "heisenberg"
+shell = 1
+J = 1.0
+
+[[interaction]]                 # interlayer: every pair within a 3D cutoff
+type = "heisenberg"             # or "exchange" (crystal frame)
+layers = [0, 1]
+cutoff = 2.6
+J = 0.05                        # value at d0 = interlayer distance
+decay_length = 0.33             # J(d) = J exp[-(d - d0)/decay_length]  (or strain_decay, strain_exponent)
+```
+
+Sites gain a height and a layer index (site i of layer l is `i + l n_monolayer`), so the horizontal mirror and
+inversion act on the multilayer. Phonons take interlayer central springs (`[[force]]` with `layers`, `cutoff`,
+`longitudinal`); quadratic models interlayer hoppings (`[[hopping]]` with `layers`, `cutoff`, `t`). Per-site values
+(anisotropy, field, masses, charges, onsite energies) refer to the monolayer and are copied to every layer. Tests:
+decoupled layers add up; one layer is the monolayer; antiparallel Néel layers restore inversion and remove the
+trefoil; sliding breaks C3; the compensated AB bilayer has a zero-field magnon thermal Hall effect
+(`examples/afm_bilayer_sliding.toml`) and obeys the symmetry zeros.
 
 **DMI orientation.** With `shell`, the sign `nu_ij = ±1` of each bond follows the Kane–Mele convention:
 `nu_ij = sign[(d1 × d2)_z]`, where `d1, d2` go from `i` to the common nearest neighbour and from there to `j`. If a
@@ -514,6 +546,7 @@ pytest                    # the paper's tables, gradient vs force, MnPS3 in W/m,
 | `lieb_ferrimagnet.toml` | Lieb ferrimagnet: one magnon branch of each spin plus an exactly flat band |
 | `kitaev_honeycomb.toml` | Kitaev magnet in a [111] field (cubic frame): topological magnons and thermal Hall effect |
 | `afm_honeycomb_strain.toml` | the paper's antiferromagnet under 1% uniaxial strain: lowered symmetry, strain dipole of the trefoil |
+| `afm_bilayer_sliding.toml` | AB bilayer of the Néel antiferromagnet: zero-field thermal Hall of antiparallel layers, sliding |
 | `phonons_hbn.toml` | phonons of an hBN-like monolayer: no Drude second-order heat (time reversal); strain opens the phonon Berry dipole |
 | `bosons_quadratic.toml` | a quadratic boson model given directly (no spins): complex hoppings and pairing |
 | `afm_honeycomb_field.toml` | the same antiferromagnet above the spin-flop: canted order (global relaxation), a disk relaxed site by site |

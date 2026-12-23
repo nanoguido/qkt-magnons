@@ -45,7 +45,7 @@ def strain_tensor(st):
 def deform(lat, eps):
     """The lattice after the strain eps (sites and lattice vectors multiplied by 1 + eps)."""
     F = np.eye(2) + np.asarray(eps, float)
-    return Lattice(F @ lat.a1, F @ lat.a2, lat.sites @ F.T, names=list(lat.names))
+    return Lattice(F @ lat.a1, F @ lat.a2, lat.sites @ F.T, names=list(lat.names), z=lat.z.copy(), layer=lat.layer.copy())
 
 
 def bond_scale(lat0, lat, i, j, n1, n2, table):

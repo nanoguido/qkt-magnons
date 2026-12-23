@@ -138,13 +138,15 @@ class Structure:
         return tab
 
     # -------------------------------------------------------------- site map
-    def site_map(self, R2, t):
+    def site_map(self, R2, t, rz=1):
+        """Site permutation of x -> R2 x + t, z -> rz z (rz = R_zz: layers are exchanged by the horizontal mirror)."""
         f = (self.Ai @ (self.lat.sites @ R2.T + t).T).T              # fractional coordinates of the images
         F = (self.Ai @ self.lat.sites.T).T
+        z = self.lat.z
         perm = -np.ones(self.n, int)
         for i in range(self.n):
             diff = F - f[i]
-            ok = np.where(np.all(np.abs(diff - np.round(diff)) < TOL, axis=1))[0]
+            ok = np.where(np.all(np.abs(diff - np.round(diff)) < TOL, axis=1) & (np.abs(z - rz * z[i]) < TOL))[0]
             if len(ok) != 1:
                 return None
             perm[i] = ok[0]
@@ -205,7 +207,7 @@ def magnetic_point_group(model):
         for theta in (1, -1):
             for j in range(S.n):
                 t = lat.sites[j] - img0
-                perm = S.site_map(R2, t)
+                perm = S.site_map(R2, t, int(round(R[2, 2])))
                 if perm is not None and S.invariant(R, theta, perm):
                     ops.append(Operation(R, theta, perm, t, _name(R, theta)))
                     break
@@ -235,7 +237,7 @@ def spin_point_group(model):
             for theta in (1, -1):
                 for j in range(S.n):
                     t = lat.sites[j] - img0
-                    perm = S.site_map(R2, t)
+                    perm = S.site_map(R2, t, int(round(R[2, 2])))
                     if perm is not None and S.invariant(R, theta, perm, U):
                         nm = _name(R, theta)
                         ops.append(Operation(R, theta, perm, t, (nm + "*" + vname) if vname else nm, U))

@@ -2,6 +2,14 @@
 
 ## Unreleased (0.6.0)
 
+* Commensurate multilayers (`[layers]`: `number`, `stacking` or `shifts`, `interlayer_distance`, `sliding`, `spins`;
+  `models/layers.py`): the monolayer is stacked on the same Bravais lattice; sites gain a height and a layer index
+  (the symmetry analysis uses them). Intralayer couplings are copied to every layer; interlayer ones join all pairs
+  within a 3D `cutoff`, decaying with `decay_length` (or `strain_decay`, `strain_exponent`), for spins, phonons
+  (central springs) and quadratic models. Tests: one layer = monolayer, decoupled layers add up, interlayer order
+  and inversion, sliding breaks C3, phonon acoustic and interlayer modes, and the zero-field magnon thermal Hall
+  effect of the compensated AB bilayer with antiparallel Néel layers. Example `afm_bilayer_sliding.toml`.
+
 * Uniform strain (`[strain]`: `tensor`, `uniaxial` with `angle` and `poisson`, `biaxial`, `shear`;
   `models/strain.py`): the lattice is deformed and every coupling follows its bond length (`strain_exponent`,
   `strain_decay`; phonon springs `gruneisen`), for spins, phonons and quadratic models alike. Bonds are chosen on the

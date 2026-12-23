@@ -292,43 +292,147 @@ def _needs_bdg(cfg, spins):
         return True
     if "axis" in cfg.get("anisotropy", {}) or "B" in cfg.get("field", {}):
         return True
-    if cfg.get("lattice", {}).get("relax") == "global" or "strain" in cfg:
+    if cfg.get("lattice", {}).get("relax") == "global" or "strain" in cfg or "layers" in cfg:
         return True
     return False
 
 
-def _quadratic_from_config(cfg, lat, name, statistics, latd=None):
+class _Layers:
+    """Monolayer and multilayer lattices (undeformed and strained) of a [layers] table."""
+
+    def __init__(self, cfg, mono, monod):
+        from ..models.layers import stack
+        ly = cfg["layers"]
+        known = {"number", "stacking", "shifts", "interlayer_distance", "sliding", "spins", "directions"}
+        bad = set(ly) - known
+        if bad:
+            raise ConfigError(f"[layers]: unknown keys {sorted(bad)} (use {sorted(known)})")
+        try:
+            kw = dict(number=_need(ly, "number", "layers"), stacking=ly.get("stacking"), shifts=ly.get("shifts"),
+                      interlayer_distance=float(ly.get("interlayer_distance", 1.0)), sliding=ly.get("sliding", (0.0, 0.0)))
+            self.ml = stack(mono, **kw)
+            self.mld = None if monod is None else stack(monod, **kw)
+        except ValueError as e:
+            raise ConfigError(str(e))
+        self.mono, self.monod, self.N, self.n = mono, monod, int(ly["number"]), mono.n
+        self.table = ly
+
+    def geometry(self):
+        return self.mld if self.mld is not None else self.ml
+
+    def intra(self, rows):
+        from ..models.layers import replicate
+        return replicate(rows, self.n, self.N)
+
+    def inter(self, it, k):
+        """Interlayer pairs (i, j, n1, n2, factor, d3) of a table with layers = [a, b] and cutoff."""
+        from ..models.layers import interlayer_pairs, interlayer_scale
+        la, lb = (int(x) for x in _need(it, "layers", f"#{k}"))
+        cut = float(_need(it, "cutoff", f"#{k}"))
+        d0 = abs(self.ml.z[self.ml.layer == la][0] - self.ml.z[self.ml.layer == lb][0])
+        try:
+            pairs = interlayer_pairs(self.geometry(), la, lb, cut)
+            return [(i, j, a, b, interlayer_scale(np.linalg.norm(d3), d0, it), d3) for i, j, a, b, d3 in pairs]
+        except ValueError as e:
+            raise ConfigError(f"#{k}: {e}")
+
+    def tile(self, a):
+        from ..models.layers import tile_sites
+        return tile_sites(a, self.N)
+
+
+def _crystal_tensor(it, k):
+    """3x3 exchange of a table in the crystal frame: heisenberg J, or exchange J, Jz, Jxx ... Jzz."""
+    if it.get("type") == "heisenberg":
+        return float(_need(it, "J", f"interaction #{k}")) * np.eye(3)
+    if it.get("type") != "exchange" or it.get("frame", "crystal") != "crystal" or "bonds" in it:
+        raise ConfigError(f"[[interaction]] #{k}: interlayer couplings take type 'heisenberg' or 'exchange' "
+                          "(crystal frame: J, Jz, Jxx ... Jzz)")
+    J = float(it.get("J", 0.0))
+    T0 = np.diag([J, J, float(it.get("Jz", J))])
+    for nm in _NAMED:
+        if nm in it:
+            T0[_AX[nm[1]], _AX[nm[2]]] = float(it[nm])
+    return T0
+
+
+def _layer_spin_bonds(cfg, LY):
+    out = []
+    for k, it in enumerate(cfg.get("interaction", []), 1):
+        if "layers" in it:
+            T0 = _crystal_tensor(it, k)
+            for idx, (i, j, a, b, f, d3) in enumerate(LY.inter(it, k)):
+                out.append(NC.Bond(i, j, (a, b), f * (T0 if idx % 2 == 0 else T0.T)))
+        else:
+            mono = _bond_tensors(LY.mono, {"interaction": [it]}, LY.monod)
+            for (i, j, a, b, Jt) in LY.intra([(x.i, x.j, x.R[0], x.R[1], x.Jt) for x in mono]):
+                out.append(NC.Bond(i, j, (a, b), Jt))
+    return out
+
+
+def _quadratic_from_config(cfg, lat, name, statistics, latd=None, LY=None):
     """[[onsite]] site, eps;  [[hopping]] / [[pairing]] bonds = [[i, j, n1, n2, re, (im)], ...] (each bond once);
     [charges] name = per-site list."""
     from ..models.quadratic import build_quadratic
     onsite = []
     for k, t in enumerate(cfg.get("onsite", []), 1):
         onsite.append((int(_need(t, "site", f"onsite #{k}")), float(_need(t, "eps", f"onsite #{k}"))))
+    if LY is not None:                                         # monolayer sites, copied to every layer
+        onsite = [(i + l * LY.n, e) for l in range(LY.N) for i, e in onsite]
     def bonds(key):
         out = []
         for k, t in enumerate(cfg.get(key, []), 1):
+            if LY is not None and "layers" in t:                       # interlayer, by distance
+                v0 = t.get("t", t.get("Delta"))
+                if v0 is None:
+                    raise ConfigError(f"[[{key}]] #{k}: interlayer terms take t (or Delta) = value or [re, im]")
+                v0 = complex(*v0) if isinstance(v0, (list, tuple)) else complex(float(v0))
+                pairs = LY.inter(t, k)
+                out += [(i, j, a, b, f * v0) for idx, (i, j, a, b, f, _) in enumerate(pairs) if idx % 2 == 0]
+                continue
+            rows = []
             for b in _need(t, "bonds", f"{key} #{k}"):
                 if len(b) not in (5, 6):
                     raise ConfigError(f"[[{key}]] #{k}: bonds are [i, j, n1, n2, re] or [i, j, n1, n2, re, im]")
                 v = complex(float(b[4]), float(b[5]) if len(b) == 6 else 0.0)
                 i, j, n1, n2 = (int(x) for x in b[:4])
-                out.append((i, j, n1, n2, bond_scale(lat, latd, i, j, n1, n2, t) * v))
+                if LY is not None:
+                    rows.append((i, j, n1, n2, bond_scale(LY.mono, LY.monod, i, j, n1, n2, t) * v))
+                else:
+                    rows.append((i, j, n1, n2, bond_scale(lat, latd, i, j, n1, n2, t) * v))
+            out += LY.intra(rows) if LY is not None else rows
         return out
     try:
-        return build_quadratic(latd or lat, onsite, bonds("hopping"), bonds("pairing"), cfg.get("charges", {}),
+        charges = cfg.get("charges", {})
+        if LY is not None:
+            charges = {kk: LY.tile(np.broadcast_to(np.asarray(v, float), (LY.n,))) for kk, v in charges.items()}
+        return build_quadratic(latd or lat, onsite, bonds("hopping"), bonds("pairing"), charges,
                                statistics=statistics, name=name)
     except NotImplementedError as e:
         raise ConfigError(str(e))
 
 
-def _phonons_from_config(cfg, lat, name, latd=None):
+def _phonons_from_config(cfg, lat, name, latd=None, LY=None):
     """[phonons] masses, directions ('xyz' | 'xy' | 'z'), w0;  [[force]] springs (longitudinal, transverse,
     out_of_plane) on a shell or explicit bonds, or explicit blocks bonds = [[i, j, n1, n2, 9 components]]."""
     from ..models.phonons import build_phonons, spring_block
     ph = _need(cfg, "phonons", "root")
     masses = _need(ph, "masses", "phonons")
+    if LY is not None:
+        masses = LY.tile(np.broadcast_to(np.asarray(masses, float), (LY.n,)))
     blocks = []
     for k, it in enumerate(_need(cfg, "force", "root"), 1):
+        if LY is not None and "layers" in it:                          # interlayer central springs
+            kL = float(_need(it, "longitudinal", f"force #{k}"))
+            for (i, j, a, b, f, d3) in LY.inter(it, k):
+                e = d3 / np.linalg.norm(d3)
+                blocks.append((i, j, a, b, -f * kL * np.outer(e, e)))
+            continue
+        if LY is not None:                                             # monolayer springs, copied to every layer
+            sub = _phonons_from_config({**cfg, "force": [it], "phonons": {**ph, "masses": ph["masses"]}},
+                                       LY.mono, name, LY.monod)
+            blocks += LY.intra(sub.extra["force_blocks"])
+            continue
         if "bonds" in it and any(len(b) == 13 for b in it["bonds"]):
             for b in it["bonds"]:
                 if len(b) != 13:
@@ -362,18 +466,37 @@ def model_from_config(cfg):
             latd = deform(lat, strain_tensor(cfg["strain"]))     # couplings follow the deformed bond lengths
         except ValueError as e:
             raise ConfigError(str(e))
+    LY = None
+    if "layers" in cfg:                                        # a multilayer built from the monolayer [lattice]
+        LY = _Layers(cfg, lat, latd)
+        lat, latd = LY.ml, LY.mld
     statistics = m.get("statistics", "bose"); ham = m.get("hamiltonian", "spins")
     if statistics not in ("bose", "fermi"):
         raise ConfigError("[model] statistics: 'bose' or 'fermi'")
     if ham not in ("spins", "quadratic", "phonons"):
         raise ConfigError("[model] hamiltonian: 'spins', 'quadratic' or 'phonons'")
     if ham == "quadratic":
-        return _quadratic_from_config(cfg, lat, m.get("name", "quadratic model"), statistics, latd)
+        return _quadratic_from_config(cfg, lat, m.get("name", "quadratic model"), statistics, latd, LY)
     if statistics != "bose":
         raise ConfigError(f"[model] hamiltonian = '{ham}' describes bosons: statistics = 'bose'")
     if ham == "phonons":
-        return _phonons_from_config(cfg, lat, m.get("name", "phonons"), latd)
-    dirs, spins = _directions(L, lat.n)
+        return _phonons_from_config(cfg, lat, m.get("name", "phonons"), latd, LY)
+    if LY is None:
+        dirs, spins = _directions(L, lat.n)
+    else:
+        ly = cfg["layers"]
+        if "spins" in ly or "directions" in ly:
+            key = "spins" if "spins" in ly else "directions"
+            per = ly[key]
+            if len(per) != LY.N:
+                raise ConfigError(f"[layers] {key}: one list per layer")
+            flat = [x for layer in per for x in layer]
+        else:
+            key = next((kk for kk in ("spins", "directions", "angles") if kk in L), None)
+            if key is None:
+                raise ConfigError("[lattice]: give the order of the monolayer (spins, directions or angles)")
+            flat = list(L[key]) * LY.N
+        dirs, spins = _directions({key: flat}, lat.n)
     S = float(m.get("S", 1.0))
     qa = bool(m.get("quantum_anisotropy", True))
     name = m.get("name", "model")
@@ -393,21 +516,29 @@ def model_from_config(cfg):
         return build_model(lat, spins, S, ints, K=K, B=B, quantum_anisotropy=qa, name=name)
     # non-collinear (or forced) BdG
     an = cfg.get("anisotropy", {}); fd = cfg.get("field", {})
+    ns = lat.n if LY is None else LY.n                        # per-site values refer to the monolayer
     if isinstance(an, list):                                  # [[anisotropy]] tables: several single-ion terms
-        K = np.array([np.broadcast_to(np.asarray(_need(t, "K", "anisotropy"), float), (lat.n,)) for t in an])
-        axes = np.array([_site_vectors(t.get("axis", [0.0, 0.0, 1.0]), lat.n, "[[anisotropy]] axis") for t in an])
+        K = np.array([np.broadcast_to(np.asarray(_need(t, "K", "anisotropy"), float), (ns,)) for t in an])
+        axes = np.array([_site_vectors(t.get("axis", [0.0, 0.0, 1.0]), ns, "[[anisotropy]] axis") for t in an])
+        if LY is not None:
+            K = np.array([LY.tile(x) for x in K]); axes = np.array([LY.tile(x) for x in axes])
     else:
         K = an.get("K")
-        axes = _site_vectors(an.get("axis", [0.0, 0.0, 1.0]), lat.n, "[anisotropy] axis")
+        axes = _site_vectors(an.get("axis", [0.0, 0.0, 1.0]), ns, "[anisotropy] axis")
+        if LY is not None:
+            K = None if K is None else LY.tile(np.broadcast_to(np.asarray(K, float), (ns,)))
+            axes = LY.tile(axes)
     if "B" in fd and "Bz" in fd:
         raise ConfigError("[field]: give B (vector) or Bz, not both")
     if "B" in fd:
-        B = _site_vectors(fd["B"], lat.n, "[field] B")
+        B = _site_vectors(fd["B"], ns, "[field] B")
     elif "Bz" in fd:
-        B = np.outer(np.broadcast_to(np.asarray(fd["Bz"], float), (lat.n,)), [0.0, 0.0, 1.0])
+        B = np.outer(np.broadcast_to(np.asarray(fd["Bz"], float), (ns,)), [0.0, 0.0, 1.0])
     else:
         B = None
-    bonds = _bond_tensors(lat, cfg, latd)
+    if LY is not None and B is not None:
+        B = LY.tile(B)
+    bonds = _bond_tensors(lat, cfg, latd) if LY is None else _layer_spin_bonds(cfg, LY)
     lat_model = latd if latd is not None else lat
     relax = L.get("relax", False)
     if relax == "global":

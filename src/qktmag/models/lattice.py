@@ -19,6 +19,8 @@ class Lattice:
     a2: np.ndarray
     sites: np.ndarray                      # (n, 2) Cartesian basis positions
     names: list = field(default_factory=list)
+    z: np.ndarray = None                   # (n,) height of every site (layers); 0 for a monolayer
+    layer: np.ndarray = None               # (n,) layer index of every site; 0 for a monolayer
 
     def __post_init__(self):
         self.a1 = np.asarray(self.a1, float)
@@ -26,6 +28,8 @@ class Lattice:
         self.sites = np.atleast_2d(np.asarray(self.sites, float))
         if not self.names:
             self.names = [f"s{i}" for i in range(self.n)]
+        self.z = np.zeros(self.n) if self.z is None else np.asarray(self.z, float)
+        self.layer = np.zeros(self.n, int) if self.layer is None else np.asarray(self.layer, int)
         A = np.array([self.a1, self.a2])
         if abs(np.linalg.det(A)) < 1e-12:
             raise ValueError("a1 and a2 are parallel")
@@ -45,6 +49,15 @@ class Lattice:
 
     def bond_vector(self, i, j, n1, n2):
         return self.sites[j] + self.R(n1, n2) - self.sites[i]
+
+    def bond_vector3(self, i, j, n1, n2):
+        """Bond vector with its z component (layers)."""
+        d = self.bond_vector(i, j, n1, n2)
+        return np.array([d[0], d[1], self.z[j] - self.z[i]])
+
+    @property
+    def n_layers(self):
+        return int(self.layer.max()) + 1
 
     def all_bonds(self, nmax=4):
         """Every ordered bond (i, j, n1, n2, d, |d|) with |n1|,|n2| <= nmax, excluding the on-site one."""
