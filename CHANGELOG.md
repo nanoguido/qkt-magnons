@@ -12,6 +12,12 @@
   `[charges]`. Tests: the ferromagnet and the Néel antiferromagnet written as quadratic models reproduce their bands,
   thermal Hall and second-order coefficients; a model without a spin charge runs the heat responses.
 * Examples `kitaev_honeycomb.toml` and `bosons_quadratic.toml`.
+* `hamiltonian = "phonons"` (`models/phonons.py`): harmonic phonons from masses and force constants (springs
+  `longitudinal`, `transverse`, `out_of_plane` on shells or bonds, or explicit 3x3 blocks; acoustic sum rule),
+  displacements `xyz`, `xy` or `z`, as a bosonic BdG model for the same engine. Tests: exact square-lattice dispersion,
+  independence of the reference frequency, three acoustic branches, C3; for hBN-like phonons time reversal forbids the
+  thermal Hall effect and the tau^2, tau^0 second-order terms, C3 the Berry dipole, and strain opens it.
+  Example `phonons_hbn.toml`.
 
 * Layered package (no change of results; every output file is identical): `models` (QuadraticModel and Species, the
   contract every builder returns; lattices; spin builders), `engines` (kinetic, statistics, diagonalize, collisions,

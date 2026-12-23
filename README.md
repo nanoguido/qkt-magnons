@@ -7,7 +7,7 @@ builds the spin-wave Hamiltonian, solves the quantum kinetic equation order by o
 
 | | what you get |
 |---|---|
-| **Models** | spins on any 2D lattice with a basis: collinear or non-collinear orders (BdG); general exchange tensors (XXZ, Kitaev, Gamma, Gamma', DMI), several single-ion anisotropies, fields; ground states by global minimization (spin-flop, canted phases). Or any quadratic boson model given by its hoppings and pairings |
+| **Models** | spins on any 2D lattice with a basis: collinear or non-collinear orders (BdG); general exchange tensors (XXZ, Kitaev, Gamma, Gamma', DMI), several single-ion anisotropies, fields; ground states by global minimization (spin-flop, canted phases). Or harmonic phonons from masses and force constants, or any quadratic boson model given by its hoppings and pairings |
 | **Thermal transport** | linear and second order in the temperature gradient: thermal Hall, spin Nernst, Drude, Berry-curvature dipole, intrinsic (quantum-metric) terms; statistical drive or Luttinger's gravitational potential |
 | **Geometries** | bulk, ribbons, tori and flakes with the real temperature on every site (no gradient expansion); flakes with the order relaxed site by site |
 | **Local heating** | the heat a laser spot deposits, solved self-consistently on the lattice for both domains; harmonics of the second-order response around a spot (three-fold trefoil, strain dipole); the continuum pattern of a heated membrane |
@@ -133,7 +133,7 @@ boson with a quadratic Hamiltonian (phonons in the `(a, a†)` basis, cavity pho
 
 ```toml
 [model]
-hamiltonian = "quadratic"       # "spins" (default) | "quadratic"; "phonons" next
+hamiltonian = "quadratic"       # "spins" (default) | "quadratic" | "phonons"
 statistics = "bose"             # "fermi" with the fermionic engine (next version)
 
 [[onsite]]                      # eps a†_i a_i
@@ -153,6 +153,31 @@ number = [1, 1]
 No order is given in `[lattice]`. Tests write the magnon Hamiltonians of the ferromagnet (complex hoppings) and of
 the Néel antiferromagnet (pairing) as quadratic models and recover their thermal Hall and second-order coefficients.
 `examples/bosons_quadratic.toml`: honeycomb bosons with a Haldane phase and pairing.
+
+**Phonons.** `[model] hamiltonian = "phonons"` builds harmonic phonons from masses and force constants and runs
+them through the same engine (a bosonic BdG problem in the basis `a = (sqrt(w0) q + i pi / sqrt(w0)) / sqrt(2)`,
+`q = sqrt(m) u`, whose frequencies do not depend on `w0`):
+
+```toml
+[model]
+hamiltonian = "phonons"
+
+[phonons]
+masses = [1.0, 1.3]             # one per site
+directions = "xyz"              # displacements kept: "xyz", "xy" (in plane) or "z" (flexural)
+
+[[force]]                       # springs on a shell (or bonds, direction, sites filters as for interactions)
+shell = 1
+longitudinal = 1.0              # k_L (e.du)^2
+transverse = 0.3                # k_T (e_perp.du)^2, in plane
+out_of_plane = 0.2              # k_Z (z.du)^2
+# or explicit blocks: bonds = [[i, j, n1, n2, 9 components of Phi_ij]]
+```
+
+The on-site blocks follow from the acoustic sum rule; the acoustic branches vanish at k = 0 and the k grids are
+shifted. Phonons carry heat (no spin charge). Tests: the square-lattice dispersion is exact; for an hBN-like
+monolayer (no inversion) time reversal forbids the thermal Hall effect and the tau^2 and tau^0 second-order terms,
+C3 forbids the Berry-curvature dipole, and a uniaxial strain opens it (`examples/phonons_hbn.toml`).
 
 **DMI orientation.** With `shell`, the sign `nu_ij = ±1` of each bond follows the Kane–Mele convention:
 `nu_ij = sign[(d1 × d2)_z]`, where `d1, d2` go from `i` to the common nearest neighbour and from there to `j`. If a
@@ -431,6 +456,7 @@ pytest                    # the paper's tables, gradient vs force, MnPS3 in W/m,
 | `kagome_afm_breathing.toml` | non-collinear with broken inversion: nonreciprocal magnons and a second-order heat current at finite tau |
 | `lieb_ferrimagnet.toml` | Lieb ferrimagnet: one magnon branch of each spin plus an exactly flat band |
 | `kitaev_honeycomb.toml` | Kitaev magnet in a [111] field (cubic frame): topological magnons and thermal Hall effect |
+| `phonons_hbn.toml` | phonons of an hBN-like monolayer: no Drude second-order heat (time reversal); strain opens the phonon Berry dipole |
 | `bosons_quadratic.toml` | a quadratic boson model given directly (no spins): complex hoppings and pairing |
 | `afm_honeycomb_field.toml` | the same antiferromagnet above the spin-flop: canted order (global relaxation), a disk relaxed site by site |
 | `afm_honeycomb_heater.toml` | laser heater: bulk harmonics of the trefoil and the self-consistent lattice temperature of both domains |

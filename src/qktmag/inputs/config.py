@@ -3,7 +3,8 @@ Read a TOML input file and build the magnon model.
 
 See examples/*.toml for complete, commented inputs.  Sections:
 
-  [model]          name, statistics ("bose"; "fermi" next), hamiltonian ("spins" | "quadratic"), S, quantum_anisotropy
+  [model]          name, statistics ("bose"; "fermi" next), hamiltonian ("spins" | "quadratic" | "phonons"), S,
+                   quantum_anisotropy
   [lattice]        a1, a2, sites, names (optional), and the order: spins (+1 / -1 per site, collinear along z)
                    or directions (3-vectors) or angles ([theta, phi] in degrees) for a non-collinear order;
                    or type = "square" | "square_neel" | "triangular" | "honeycomb" | "kagome" | "lieb"
@@ -23,6 +24,8 @@ See examples/*.toml for complete, commented inputs.  Sections:
        or bonds [i, j, n1, n2, Dx, Dy, Dz].
   hamiltonian = "quadratic": [[onsite]] site, eps; [[hopping]] / [[pairing]] bonds = [[i, j, n1, n2, re, im]];
                    [charges] name = per-site list (no spins, no [lattice] order)
+  hamiltonian = "phonons": [phonons] masses, directions, w0; [[force]] longitudinal / transverse / out_of_plane
+                   springs on a shell or bonds, or explicit 3x3 blocks (acoustic sum rule applied)
   [calculation]    geometry, temperatures, N, ... and one table per calculation ([bulk], [ribbon], [flake], [light])
   [output]         folder, plots
 """
@@ -311,6 +314,35 @@ def _quadratic_from_config(cfg, lat, name, statistics):
         raise ConfigError(str(e))
 
 
+def _phonons_from_config(cfg, lat, name):
+    """[phonons] masses, directions ('xyz' | 'xy' | 'z'), w0;  [[force]] springs (longitudinal, transverse,
+    out_of_plane) on a shell or explicit bonds, or explicit blocks bonds = [[i, j, n1, n2, 9 components]]."""
+    from ..models.phonons import build_phonons, spring_block
+    ph = _need(cfg, "phonons", "root")
+    masses = _need(ph, "masses", "phonons")
+    blocks = []
+    for k, it in enumerate(_need(cfg, "force", "root"), 1):
+        if "bonds" in it and any(len(b) == 13 for b in it["bonds"]):
+            for b in it["bonds"]:
+                if len(b) != 13:
+                    raise ConfigError(f"[[force]] #{k}: explicit blocks need [i, j, n1, n2, 9 components]")
+                i, j, n1, n2 = (int(x) for x in b[:4]); X = np.asarray(b[4:], float).reshape(3, 3)
+                blocks.append((i, j, n1, n2, X)); blocks.append((j, i, -n1, -n2, X.T))
+            continue
+        kL, kT, kZ = (float(it.get(x, 0.0)) for x in ("longitudinal", "transverse", "out_of_plane"))
+        if not (kL or kT or kZ):
+            raise ConfigError(f"[[force]] #{k}: give longitudinal, transverse and/or out_of_plane spring constants")
+        for (i, j, n1, n2, _) in _bonds(lat, {**it, "type": "heisenberg"}, k):
+            blocks.append((i, j, n1, n2, spring_block(lat.bond_vector(i, j, n1, n2), kL, kT, kZ)))
+    dirs = ph.get("directions", "xyz")
+    if dirs not in ("xyz", "xy", "z"):
+        raise ConfigError("[phonons] directions: 'xyz', 'xy' or 'z'")
+    try:
+        return build_phonons(lat, masses, blocks, directions=dirs, w0=float(ph.get("w0", 1.0)), name=name)
+    except ValueError as e:
+        raise ConfigError(f"[phonons]: {e}")
+
+
 def model_from_config(cfg):
     m = cfg.get("model", {})
     L = _need(cfg, "lattice", "root")
@@ -318,12 +350,14 @@ def model_from_config(cfg):
     statistics = m.get("statistics", "bose"); ham = m.get("hamiltonian", "spins")
     if statistics not in ("bose", "fermi"):
         raise ConfigError("[model] statistics: 'bose' or 'fermi'")
-    if ham not in ("spins", "quadratic"):
-        raise ConfigError("[model] hamiltonian: 'spins' or 'quadratic' ('phonons' in a later version)")
+    if ham not in ("spins", "quadratic", "phonons"):
+        raise ConfigError("[model] hamiltonian: 'spins', 'quadratic' or 'phonons'")
     if ham == "quadratic":
         return _quadratic_from_config(cfg, lat, m.get("name", "quadratic model"), statistics)
     if statistics != "bose":
-        raise ConfigError("[model] spins give magnons: statistics = 'bose'")
+        raise ConfigError(f"[model] hamiltonian = '{ham}' describes bosons: statistics = 'bose'")
+    if ham == "phonons":
+        return _phonons_from_config(cfg, lat, m.get("name", "phonons"))
     dirs, spins = _directions(L, lat.n)
     S = float(m.get("S", 1.0))
     qa = bool(m.get("quantum_anisotropy", True))

@@ -1,0 +1,40 @@
+# Phonons of an hBN-like honeycomb monolayer (two different masses, no inversion), as a bosonic BdG model with the
+# same engine as magnons.  Time reversal forbids the tau^2 (Drude) and tau^0 parts of the second-order heat current
+# and the thermal Hall effect; C3 forbids the Berry-curvature dipole (tau^1).  Uncomment the strain to open it.
+# Units: hbar = 1; frequencies sqrt(k/m) in the energy unit of the input.
+
+[model]
+name = "hBN-like phonons"
+hamiltonian = "phonons"
+
+[lattice]
+type = "honeycomb"                # sites A (mass 1), B (mass 1.3)
+
+[phonons]
+masses = [1.0, 1.3]
+directions = "xyz"                # in-plane (LA, TA, optical) and flexural branches; "xy" or "z" to keep part
+w0 = 1.0                          # reference frequency of the (a, a^dag) basis (does not change the results)
+
+[[force]]                         # nearest-neighbour springs; the acoustic sum rule fixes the on-site blocks
+shell = 1
+longitudinal = 1.0
+transverse = 0.3
+out_of_plane = 0.2
+
+# [[force]]                       # uniaxial strain: stiffer bonds along y (breaks C3, opens the phonon Berry dipole)
+# shell = 1
+# direction = [0.0, 1.0]
+# longitudinal = 0.1
+
+[calculation]
+temperatures = [0.3, 0.5, 1.0]
+
+[bulk]
+N = 60
+observables = ["heat"]
+drives = ["gradient"]
+orders = [1, 2]
+
+[output]
+folder = "results/phonons_hbn"
+plots = true

@@ -37,7 +37,7 @@ def run_bulk(model, cfg, Ts, folder):
     sh = C.grid_shift(model)
     g = QKTGrid(model, N=N, shift=sh)
     if sh:
-        _log("  zero modes at k = 0 (Goldstone): k grid shifted by half a step; check convergence in N")
+        _log("  zero modes at k = 0 (Goldstone or acoustic): k grid shifted by half a step; check convergence in N")
     Emax = float(np.max(np.abs(g.L)))
     if 2 in orders and g.min_gap < 1e-2 * Emax:
         _log(f"  warning: near-degenerate bands (smallest interband gap {g.min_gap:.2g}, band top {Emax:.3g}): the "

@@ -47,7 +47,7 @@ def cmd_check(cfg):
     _log(f"stable     : yes (min eigenvalue of H(k) = {emin:.4g})")
     sh = C.grid_shift(model)
     if sh:
-        _log("note       : zero modes at k = 0 (Goldstone); k grids are shifted by half a step")
+        _log("note       : zero modes at k = 0 (Goldstone or acoustic); k grids are shifted by half a step")
     g = QKTGrid(model, N=48, shift=sh)
     E = np.abs(g.L)
     _log(f"{'magnons' if model.get('directions') is not None else 'bands':11s}: gap = {E.min():.6g}, top of the band = "
