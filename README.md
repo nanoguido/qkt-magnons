@@ -3,24 +3,24 @@
 **Quantum kinetic theory of magnon heat, spin and light responses in collinear and non-collinear magnets.**
 
 Describe a magnet in a plain-text file (lattice, spins, interactions) and choose the responses you want. `qkt`
-builds the spin-wave Hamiltonian, solves the quantum kinetic equation order by order and writes tables and figures:
+builds the spin-wave Hamiltonian, solves the quantum kinetic equation order by order and writes tables and figures.
 
-* **Thermal transport, linear and second order** in the temperature gradient: thermal Hall and spin Nernst
-  coefficients, Drude terms, the Berry-curvature dipole and the intrinsic (quantum-metric) response.
-* **Two drives**: a real temperature gradient (statistical drive, reproduces the Boltzmann equation) or Luttinger's
-  gravitational potential (mechanical drive). The two agree at linear order and differ at second order, also when
-  both relax at the same rate.
-* **Three geometries**: the bulk, ribbons with the real temperature profile on every site, and finite flakes, all
-  without a gradient expansion.
-* **Light**: absorption and DC (shift and injection) photocurrents of spin or heat.
-* **Local heating**: the heat a laser spot deposits in a finite piece, solved self-consistently on the lattice, and
-  the harmonics (three-fold trefoil, strain dipole) of the second-order response around a spot.
-* **Beyond a constant relaxation time** in finite geometries: energy-dependent rates tau(eps) (Gilbert damping),
-  the Kubo-Mori local equilibrium, and an energy-conserving magnon-magnon channel.
-* **Non-collinear orders**, including canted phases in a field and orders relaxed site by site with free edges.
+| | what you get |
+|---|---|
+| **Magnets** | any 2D lattice with a basis; collinear or non-collinear orders (BdG); Heisenberg, DMI (out of and in plane), several single-ion anisotropies, fields; ground states found by global minimization (spin-flop, canted phases) |
+| **Thermal transport** | linear and second order in the temperature gradient: thermal Hall, spin Nernst, Drude, Berry-curvature dipole, intrinsic (quantum-metric) terms; statistical drive or Luttinger's gravitational potential |
+| **Geometries** | bulk, ribbons, tori and flakes with the real temperature on every site (no gradient expansion); flakes with the order relaxed site by site |
+| **Local heating** | the heat a laser spot deposits, solved self-consistently on the lattice for both domains; harmonics of the second-order response around a spot (three-fold trefoil, strain dipole); the continuum pattern of a heated membrane |
+| **Collisions** | constant tau, energy-dependent tau(eps) (Gilbert), Kubo-Mori local equilibrium, an energy-conserving magnon-magnon channel |
+| **Light** | absorption and DC (shift and injection) photocurrents of spin or heat |
 
-The method and its conventions are those of G. Sáez, A. Qaiumzadeh and R. E. Troncoso, *Pure nonlinear transverse magnon heat current in a honeycomb antiferromagnet at zero field* (2026). The test suite reproduces Tables III and IV of that
-paper.
+**New in 0.4.0:** field sweeps through the spin-flop (`examples/afm_honeycomb_field.toml`), flakes relaxed site by
+site with free edges, tau(eps) and energy-conserving collisions, and the laser heater (`examples/afm_honeycomb_heater.toml`,
+`qktmag.heater`). See `CHANGELOG.md`.
+
+The method and its conventions are those of G. Sáez, A. Qaiumzadeh and R. E. Troncoso, *Zero-field nonlinear magnon
+thermal Hall effect in PT-symmetric antiferromagnets* (2026). The test suite reproduces the numbers of that paper
+(its intrinsic-sector and symmetry tables).
 
 ## Install
 
@@ -207,7 +207,7 @@ smaller exchange field), unlike `Flake`, which keeps the bulk on-site energy on 
   conservation).
 * `exact_tau = [1.0, 5.0]`: also the second-order coefficient at these relaxation times without the `tau` expansion
   (statistical drive), in `bulk.json`.
-* `decompose = true`: `kappa^(0)` of `component` (default `"x;yy"`) split by its origin, as in Table III of the
+* `decompose = true`: `kappa^(0)` of `component` (default `"x;yy"`) split by its origin, as in the sector table of the
   paper: sectors `do`, `od`, `oo`, `M` of the driven density matrix and the current `W` of the local equilibrium,
   itself split into dispersion, quantum metric and metric dipole; for heat also the geometric split of the whole
   `kappa^(0)` (metric, metric dipole, dispersion, rest), as in Fig. 2(g) -> `bulk_kappa0_sectors_<observable>.csv`.
@@ -327,7 +327,7 @@ print(kappa[2][0, 1, 1], kappa[0][0, 1, 1])     # Drude and intrinsic kappa_{x;y
 
 ```bash
 pip install -e ".[test]"
-pytest                    # Tables III-IV of the paper, gradient vs force, MnPS3 in W/m, ribbon -> bulk
+pytest                    # the paper's tables, gradient vs force, MnPS3 in W/m, ribbon -> bulk, heater, spin-flop
 ```
 
 ## Examples
@@ -368,7 +368,8 @@ per panel; `paper/README.md` describes them.
 
 ## How to cite
 
-If you use this code, please cite G. Sáez, A. Qaiumzadeh and R. E. Troncoso, *Pure nonlinear transverse magnon heat current in a honeycomb antiferromagnet at zero field* (2026).
+If you use this code, please cite G. Sáez, A. Qaiumzadeh and R. E. Troncoso, *Zero-field nonlinear magnon thermal Hall
+effect in PT-symmetric antiferromagnets* (2026).
 
 ## License
 
