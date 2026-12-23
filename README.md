@@ -318,6 +318,35 @@ smaller exchange field), unlike `Flake`, which keeps the bulk on-site energy on 
   `temperature = "K"` reads the temperatures of `[calculation]` in kelvin. See `examples/mnps3.toml`.
 | `[light]` | `omega` (number, list or `{start, stop, num}`), `polarization` (`"x"`, `"y"`, `"sigma+"`, `"sigma-"`), `gamma`, `observables`, `N` |
 
+## Symmetry analysis
+
+```bash
+qkt symmetry examples/afm_honeycomb.toml      # -> results/afm_honeycomb/symmetry.txt
+```
+
+finds the magnetic point group of the model and applies Neumann's principle to every response tensor, separately
+for each power of the relaxation time (time reversal maps tau -> -tau, so an antiunitary operation multiplies
+kappa^(n) by (-1)^n). For the Néel antiferromagnet of the paper:
+
+```
+magnetic point group: 24 operations  (C3z, My, P', Mz, ...)
+heat current, second order (kappa_{c;ab}):
+  tau^2: 1 independent (x;xx); x;yy = - x;xx; y;xy = - x;xx      <- the trefoil
+  tau^1: all components vanish                                  <- PT
+  tau^0: 1 independent (x;xx); x;yy = - x;xx; y;xy = - x;xx
+```
+
+The candidate operations are the rotations, mirrors, inversion and the horizontal mirror that map the lattice onto
+itself, with and without time reversal; each is checked on the data that define the model (moments, exchange
+tensors, single-ion terms and field for spins; masses and force constants for phonons; hoppings and pairings for
+quadratic models). For spin models it also finds the **spin point group**, with spin rotations independent of the
+lattice, which gives the extra zeros of models whose couplings do not tie spins and lattice completely (the
+effective time reversal `Theta = T C2x(spin)` of the antiferromagnet without DMI). Neumann's principle gives what
+symmetry allows; the theory can add zeros of its own (the tau^1 term is a Berry-curvature dipole, a vector, which C3
+removes even where symmetry would allow a three-fold tau^1 term). A test checks, for several models, that every
+component symmetry forbids vanishes in the computed tensors. In Python: `symmetry.magnetic_point_group(model)`,
+`symmetry.spin_point_group(model)`, `symmetry.table(ops, "heat", order=2)`, `symmetry.report(ops)`.
+
 ## Conventions and units
 
 * `hbar = k_B = 1`. Energies and temperatures are in the unit of the couplings (e.g. J1, or meV); lengths in the unit
@@ -422,9 +451,11 @@ src/qktmag/
                heater.py          local heating of finite pieces, collisions, heat balance
   analysis/    tools.py           decompositions, edges, harmonics, continuum heater, units
                literature.py      formulas of other works
+  symmetry/    group.py           magnetic and spin point groups of a model
+               neumann.py         allowed tensor components per power of tau
   exporters/   tables.py          JSON and CSV
                figures.py         figures (png, pdf)
-  cli/         main.py            qkt check | bands | run (parse and dispatch)
+  cli/         main.py            qkt check | bands | run | symmetry (parse and dispatch)
                runners.py         one function per calculation table of the input file
 ```
 

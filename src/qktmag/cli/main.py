@@ -4,6 +4,7 @@ Command line interface.
     qkt check  input.toml     model summary, bonds per shell, magnon gap, stability
     qkt bands  input.toml     magnon bands along a high-symmetry path (Gamma-M-K-Gamma, Gamma-X-M-Gamma, ...)
     qkt run    input.toml     every calculation table present in the file ([bulk], [ribbon], [flake], [heater], [light])
+    qkt symmetry input.toml   magnetic (and spin) point group; allowed response components per power of tau
 
 The runners (one per table) are in runners.py; files are written by qktmag.exporters.
 """
@@ -107,6 +108,34 @@ def cmd_bands(cfg, folder):
 # ------------------------------------------------------------------ calculations
 
 
+def cmd_symmetry(cfg, folder):
+    """Magnetic point group and, for spin models, the spin point group; Neumann's principle per power of tau."""
+    from .. import symmetry as SY
+    import copy
+    c = copy.deepcopy(cfg)
+    if c.get("model", {}).get("hamiltonian", "spins") == "spins":
+        c.setdefault("model", {})["bdg"] = True              # the classical data (bonds, moments) are needed
+    model = C.model_from_config(c)
+    obs = ("heat", "spin") if model.get("Sz") is not None else ("heat",)
+    ops = SY.magnetic_point_group(model)
+    text = [SY.report(ops, obs, title="magnetic point group")]
+    if model.get("classical") is not None:
+        sops = SY.spin_point_group(model)
+        same = all(SY.table(ops, o_, order=r) == SY.table(sops, o_, order=r) for o_ in obs for r in (1, 2))
+        if not same:
+            text.append("")
+            text.append(SY.report(sops, obs, title="spin point group (spin rotations independent of the lattice; "
+                                                    "extra zeros of this model's couplings)"))
+    text.append("")
+    text.append("Neumann's principle gives the components symmetry allows; a theory can add zeros of its own (e.g. the "
+                "tau^1 term is a Berry-curvature dipole, a vector, which C3 removes).")
+    out = "\n".join(text)
+    _log(out)
+    with open(os.path.join(folder, "symmetry.txt"), "w") as f:
+        f.write(out + "\n")
+    _log(f"[symmetry] -> {os.path.join(folder, 'symmetry.txt')}")
+
+
 def cmd_run(cfg, folder):
     model = cmd_check(cfg)
     Ts = C.temperatures(cfg.get("calculation", {}).get("temperatures", 1.0))
@@ -129,7 +158,7 @@ def main(argv=None):
     import matplotlib
     matplotlib.use("Agg")                    # files only; the library itself leaves the backend alone (Jupyter)
     ap = argparse.ArgumentParser(prog="qkt", description="Quantum kinetic theory of magnon heat, spin and light responses")
-    ap.add_argument("command", choices=["check", "bands", "run"])
+    ap.add_argument("command", choices=["check", "bands", "run", "symmetry"])
     ap.add_argument("input", help="TOML input file")
     ap.add_argument("-o", "--output", help="output folder (default: [output] folder, or results/<input name>)")
     a = ap.parse_args(argv)
@@ -142,6 +171,8 @@ def main(argv=None):
             cmd_check(cfg)
         elif a.command == "bands":
             cmd_bands(cfg, folder)
+        elif a.command == "symmetry":
+            cmd_symmetry(cfg, folder)
         else:
             cmd_run(cfg, folder)
     except C.ConfigError as e:

@@ -31,6 +31,8 @@ def build_quadratic(lat: Lattice, onsite=(), hoppings=(), pairings=(), charges=N
     if statistics != "bose":
         raise NotImplementedError("statistics = 'fermi' arrives with the fermionic engine (next version)")
     n = lat.n
+    onsite, hoppings, pairings = list(onsite), list(hoppings), list(pairings)
+    data = dict(onsite=onsite, hoppings=hoppings, pairings=pairings)
     M, P = {}, {}
 
     def acc(D, R, i, j, v):
@@ -54,10 +56,11 @@ def build_quadratic(lat: Lattice, onsite=(), hoppings=(), pairings=(), charges=N
         ch = {k: np.diag(np.r_[q, q]) for k, q in charges.items()}
         species = Species(statistics, metric, ch, nambu=0.5)
         return QuadraticModel(lattice=lat, hoppings=dict(zip(Rs, mats)), positions=np.vstack([lat.sites, lat.sites]),
-                              species=species, name=name, bdg=True)
+                              species=species, name=name, bdg=True, extra=dict(quadratic=data))
     for R, X in M.items():                                    # number conserving: Hermiticity H(R)^dag = H(-R)
         mR = (-R[0], -R[1])
         if mR not in M or not np.allclose(X.conj().T, M[mR], atol=1e-12):
             raise RuntimeError("quadratic model is not Hermitian (internal error)")
     species = Species(statistics, np.eye(n), {k: np.diag(q) for k, q in charges.items()}, nambu=1.0)
-    return QuadraticModel(lattice=lat, hoppings=M, positions=lat.sites.copy(), species=species, name=name, bdg=False)
+    return QuadraticModel(lattice=lat, hoppings=M, positions=lat.sites.copy(), species=species, name=name, bdg=False,
+                          extra=dict(quadratic=data))

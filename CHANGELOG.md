@@ -2,6 +2,13 @@
 
 ## Unreleased (0.5.0)
 
+* Symmetry analysis (`qktmag.symmetry`, `qkt symmetry input.toml`): the magnetic point group of a spin, phonon or
+  quadratic model, found by checking every lattice-compatible operation (with and without time reversal) on the
+  data that define the model; the spin point group of spin models (spin rotations independent of the lattice); and
+  Neumann's principle for the linear and second-order tensors per power of tau. Tests: the Néel antiferromagnet
+  (24 operations; the trefoil; no tau^1), field (Hall opens), strain (C3 broken), no DMI (Theta = T C2x(spin) kills
+  the Drude and intrinsic terms), phonons (time reversal), and the computed tensors vanish wherever symmetry forbids.
+
 * `type = "exchange"`: general 3x3 exchange tensors, in the crystal frame (`J`, `Jz`, `Jxx` ... `Jzz`), in the cubic
   frame of Kitaev materials (`frame = "kitaev"`: `J`, `K`, `Gamma`, `Gamma_p`, bond type from the bond direction) or
   explicit per bond. `heisenberg` and `dmi` remain as shortcuts. Tests: `J` alone and `J = Jz` equal Heisenberg;

@@ -48,6 +48,7 @@ def build_phonons(lat: Lattice, masses, blocks, directions="xyz", w0=1.0, name="
         raise ValueError("masses must be positive")
     comp = [_IDX[c] for c in directions]
     nd = len(comp); dim = n * nd
+    blocks = list(blocks)
     Phi = {}
 
     def add(R, i, j, X):
@@ -76,5 +77,6 @@ def build_phonons(lat: Lattice, masses, blocks, directions="xyz", w0=1.0, name="
     species = Species("bose", metric, {}, nambu=0.5)
     model = QuadraticModel(lattice=lat, hoppings=dict(zip(Rs, mats)), positions=np.vstack([pos, pos]),
                            species=species, name=name, bdg=True)
-    model.extra.update(masses=m.copy(), displacements=directions, w0=w0)
+    model.extra.update(masses=m.copy(), displacements=directions, w0=w0,
+                       force_blocks=[(int(i), int(j), int(a), int(b), np.asarray(X, float)) for i, j, a, b, X in blocks])
     return model
