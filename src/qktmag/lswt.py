@@ -20,6 +20,8 @@ supplied separately (the kinetic engine adds them through its covariant derivati
 from dataclasses import dataclass
 import numpy as np
 
+from .types.model import QuadraticModel, Species
+
 from .lattice import Lattice
 
 
@@ -164,12 +166,7 @@ def build_model(lat: Lattice, spins, S, interactions, K=None, B=None, quantum_an
             q.add(Bi * s[i], Op(i, o, True), Op(i, o, False))   # -B S^z = -B s (S - n) -> + B s n
 
     nvec, mats = q.bloch()
-    Rcart = nvec[:, :1] * lat.a1 + nvec[:, 1:] * lat.a2     # (nR, 2)
-
-    def H(k):
-        ph = np.exp(1j * np.einsum("...i,ri->...r", k, Rcart))
-        return np.einsum("...r,rab->...ab", ph, mats)
-
     eta = np.diag(s.astype(float))
-    return dict(H=H, metric=eta, pos=lat.sites.copy(), Sz=-eta, nambu=1.0, lattice=lat, name=name,
-                hoppings={tuple(int(x) for x in R): M for R, M in zip(nvec, mats)})
+    species = Species(statistics="bose", metric=eta, charges={"spin": -eta}, nambu=1.0)
+    return QuadraticModel(lattice=lat, hoppings={tuple(int(x) for x in R): M for R, M in zip(nvec, mats)},
+                          positions=lat.sites.copy(), species=species, name=name, bdg=False)

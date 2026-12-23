@@ -1,6 +1,6 @@
 """
-Physical response coefficients in the conventions of G. Saez, A. Qaiumzadeh and R. E. Troncoso, "Pure nonlinear
-transverse magnon heat current in a honeycomb antiferromagnet at zero field" (2026):
+Physical response coefficients in the conventions of G. Saez, A. Qaiumzadeh and R. E. Troncoso, "Zero-field
+nonlinear magnon thermal Hall effect in PT-symmetric antiferromagnets" (2026):
 
   * per unit cell (densities multiplied by the cell area), hbar = k_B = 1;
   * heat current   j^E = -kappa grad T                       (linear),

@@ -517,6 +517,8 @@ def cmd_run(cfg, folder):
 
 
 def main(argv=None):
+    import matplotlib
+    matplotlib.use("Agg")                    # files only; the library itself leaves the backend alone (Jupyter)
     ap = argparse.ArgumentParser(prog="qkt", description="Quantum kinetic theory of magnon heat, spin and light responses")
     ap.add_argument("command", choices=["check", "bands", "run"])
     ap.add_argument("input", help="TOML input file")

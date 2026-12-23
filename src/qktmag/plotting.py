@@ -9,7 +9,6 @@ import os
 
 import numpy as np
 import matplotlib as mpl
-mpl.use("Agg")
 import matplotlib.pyplot as plt
 
 COLOR = {"heat": "#eb6834", "spin": "#2166ac", "light": "#1b9e77"}

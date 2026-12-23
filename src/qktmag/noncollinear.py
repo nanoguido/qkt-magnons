@@ -43,6 +43,7 @@ current is that of this component, see `spin_axis`).
 import numpy as np
 
 from .lattice import Lattice
+from .types.model import QuadraticModel, Species
 
 
 # ------------------------------------------------------------------ single-ion terms
@@ -272,11 +273,14 @@ def build_model(lat: Lattice, dirs, S, bonds, K=None, axes=None, B=None, quantum
     eta = np.diag(np.r_[np.ones(n), -np.ones(n)])
     sz = -(dirs @ (np.asarray(spin_axis, float) / np.linalg.norm(spin_axis)))
     Sz = np.diag(np.r_[sz, sz])
-    return dict(H=H, metric=eta, pos=np.vstack([lat.sites, lat.sites]), Sz=Sz, nambu=0.5, lattice=lat, name=name,
-                bdg=True, directions=dirs, hoppings={R: Mx for R, Mx in zip(Rs, mats)},
-                classical=dict(bonds=bonds, S=S, K=K, axes=axes, B=B, terms=terms,
-                               quantum_anisotropy=quantum_anisotropy, spin_axis=np.asarray(spin_axis, float)),
-                light=light)
+    species = Species(statistics="bose", metric=eta, charges={"spin": Sz}, nambu=0.5)
+    return QuadraticModel(lattice=lat, hoppings={R: Mx for R, Mx in zip(Rs, mats)},
+                          positions=np.vstack([lat.sites, lat.sites]), species=species, name=name, bdg=True,
+                          directions=dirs,
+                          classical=dict(bonds=bonds, S=S, K=K, axes=axes, B=B, terms=terms,
+                                         quantum_anisotropy=quantum_anisotropy,
+                                         spin_axis=np.asarray(spin_axis, float)),
+                          light=light)
 
 
 def edge_torque(model, cells):
