@@ -323,6 +323,30 @@ kappa = responses.second_order(g, T=1.0, observable="heat", drive="gradient")
 print(kappa[2][0, 1, 1], kappa[0][0, 1, 1])     # Drude and intrinsic kappa_{x;yy}
 ```
 
+## Code layout
+
+```
+src/qktmag/
+  inputs/      config.py          read and validate the TOML file, build the model
+  models/      model.py           QuadraticModel and Species: the contract every builder returns
+               lattice.py         lattices, presets, neighbour shells
+               spins/             collinear.py (reduced basis), noncollinear.py (BdG, ground states)
+  engines/     kinetic.py         the quantum kinetic equation on a k grid (QKTGrid), occupations, light
+               responses.py       linear and second-order coefficients, magnetization, photocurrents
+  geometries/  realspace.py       ribbons, tori, flakes (Flake, RelaxedFlake)
+               heater.py          local heating of finite pieces, collisions, heat balance
+  analysis/    tools.py           decompositions, edges, harmonics, continuum heater, units
+               literature.py      formulas of other works
+  exporters/   figures.py         tables and figures
+  cli/         main.py            qkt check | bands | run
+```
+
+Dependencies go one way: `inputs -> models -> engines -> geometries / analysis -> exporters`, and the command line
+only orchestrates. The engines see only the `QuadraticModel` and its `Species` (statistics, metric, charges), so a
+new kind of particle needs only a new builder. The flat module names of earlier versions (`qktmag.engine`,
+`qktmag.realspace`, `qktmag.config`, ...) still work. In Jupyter, `import qktmag` and display a model to see its
+summary; the library leaves the matplotlib backend alone (inline figures).
+
 ## Tests
 
 ```bash

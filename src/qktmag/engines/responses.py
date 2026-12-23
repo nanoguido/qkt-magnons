@@ -1,0 +1,195 @@
+"""
+Physical response coefficients in the conventions of G. Saez, A. Qaiumzadeh and R. E. Troncoso, "Zero-field
+nonlinear magnon thermal Hall effect in PT-symmetric antiferromagnets" (2026):
+
+  * per unit cell (densities multiplied by the cell area), hbar = k_B = 1;
+  * heat current   j^E = -kappa grad T                       (linear),
+                   j^E_c = -sum_n tau^n kappa^(n)_cab d_aT d_bT (second order);
+  * spin current: the same with alpha; spin counted in units of -hbar z (the spin each magnon removes from the
+    order; a magnon on a spin-up site counts +1);
+  * "transport" coefficients: the curl of the magnetization is removed (linear: local + d_T M; second order:
+    the current of the local equilibrium, the Moyal term, is included).
+
+Drives: 'gradient' (real temperature gradient, statistical drive; reproduces the Boltzmann equation) or
+'force' (Luttinger gravitational potential, mechanical drive).
+"""
+import itertools
+import numpy as np
+from scipy.special import spence
+
+from . import kinetic as E
+
+XY = "xy"
+
+
+def _sign(observable):
+    if observable not in ("heat", "spin"):
+        raise ValueError("observable must be 'heat' or 'spin'")
+    return 1.0 if observable == "heat" else -1.0
+
+
+# ------------------------------------------------------------------ band geometry and magnetization
+def geometry(g):
+    """Signed energies L, interband Berry curvature Omega^xy_{mu nu} and Q^xx (eigenbasis of K)."""
+    Vt = [g.to_qp(g.V[a]) for a in (0, 1)]
+    r = [np.where(g.offmask, Vt[a] / np.where(g.offmask, 1j * g.Lqp, 1.0), 0) for a in (0, 1)]
+    Q = r[0] * np.swapaxes(r[1], -1, -2)
+    return g.L, -2 * np.imag(Q), r[0] * np.swapaxes(r[0], -1, -2)
+
+
+def magnetization(g, T, observable="heat"):
+    """Equilibrium energy (heat) or spin-current magnetization per cell, closed band formula.
+    Spin: every band carries the spin charge q_n = -(T^-1 Q T)_nn (q = 1 for all bands in the reduced basis, where
+    Q = -1); the formula needs a conserved spin (Q commuting with K), i.e. a collinear order."""
+    L, Om, _ = geometry(g)
+    s = np.sign(L); e = np.abs(L)
+    Lm, Ln = L[..., :, None], L[..., None, :]
+    q = 1.0
+    if observable == "spin":
+        Qt = g.to_qp(np.broadcast_to(g.Q, g.K.shape).astype(complex))
+        if np.max(np.abs(Qt - np.where(g.offmask, 0.0, Qt))) > 1e-8 * max(1.0, np.max(np.abs(Qt))):
+            raise ValueError("spin magnetization: S^z is not conserved (non-collinear order); not defined")
+        q = -np.real(np.diagonal(Qt, axis1=-2, axis2=-1))[..., None, :]          # charge of band n
+    w = 0.25 * (Ln ** 2 - Lm ** 2) if observable == "heat" else 0.5 * q * (Ln - Lm)
+    m = np.sum(w * Om, -1); Omu = np.sum(Om, -1)
+    rho = E.bose(e, T); x = e / T
+    I0 = T * np.log1p(rho)
+    I1 = T ** 2 * (x * np.log1p(rho) + spence(1 - rho / (1 + rho)))
+    integ = s * I1 if observable == "heat" else q[..., 0, :] * I0 if np.ndim(q) else q * I0
+    return float(np.sum(s * rho * m - Omu * integ)) * g.meas * g.cell_area * g.nambu
+
+
+# ------------------------------------------------------------------ linear response
+def linear(g, T, observable="heat", drive="gradient"):
+    """
+    Linear coefficients per cell:
+      hall       : transport Hall coefficient (kappa_xy or alpha_xy), magnetization current removed
+                   (nan for spin when S^z is not conserved, a non-collinear order)
+      hall_local : the same before removing it
+      drude_xx   : longitudinal coefficient per tau (kappa_xx / tau)
+    """
+    sg = _sign(observable); A = g.cell_area
+    conv = lambda v: (v / T) * sg * A
+    if drive == "gradient":
+        dxx, _ = g.linear_realgrad(T, 0, 0, kind=observable)
+        _, lxy = g.linear_realgrad(T, 0, 1, kind=observable)
+        _, lyx = g.linear_realgrad(T, 1, 0, kind=observable)
+        hall_local = 0.5 * (conv(lxy) - conv(lyx))
+        h = 0.01 * T
+        try:
+            corr = (magnetization(g, T + h, observable) - magnetization(g, T - h, observable)) / (2 * h)
+        except ValueError:                       # spin not conserved (non-collinear order): no magnetization
+            corr = float("nan")
+    elif drive == "force":
+        dxx, _ = g.linear(T, 0, 0, kind=observable)
+        _, lxy = g.linear(T, 0, 1, kind=observable)
+        _, lyx = g.linear(T, 1, 0, kind=observable)
+        hall_local = 0.5 * (conv(lxy) - conv(lyx))
+        if observable == "spin":
+            try:
+                corr = magnetization(g, T, "spin") / T
+            except ValueError:
+                corr = float("nan")
+        else:
+            # force correction beyond 2M_E/T: 2 M_Berry + M_self-rotation + sum eps n m  (SM of the paper)
+            L, Om, _ = geometry(g); s = np.sign(L); e = np.abs(L); rho = E.bose(e, T)
+            Lm, Ln = L[..., :, None], L[..., None, :]; Omu = np.sum(Om, -1)
+            I1 = T ** 2 * ((e / T) * np.log1p(rho) + spence(1 - rho / (1 + rho)))
+            S_ = lambda X: float(np.sum(X)) * g.meas * A * g.nambu
+            Mself = S_(s * rho * np.sum(0.25 * (Ln ** 2 - Lm ** 2) * Om, -1))
+            Mber = S_(-Omu * s * I1)
+            Mmom = S_(s * rho * L * np.sum(0.5 * (Ln - Lm) * Om, -1))
+            corr = (2 * Mber + Mself + Mmom) / T
+    else:
+        raise ValueError("drive must be 'gradient' or 'force'")
+    return dict(hall=hall_local + corr, hall_local=hall_local, drude_xx=conv(dxx))
+
+
+# ------------------------------------------------------------------ second order
+def moyal_tensor(g, T, observable="heat"):
+    """Current of the local equilibrium (Moyal term), C_{c;ab} per (dT)^2 in the engine convention J_c = C g_a g_b."""
+    _, d2 = g._dT_N0(T)
+    O = g.K if observable == "heat" else g.Q
+    C = np.zeros((2, 2, 2))
+    for c in (0, 1):
+        jc = 0.5 * (O @ g.V[c] + g.V[c] @ O)
+        for a, b in itertools.product((0, 1), repeat=2):
+            C[c, a, b] = -np.real(np.sum(np.trace(g.Dk(g.Dk(jc, a), b) @ d2, axis1=-2, axis2=-1))) * g.meas * g.nambu / 8
+    return C
+
+
+def _force_tau0_correction(g, T, e, c, tau_inf=200.0, relaxation="same", observable="heat"):
+    """Current of order tau^0 that the force drive adds beyond the engine, per E_T^2 (engine convention).
+    heat: [dZ + J1]_{tau -> inf} + J2 + Moyal (own current of the local state and the potential in the current
+    operator); spin: dZ only, because the Weyl symbol of the spin current, (1/2){Q, V_psi} = (1 + psi) j^S for a
+    linear psi, has no correction at the point where psi = 0.  Checked against ribbons driven by psi(y).
+    Static intracell rotor excluded."""
+    e = np.asarray(e, float); K, V = g.K, g.V
+    anti = lambda X, Y: X @ Y + Y @ X
+    comm = lambda X, Y: X @ Y - Y @ X
+    tr = lambda J, X: float(np.real(np.sum(np.trace(J @ X, axis1=-2, axis2=-1)))) * g.meas * g.nambu
+    N0 = g.N0(T)
+    j0 = 0.5 * anti(K, V[c]) if observable == "heat" else 0.5 * anti(g.Q, V[c])
+    rho1 = g.solve_exact(g.DT(N0, e), 1, tau_inf)
+    m = E.relaxation_rate(relaxation, 2)
+    Y = g.solve_exact(-1j * comm(K, rho1), m, tau_inf)
+    dZ = g.solve_exact(0.5 * sum(e[a] * anti(V[a], Y) for a in (0, 1)), m, tau_inf)
+    if observable == "spin":
+        return tr(j0, dZ)
+    J1 = -0.25j * sum(e[a] * (comm(K, g.Dk(V[c], a)) + comm(V[c], V[a])) for a in (0, 1))
+    J2 = 0.125 * sum(e[a] * e[b] * anti(V[a], g.Dk(V[c], b)) for a in (0, 1) for b in (0, 1))
+    DDN0 = sum(e[a] * e[b] * g.Dk(g.Dk(N0, a), b) for a in (0, 1) for b in (0, 1))
+    return tr(j0, dZ) + tr(J1, rho1) + tr(J2, N0) - 0.25 * tr(j0, DDN0)
+
+
+def second_order(g, T, observable="heat", drive="gradient", transport=True, relaxation="same", ordering="luttinger"):
+    """
+    Second-order coefficients per cell, kappa^(n)_{c;ab} (or alpha), n = 2 (Drude), 1 (Berry-curvature dipole),
+    0 (intrinsic), as arrays [c, a, b] symmetric in (a, b).  transport=True adds to n = 0 the current of the
+    local equilibrium (gradient) or the force's own current (force).
+    relaxation (force drive only): 'same' (default; every order relaxes at 1/tau, as the gradient, so the two drives
+    are compared on equal terms) or 'adiabatic' (order n relaxes at n/tau, as in Varshney et al.; Drude halved).
+    The statistical drive always relaxes at 1/tau towards the local equilibrium.
+    ordering (force drive only): 'luttinger' (default, K_psi = K + (1/2){K, psi}) or 'varshney' (the source term of
+    Varshney et al., PRB 108, 165412 (2023), Eq. 2, with the interband Berry connection).  The force's own current
+    (transport=True) is derived for the Luttinger ordering; with 'varshney' use transport=False (state only).
+    Returns dict {2: (2,2,2), 1: ..., 0: ...}.
+    """
+    sg = _sign(observable); A = g.cell_area
+    out = {n: np.zeros((2, 2, 2)) for n in (2, 1, 0)}
+    key = {2: "tau2", 1: "tau1", 0: "tau0"}
+    if drive == "gradient":
+        dirs = {"x": (1.0, 0.0), "y": (0.0, 1.0), "s": (1.0, 1.0)}
+        ser = {k: g.realgrad_series(T, np.array(v))["nl"] for k, v in dirs.items()}
+        for n in (2, 1, 0):
+            for c in (0, 1):
+                cur = {k: g.current(ser[k][key[n]], c, observable) for k in dirs}
+                xx, yy = cur["x"], cur["y"]; xy = 0.5 * (cur["s"] - xx - yy)
+                out[n][c] = -A * sg * np.array([[xx, xy], [xy, yy]])
+        if transport:
+            out[0] += -A * sg * moyal_tensor(g, T, observable)
+    elif drive == "force":
+        for n in (2, 1, 0):
+            for c, a, b in itertools.product((0, 1), repeat=3):
+                if b < a:
+                    continue
+                X = g.nonlinear(T, c, a, b, kind=observable, form=ordering, relaxation=relaxation)[key[n]]
+                out[n][c, a, b] = out[n][c, b, a] = -A * sg * X / T ** 2
+        if transport and ordering == "luttinger":
+            for c in (0, 1):
+                ex, ey = np.array([1.0, 0.0]), np.array([0.0, 1.0])
+                fc = lambda e: _force_tau0_correction(g, T, e, c, relaxation=relaxation, observable=observable)
+                cx, cy, cs = fc(ex), fc(ey), fc(ex + ey)
+                cxy = 0.5 * (cs - cx - cy)
+                out[0][c] += -A * sg * np.array([[cx, cxy], [cxy, cy]]) / T ** 2
+    else:
+        raise ValueError("drive must be 'gradient' or 'force'")
+    return out
+
+
+# ------------------------------------------------------------------ light
+def light(g, omega, pol, T, gamma=0.05, observable="spin"):
+    """DC photocurrent (shift + injection, engine units, field amplitude 1) and absorbed power."""
+    tot, parts = E.photocurrent(g, omega, pol, T, gamma=gamma, kind=observable, dressed=(observable == "heat"))
+    P = E.absorption(g, omega, pol, T, gamma=gamma)
+    return dict(current=tot, shift=parts["shift"], injection=parts["inj"], absorption=P)

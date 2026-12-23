@@ -18,7 +18,7 @@ from typing import Any, Callable, Dict, Optional, Tuple
 
 import numpy as np
 
-from ..lattice import Lattice
+from .lattice import Lattice
 
 
 @dataclass

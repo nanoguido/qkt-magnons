@@ -18,8 +18,8 @@ j_c = -sum_n tau^n kappa^(n)_{c;ab} d_aT d_bT, hbar = k_B = 1):
 import itertools
 import numpy as np
 
-from . import responses as R
-from . import realspace
+from ..engines import responses as R
+from ..geometries import realspace
 
 XY = "xy"
 
@@ -108,7 +108,7 @@ def kappa0_geometry(g, T, comp=(0, 1, 1)):
 
 
 def _geometry_dir(g, T, c, e):
-    from .engine import _vertex_derivatives
+    from ..engines.kinetic import _vertex_derivatives
     A = g.cell_area
     jc = 0.5 * (g.K @ g.V[c] + g.V[c] @ g.K)
     cur = lambda X: -A * float(np.real(np.sum(np.trace(jc @ X, axis1=-2, axis2=-1)))) * g.meas * g.nambu
@@ -229,7 +229,7 @@ def orbital_response(g, T, h=None):
                          dL_branch = polarization[branch][a] tau d_aT; branch 'eta+' (particle bands) and 'eta-'
                          (hole bands, i.e. the magnons of the other sublattice); their sum is the net moment.
     """
-    from . import engine as E
+    from ..engines import kinetic as E
     h = 1e-3 * T if h is None else h
     Lmu = orbital_moments(g); L = g.L; A = g.cell_area
     v = [np.real(np.diagonal(g.to_qp(g.V[a]), axis1=-2, axis2=-1)) for a in (0, 1)]

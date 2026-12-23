@@ -13,12 +13,12 @@ import time
 
 import numpy as np
 
-from . import config as C
-from . import responses as R
-from . import realspace as RS
-from .engine import QKTGrid
-from . import plotting as P
-from . import analysis as AN
+from ..inputs import config as C
+from ..engines import responses as R
+from ..geometries import realspace as RS
+from ..engines.kinetic import QKTGrid
+from ..exporters import figures as P
+from .. import analysis as AN
 
 XY = "xy"
 POL = {"x": (1, 0), "y": (0, 1), "sigma+": (1, 1j), "sigma-": (1, -1j)}
@@ -418,7 +418,7 @@ def _reversed_config(cfg):
 def run_heater(model, cfg, Ts, folder):
     """Self-consistent heater on a lattice disk: g_ph L v - q[v] = p for both domains; the part odd in the order
     is the three-fold pattern (heater.heat_balance)."""
-    from . import heater as HT
+    from ..geometries import heater as HT
     h = cfg["heater"]
     Rd = float(h.get("radius", 20.0)); sig = float(h.get("sigma", Rd / 6))
     tau = float(h.get("tau", 1.0)); alpha = float(h.get("alpha", 0.0))
