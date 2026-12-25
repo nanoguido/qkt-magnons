@@ -1,0 +1,31 @@
+# Neumann, Mook, Henk and Mertig, arXiv:2109.00278: honeycomb antiferromagnet with XXZ and bond-dependent
+# exchange (MnPS3), sublattice anisotropy A and an out-of-plane field (AFM -> spin flop -> field polarized).
+#   H = 1/2 sum_<ij> S_i^T M_ij S_j - A sum_(i in A) (S_i^z)^2 + g muB Bz sum_i S_i^z      (their Eqs. 1-4)
+#   M_ij = [[J + Ja cos t, -Ja sin t, 0], [-Ja sin t, J - Ja cos t, 0], [0, 0, Jz]],  t = 0, 2pi/3, -2pi/3
+# Energies in meV.  Each bond once (their 1/2 over ordered pairs), checked by Eqs. (5) and (6).
+# The field of the paper favours S^z < 0 (Fig. 1: field along -z): Bz here = -(g muB Bz) of the paper.
+
+[model]
+name = "Neumann-Mook-Henk-Mertig honeycomb AFM, MnPS3"
+S = 2.5
+quantum_anisotropy = false
+
+[lattice]
+a1 = [1.7320508075688772, 0.0]
+a2 = [0.8660254037844386, 1.5]
+sites = [[0.0, 0.0], [0.0, -1.0]]
+names = ["A", "B"]
+spins = [1, -1]
+relax = "global"
+
+[[interaction]]                     # J, Jz, Ja = 1.54, 1.541, 0.02 meV; t = 0 on the vertical bond
+type = "exchange"
+bonds = [[0, 1, 0, 0, 1.56, -0, 0, -0, 1.52, 0, 0, 0, 1.541],
+         [0, 1, 0, 1, 1.53, -0.017320508076, 0, -0.017320508076, 1.55, 0, 0, 0, 1.541],
+         [0, 1, -1, 1, 1.53, 0.017320508076, 0, 0.017320508076, 1.55, 0, 0, 0, 1.541]]
+
+[anisotropy]
+K = [0.0, 0.0]                      # [-A, 0]: A on sublattice A only (set by run.py)
+
+[field]
+Bz = 0.0
