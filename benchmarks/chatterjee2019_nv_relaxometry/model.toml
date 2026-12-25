@@ -1,0 +1,20 @@
+# Chatterjee, Rodriguez-Nieva, Demler, PRB 99, 104425 (2019), Sec. IV A: spin qubit above a 2D honeycomb
+# ferromagnet (spin waves, eps_q = q^2/2m at small q).  Here: H = -J sum_<ij> S_i.S_j (package J1 = -J), S = 1/2,
+# J = 1 meV, nearest-neighbour distance a = 4 Angstrom (lattice in Angstrom, energies in meV), no field (gapless).
+# Small q: eps_q = (3/4) J S a^2 q^2, i.e. the paper's 3 J_H a^2 q^2 / 4 with J_H = J S.
+# run.py also builds the Neel antiferromagnet (J1 = +J, spins [1, -1]) for the omega^4 law of the same section.
+
+[model]
+name = "honeycomb FM below a spin qubit"
+S = 0.5
+bdg = true
+
+[lattice]
+type = "honeycomb"
+a = 4.0
+spins = [1, 1]
+
+[[interaction]]
+type = "heisenberg"
+J = -1.0
+shell = 1

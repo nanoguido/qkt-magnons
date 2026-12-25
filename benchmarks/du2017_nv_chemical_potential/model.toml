@@ -1,0 +1,22 @@
+# Du et al., Science 357, 195 (2017): NV relaxometry of a magnon gas with a chemical potential mu.
+# Two-dimensional proxy of the magnetic film (the identity tested does not depend on the magnet's details):
+# honeycomb ferromagnet H = -J sum S_i.S_j - Bz sum S^z_i, S = 1/2, J = 1 meV, a = 4 Angstrom, Bz = gap set in
+# run.py to h x 1.5 GHz (the "FMR" frequency), below the NV frequency f = 2.0 GHz.
+
+[model]
+name = "2D ferromagnet below an NV centre (magnon chemical potential)"
+S = 0.5
+bdg = true
+
+[lattice]
+type = "honeycomb"
+a = 4.0
+spins = [1, 1]
+
+[[interaction]]
+type = "heisenberg"
+J = -1.0
+shell = 1
+
+[field]
+Bz = 0.0062035          # meV, = h x 1.5 GHz (overwritten by run.py with the exact value)

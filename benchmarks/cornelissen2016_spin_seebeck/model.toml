@@ -1,0 +1,40 @@
+# Easy-axis honeycomb antiferromagnet with the MnPS3 exchange constants (Wildes et al. 1998 in the convention of
+# Cheng et al. 2016, as examples/mnps3.toml, without the DMI): the antiferromagnetic part of the LSSE benchmark.
+# Energies in meV, lengths in units of the Mn-Mn distance (3.51 A).  run.py sweeps [field] Bz (meV; g = 2:
+# 1 T = 0.1158 meV) through the spin-flop; relax = "global" lets the order follow the field.
+# quantum_anisotropy = false: the classical single-ion form, so that the classical ground state used by relax and
+# the spin-wave Hamiltonian share the same anisotropy (K S^2 per site; K = -0.0086/2.5 meV).
+
+[model]
+name = "MnPS3-like easy-axis honeycomb AFM in a field"
+S = 2.5
+quantum_anisotropy = false
+
+[lattice]
+a1 = [1.7320508075688772, 0.0]
+a2 = [0.8660254037844386, 1.5]
+sites = [[0.0, 0.0], [0.0, -1.0]]
+spins = [1, -1]
+relax = "global"
+
+[[interaction]]
+type = "heisenberg"
+J = 1.54
+shell = 1
+
+[[interaction]]
+type = "heisenberg"
+J = 0.14
+shell = 2
+
+[[interaction]]
+type = "heisenberg"
+J = 0.36
+shell = 3
+
+[[anisotropy]]
+K = -0.00344
+axis = [0, 0, 1]
+
+[field]
+Bz = 0.0

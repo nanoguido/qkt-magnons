@@ -1,0 +1,26 @@
+# Vaidya et al., Science 368, 160 (2020) [arXiv:2005.01203]: coherent sub-THz spin pumping from MnF2 into Pt,
+# detected by the inverse spin Hall voltage (their Eq. 4 and the numbers below it).  This case tests the DETECTOR
+# half of experiments/photocurrent_detection.py (interface, back-flow, ISHE) against a published measurement and
+# formula; there is no magnon band structure involved, so this file holds the material and detector parameters.
+
+[antiferromagnet]                  # MnF2
+H_E_T = 47.05                      # exchange field (T), their Eq. 3 parameters
+H_A_T = 0.82                       # anisotropy field (T)
+H_A_over_H_E_quoted = 0.018        # "H_A/H_E ~ 1.8 %" used in their estimate
+alpha = 0.5e-3                     # Gilbert damping used in the estimate
+frequency_GHz = 240.0              # resonance of the measured point (peak/dip of the 240 GHz resonance)
+a_A = 4.873                        # tetragonal lattice constants (Angstrom), for the "per unit cell area" conversion
+c_A = 3.310
+
+[light]
+B_perp_T = 2.0e-5                  # 200 mG, amplitude of the circularly polarized microwave field
+
+[platinum]
+d_N = 4e-9
+theta_SH = 0.08
+lambda_N = 1.4e-9
+sigma_N = 4e6
+
+[measurement]
+V_ISHE = 25e-9                     # V
+g_r_extracted = 2.86e18            # m^-2  ("~0.66 e^2/h per unit cell area")

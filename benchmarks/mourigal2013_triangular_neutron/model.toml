@@ -1,0 +1,20 @@
+# Triangular-lattice Heisenberg antiferromagnet, H = J sum_<ij> S_i.S_j, 120-degree coplanar order (non-collinear).
+# Mourigal, Fuhrman, Chernyshev, Zhitomirsky, PRB 88, 094407 (2013): lattice constant 1, ordering vector
+# Q = (4 pi / 3, 0).  Magnetic cell sqrt3 x sqrt3 (three sites); spin angle in the xy plane = Q.r at each site
+# (0, 240, 120 degrees for the sites below).  The spin plane is xy here (x0-z0 in the paper): the out-of-plane
+# axis is z here (y0 in the paper).
+
+[model]
+name = "triangular Heisenberg AFM, 120-degree order"
+S = 0.5
+
+[lattice]
+a1 = [1.5, 0.8660254037844386]
+a2 = [0.0, 1.7320508075688772]
+sites = [[0.0, 0.0], [1.0, 0.0], [0.5, 0.8660254037844386]]
+angles = [[90, 0], [90, 240], [90, 120]]
+
+[[interaction]]
+type = "heisenberg"
+J = 1.0
+shell = 1

@@ -1,0 +1,24 @@
+# Engine stand-in for YIG used by run.py (bridge from the engine to the diffusion model, not a fit):
+# square-lattice ferromagnetic layers stacked at the YIG lattice constant, with the spin-wave stiffness of CPBDW
+# Table II, J_s = J S a^2 = 8.458e-40 J m^2, S = 10 per cell, a = 12.376 A.  In meV: J S = J_s / a^2 = 3.447 meV.
+# Energies in meV, lengths in units of a.  Bz opens the small spin-wave gap (~1 K = 0.0862 meV, CPBDW Sec. II C).
+# The dimensionality differs from YIG (2D band of a layer, 3D in CPBDW), so the engine numbers are reported next to
+# the 3D closed forms, not compared with them.
+
+[model]
+name = "YIG stand-in: square FM layers with the YIG stiffness"
+S = 10.0
+
+[lattice]
+a1 = [1.0, 0.0]
+a2 = [0.0, 1.0]
+sites = [[0.0, 0.0]]
+spins = [1]
+
+[[interaction]]
+type = "heisenberg"
+J = -0.3447              # meV; J S = 3.447 meV (ferromagnetic)
+shell = 1
+
+[field]
+Bz = 0.0862              # meV, gap ~ 1 K

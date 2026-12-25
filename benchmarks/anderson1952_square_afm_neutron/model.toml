@@ -1,0 +1,18 @@
+# Square-lattice Heisenberg antiferromagnet, H = J sum_<ij> S_i.S_j (J > 0, each bond once), Neel order along z.
+# Linear spin-wave theory (Anderson 1952; LSWT structure factor e.g. Harris et al. 1971).  Lattice constant a = 1
+# (nearest-neighbour distance), two-site checkerboard (Neel) cell; q in units of 1/a.  BdG builder (neutron.py needs
+# the local frames).
+
+[model]
+name = "square-lattice Heisenberg AFM (LSWT neutron benchmark)"
+S = 0.5
+bdg = true
+
+[lattice]
+type = "square_neel"
+spins = [1, -1]
+
+[[interaction]]
+type = "heisenberg"
+J = 1.0
+shell = 1

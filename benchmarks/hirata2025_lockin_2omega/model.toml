@@ -1,0 +1,44 @@
+# Magnet of the virtual 2-omega experiment: MnPS3-like Neel honeycomb antiferromagnet (PT symmetric, C3), the
+# parameters of Cheng, Okamoto and Xiao, PRL 117, 217202 (2016), Fig. 2 (meV), as in
+# benchmarks/cheng2016_spin_nernst (reading A of "KS = -0.0086"):
+#   H = J1 sum_<ij> S_i.S_j + D2 sum_<<ij>> nu_ij z.(S_i x S_j) + J2, J3 Heisenberg + Kc sum_i (S_i^z)^2
+# Energies in meV; lengths in the Mn-Mn distance (3.5 Angstrom, run.py); layer spacing 6.5 Angstrom (run.py).
+# The protocol laws compared in this case do not depend on the magnet; the magnet sets the size of the signal.
+
+[model]
+name = "MnPS3-like honeycomb AFM (Cheng et al. parameters)"
+S = 2.5
+quantum_anisotropy = true
+
+[lattice]
+a1 = [1.7320508075688772, 0.0]
+a2 = [0.8660254037844386, 1.5]
+sites = [[0.0, 0.0], [0.0, -1.0]]
+names = ["A", "B"]
+spins = [1, -1]
+
+[[interaction]]
+type = "heisenberg"
+J = 1.54
+shell = 1
+
+[[interaction]]
+type = "dmi"
+D = 0.21
+shell = 2
+
+[[interaction]]
+type = "heisenberg"
+J = 0.14
+shell = 2
+
+[[interaction]]
+type = "heisenberg"
+J = 0.36
+shell = 3
+
+[anisotropy]
+K = -0.00215
+
+[field]
+Bz = 0.0

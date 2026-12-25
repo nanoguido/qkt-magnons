@@ -1,0 +1,31 @@
+# Fujiwara, Kitamura and Morimoto, PRB 107, 064403 (2023) [arXiv:2210.17099], Sec. III.2.1 (Fig. 3): the 1D limit of
+# their alternating Heisenberg model, Eqs. (29)-(32): a Neel chain with bonds J_e (even site -> odd site) and J_o
+# (odd site -> next even site), J = (J_e + J_o)/2, dJ = (J_o - J_e)/2, written in units of the bond length a_x = 1.
+# Parameters of Fig. 3: 2SJ = 1, 2S dJ = 0.2 (and 2S Pi = 1, 2S dPi = 0.1 for the light vertex, see run.py).
+# Every quantity depends only on the products 2SJ, 2S dJ, 2S Pi, 2S dPi; S = 1/2 makes them the bare couplings.
+# The second lattice vector carries no bond (chains uncoupled): per unit length in y the 2D current is the per-chain
+# current of the paper.
+# The light couples through the exchange-striction polarization  H' = sum_i E_x Pi_{x,i} S_i . S_{i+1}  (Eq. 29),
+# a vertex with the form of the exchange itself.  It is not a TOML option: run.py builds the Bloch table of the
+# bonds Pi_e = 0.9, Pi_o = 1.1 with the same builder and passes it to the light engine as model.light.
+
+[model]
+name = "Fujiwara-Kitamura-Morimoto alternating Neel chain"
+S = 0.5
+
+[lattice]
+a1 = [2.0, 0.0]
+a2 = [0.0, 1.0]
+sites = [[0.0, 0.0], [1.0, 0.0]]
+names = ["even", "odd"]
+spins = [1, -1]
+
+[[interaction]]                    # J_e = J - dJ, bond even(r) - odd(r)
+type = "heisenberg"
+J = 0.8
+bonds = [[0, 1, 0, 0]]
+
+[[interaction]]                    # J_o = J + dJ, bond odd(r) - even(r + a1)
+type = "heisenberg"
+J = 1.2
+bonds = [[1, 0, 1, 0]]

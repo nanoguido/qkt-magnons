@@ -1,0 +1,41 @@
+# Wang, Zhu and Su, arXiv:2307.10882 (v2, 2024), Sec. III.1, Eqs. (35)-(36), Fig. 3(a)-(b): breathing kagome
+# ferromagnet with out-of-plane DMI, light coupled through the Aharonov-Casher phase (the package's DEFAULT light
+# coupling: minimal coupling K(k + A), A = lambda E x z, for a collinear order; nothing goes in model.light).
+#   H = - sum J_ij S_i.S_j + sum D_ij . S_i x S_j,  J_+- = (1 -+ sqrt3 eta delta) J,  D_+- = (1 -+ sqrt3 eta delta) D
+# '+' = intracell (up-triangle) bonds of length (1 + delta), '-' = intercell bonds of length (1 - delta), in units of
+# the nearest-neighbour distance a/2 (gamma_i of Eq. 36 has the phases e^{i k.(1 +- delta) a_i}).
+# J = 1, D = 0.3: the band energies of Fig. 3(a) (Gamma: 0, 4.96, 7.04; K: 2.48, 3.52, 6.00 at delta = 0) fix this
+# reading ("meV" on the axis); the caption's J = 3.405 meV, D = 1.02 meV has the same D/J (run.py also runs it).
+# eta is not given; eta = 2 puts the closing of the K-point gap at delta_c = 0.05, as stated (Fig. 3a, b).
+# This file: delta = 0.03 (shell 1 = the shorter intercell bonds, shell 2 = the longer intracell bonds).
+# run.py rebuilds the bond values for each delta.
+
+[model]
+name = "breathing kagome FM (Wang-Zhu-Su), delta = 0.03, eta = 2"
+S = 1.0
+
+[lattice]
+a1 = [2.0, 0.0]
+a2 = [1.0, 1.7320508075688772]
+sites = [[0.0, 0.0], [1.03, 0.0], [0.515, 0.8920061658979718]]   # up triangle of side 1 + delta
+spins = [1, 1, 1]
+
+[[interaction]]                    # J_+ , intracell (longer, weaker for delta > 0)
+type = "heisenberg"
+J = -0.8960769515458674
+shell = 2
+
+[[interaction]]                    # J_- , intercell
+type = "heisenberg"
+J = -1.1039230484541326
+shell = 1
+
+[[interaction]]                    # D_+
+type = "dmi"
+D = 0.2688230854637602
+shell = 2
+
+[[interaction]]                    # D_-
+type = "dmi"
+D = 0.3311769145362398
+shell = 1
