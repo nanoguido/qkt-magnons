@@ -281,7 +281,7 @@ def _exchange_bonds(lat, it, k, latd=None):
 
 def _needs_bdg(cfg, spins):
     """Collinear z order with z-symmetric terms only -> reduced basis (lswt.py); anything else -> BdG."""
-    if bool(cfg.get("model", {}).get("bdg", False)) or spins is None:
+    if bool(cfg.get("model", {}).get("bdg", False)) or spins is None or "magnetoelastic" in cfg:
         return True
     if any(it.get("type") == "exchange" for it in cfg.get("interaction", [])):
         return True
@@ -465,6 +465,34 @@ def _phonons_from_config(cfg, lat, name, latd=None, LY=None):
 
 
 def model_from_config(cfg):
+    """QuadraticModel of an input file.  With [[magnetoelastic]] tables, the spin-wave model is coupled to the phonons
+    of [phonons] and [[force]] (magnon polarons, models/magnetoelastic.py)."""
+    if "magnetoelastic" in cfg and cfg.get("model", {}).get("hamiltonian", "spins") == "spins":
+        return _magnetoelastic_from_config(cfg)
+    return _model_from_config(cfg)
+
+
+def _magnetoelastic_from_config(cfg):
+    """[[magnetoelastic]] bonds = [[i, j, n1, n2, 9 components]]: the term dS_i^T Lambda u_j(R), Lambda with rows the
+    spin components x, y, z and columns the displacement components x, y, z (energy per unit length)."""
+    from ..models.magnetoelastic import couple
+    if "layers" in cfg or "strain" in cfg:
+        raise ConfigError("[[magnetoelastic]]: multilayers and strain are not supported yet")
+    mag = _model_from_config(cfg)
+    ph = _phonons_from_config(cfg, mag.lattice, "phonons")
+    rows = []
+    for k, it in enumerate(cfg["magnetoelastic"], 1):
+        for b in _need(it, "bonds", f"magnetoelastic #{k}"):
+            if len(b) != 13:
+                raise ConfigError(f"[[magnetoelastic]] #{k}: each bond is [i, j, n1, n2, 9 components]")
+            rows.append((int(b[0]), int(b[1]), int(b[2]), int(b[3]), np.reshape(np.asarray(b[4:], float), (3, 3))))
+    try:
+        return couple(mag, ph, rows, name=cfg.get("model", {}).get("name", "magnon-phonon"))
+    except ValueError as e:
+        raise ConfigError(str(e))
+
+
+def _model_from_config(cfg):
     m = cfg.get("model", {})
     L = _need(cfg, "lattice", "root")
     lat = lattice_from_config(L)                              # bonds are chosen on the undeformed lattice

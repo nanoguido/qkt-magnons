@@ -1,0 +1,55 @@
+# Magnon polarons: square-lattice ferromagnet coupled to its out-of-plane (flexural) phonons by the single-ion
+# magnetostriction of Go, Kim and Lee, PRL 123, 107201 (2019), H_me = kappa sum_i (S^x S^z + S^z S^x)_i d_x u_z + (y),
+# to bilinear order 2 kappa S (dS^x d_x u_z + dS^y d_y u_z), with central differences on the bonds:
+#   Lambda[x, z] = +-kappa S on the bonds +-x, Lambda[y, z] = +-kappa S on the bonds +-y  (S = 1, kappa = 0.1).
+# Neither the magnons nor the phonons carry a Chern number; the hybrid bands do (+-1) when the two branches cross once.
+
+[model]
+name = "square FM + flexural phonons"
+S = 1.0
+quantum_anisotropy = false
+
+[lattice]
+a1 = [1.0, 0.0]
+a2 = [0.0, 1.0]
+sites = [[0.0, 0.0]]
+spins = [1]
+
+[[interaction]]
+type = "heisenberg"
+J = -0.2                           # ferromagnet (narrow band: one crossing with the phonon branch)
+shell = 1
+
+[field]
+Bz = 0.3                           # magnon gap
+
+[phonons]
+masses = [1.0]
+directions = "z"                   # flexural modes
+
+[[force]]
+shell = 1
+out_of_plane = 1.5
+
+[[force]]
+shell = 2
+out_of_plane = 0.3
+
+[[magnetoelastic]]                 # [i, j, n1, n2, Lambda (rows: spin x y z; columns: displacement x y z)]
+bonds = [[0, 0,  1,  0,   0, 0,  0.1,   0, 0, 0,     0, 0, 0],
+         [0, 0, -1,  0,   0, 0, -0.1,   0, 0, 0,     0, 0, 0],
+         [0, 0,  0,  1,   0, 0, 0,      0, 0, 0.1,   0, 0, 0],
+         [0, 0,  0, -1,   0, 0, 0,      0, 0, -0.1,  0, 0, 0]]
+
+[calculation]
+temperatures = { start = 0.2, stop = 1.0, num = 5 }
+
+[bulk]
+N = 120
+observables = ["heat"]
+drives = ["gradient"]
+orders = [1]
+
+[output]
+folder = "results/square_fm_magnon_polarons"
+plots = false

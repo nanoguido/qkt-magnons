@@ -2,6 +2,10 @@
 
 ## Unreleased (0.6.0)
 
+* Magnon-phonon hybrids (`models/magnetoelastic.py`, `[[magnetoelastic]]`): spin waves and phonons coupled by a
+  term linear in both, in one bosonic BdG problem (magnon polarons); anticrossings, hybrid Chern numbers and the
+  thermal Hall effect they produce (tests; example `square_fm_magnon_polarons.toml`). First interspecies model.
+
 * Light engine: `gamma2` (damping of the second-order density matrix, default gamma); couplings other than the
   Aharonov-Casher phase from the input file, `[light] coupling = "zeeman_z"` (g factors per site) or `"striction"`
   (exchange-striction bonds), matching the vertices of the Ishizuka-Sato and Fujiwara et al. benchmarks (test);

@@ -179,6 +179,28 @@ shifted. Phonons carry heat (no spin charge). Tests: the square-lattice dispersi
 monolayer (no inversion) time reversal forbids the thermal Hall effect and the tau^2 and tau^0 second-order terms,
 C3 forbids the Berry-curvature dipole, and a uniaxial strain opens it (`examples/phonons_hbn.toml`).
 
+**Magnon-phonon hybrids (magnon polarons).** A spin model with `[phonons]`, `[[force]]` and `[[magnetoelastic]]`
+tables couples spin waves and lattice vibrations through a term linear in both, `dS_i^T Lambda_ij(R) u_j(R)`.
+Here `dS` is the transverse spin fluctuation in the local frame of each spin and `u` the displacement. The two
+species become one boson in the joint basis `(a, b, a†, b†)`, with metric `diag(1, ..., -1, ...)`, and the whole
+engine applies unchanged:
+
+```toml
+[[magnetoelastic]]              # [i, j, n1, n2, Lambda: rows = spin x y z, columns = displacement x y z]
+bonds = [[0, 0, 1, 0,   0, 0, 0.1,   0, 0, 0,   0, 0, 0], ...]
+```
+
+The term linear in `u` alone is a static force; the lattice is assumed relaxed. `S^z` is no longer conserved by
+itself, because spin angular momentum goes to the lattice. Tests:
+
+- without coupling, the spectrum is the union of the two;
+- the coupling opens the crossings;
+- with one crossing ring, the hybrid bands carry Chern numbers -+1 and a thermal Hall effect appears that the
+  uncoupled magnet lacks (Go, Kim and Lee, PRL 123, 107201 (2019));
+- with two rings, the contributions cancel.
+
+Example: `examples/square_fm_magnon_polarons.toml`.
+
 **Strain.** A `[strain]` table deforms the lattice uniformly, `r -> (1 + eps) r` (sites, lattice vectors and
 therefore the Brillouin zone), and every coupling follows the new length of its bond:
 
