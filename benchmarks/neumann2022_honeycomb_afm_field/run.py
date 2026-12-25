@@ -22,7 +22,19 @@ sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, ".."))
 import common  # noqa: E402
 import reference as REF  # noqa: E402
 from qktmag import config as C, QKTGrid, responses as R  # noqa: E402
-from qktmag.analysis import chern_numbers  # noqa: E402
+from qktmag.models.spins import noncollinear as NC  # noqa: E402
+
+# Classical ground state: the package's global search with fixed seeds only (Neel, a spin-flop guess and the
+# uniform states), no random starts: deterministic, and much faster near the transitions.
+_ground_state = NC.ground_state
+
+
+def _seeded_ground_state(lat, bonds, S, K=None, axes=None, B=None, seeds=(), nrandom=6, tol=1e-11):
+    flop = np.array([[1.0, 0.0, -0.2], [-1.0, 0.0, -0.2]]); flop /= np.linalg.norm(flop, axis=1)[:, None]
+    return _ground_state(lat, bonds, S, K, axes, B, seeds=list(seeds) + [flop], nrandom=0, tol=tol)
+
+
+NC.ground_state = _seeded_ground_state
 
 QUICK = bool(os.environ.get("BENCH_QUICK"))
 BASE = C.load(os.path.join(HERE, "model.toml"))
