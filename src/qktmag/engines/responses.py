@@ -67,6 +67,54 @@ def magnetization(g, T, observable="heat", dT=False):
     return float(np.sum(s * rho * m - Omu * integ)) * g.meas * g.cell_area * g.nambu
 
 
+def drude_magnetization_dT(g, T, observable="heat"):
+    """
+    dG_a/dT for a = x, y: G_a is the equilibrium magnetization formula (magnetization()) evaluated on the
+    tau-linear Drude distribution of a gradient along a, per unit (-tau d_aT):  rho -> v_a d_T rho, so that
+      int_E^inf rho      -> v_a dI0/dT = v_a [ln(1 + rho) + x rho]            (spin; = c1(rho))
+      int_E^inf eps rho  -> v_a dI1/dT = v_a [2 I1/T + T x^2 rho]              (heat),
+    and one more derivative in T (x = E/T):
+      d^2 rho/dT^2 = rho (1 + rho) (x/T^2) [(1 + 2 rho) x - 2],
+      d^2 I0/dT^2  = rho (1 + rho) x^2 / T,
+      d^2 I1/dT^2  = 2 I1/T^2 + x^2 rho + x^3 rho (1 + rho).
+    The curl of this non-equilibrium magnetization is the tau^1 counterpart of the dM/dT term of the linear Hall
+    coefficient (Kondo and Akagi, PRR 4, 013186 (2022), Eq. 10, for spin).  Per cell.
+    """
+    L, Om, _ = geometry(g)
+    s = np.sign(L); e = np.abs(L)
+    Lm, Ln = L[..., :, None], L[..., None, :]
+    q = 1.0
+    if observable == "spin":
+        Qt = g.to_qp(np.broadcast_to(g.Q, g.K.shape).astype(complex))
+        if np.max(np.abs(Qt - np.where(g.offmask, 0.0, Qt))) > 1e-8 * max(1.0, np.max(np.abs(Qt))):
+            raise ValueError("spin magnetization: S^z is not conserved (non-collinear order); not defined")
+        q = -np.real(np.diagonal(Qt, axis1=-2, axis2=-1))
+    w = 0.25 * (Ln ** 2 - Lm ** 2) if observable == "heat" else 0.5 * (q[..., None, :] if np.ndim(q) else q) * (Ln - Lm)
+    m = np.sum(w * Om, -1); Omu = np.sum(Om, -1)
+    rho = E.bose(e, T); x = e / T
+    d2rho = rho * (1 + rho) * (x / T ** 2) * ((1 + 2 * rho) * x - 2)
+    if observable == "heat":
+        I1 = T ** 2 * (x * np.log1p(rho) + spence(1 - rho / (1 + rho)))
+        integ = s * (2 * I1 / T ** 2 + x ** 2 * rho + x ** 3 * rho * (1 + rho))
+    else:
+        integ = q * rho * (1 + rho) * x ** 2 / T
+    out = np.zeros(2)
+    for a in (0, 1):
+        v = np.real(np.diagonal(g.to_qp(g.V[a]), axis1=-2, axis2=-1))
+        out[a] = float(np.sum(s * v * d2rho * m - Omu * v * integ)) * g.meas * g.cell_area * g.nambu
+    return out
+
+
+def tau1_magnetization_tensor(g, T, observable="heat"):
+    """Correction to kappa^(1)_{c;ab} from the curl of the Drude magnetization: -(eps_cb G'_a + eps_ca G'_b)/2."""
+    dG = drude_magnetization_dT(g, T, observable)
+    eps = np.array([[0.0, 1.0], [-1.0, 0.0]])
+    out = np.zeros((2, 2, 2))
+    for c, a, b in itertools.product((0, 1), repeat=3):
+        out[c, a, b] = -0.5 * (eps[c, b] * dG[a] + eps[c, a] * dG[b])
+    return out
+
+
 # ------------------------------------------------------------------ linear response
 def linear(g, T, observable="heat", drive="gradient"):
     """
@@ -149,11 +197,15 @@ def _force_tau0_correction(g, T, e, c, tau_inf=200.0, relaxation="same", observa
     return tr(j0, dZ) + tr(J1, rho1) + tr(J2, N0) - 0.25 * tr(j0, DDN0)
 
 
-def second_order(g, T, observable="heat", drive="gradient", transport=True, relaxation="same", ordering="luttinger"):
+def second_order(g, T, observable="heat", drive="gradient", transport=True, relaxation="same", ordering="luttinger",
+                 tau1_magnetization=False):
     """
     Second-order coefficients per cell, kappa^(n)_{c;ab} (or alpha), n = 2 (Drude), 1 (Berry-curvature dipole),
     0 (intrinsic), as arrays [c, a, b] symmetric in (a, b).  transport=True adds to n = 0 the current of the
     local equilibrium (gradient) or the force's own current (force).
+    tau1_magnetization=True (gradient drive) also removes from n = 1 the curl of the magnetization carried by the
+    tau-linear Drude distribution (tau1_magnetization_tensor), the counterpart of dM/dT at linear order; this is
+    the transport coefficient of Kondo and Akagi (2022).  Off by default (the local tau^1 current).
     relaxation (force drive only): 'same' (default; every order relaxes at 1/tau, as the gradient, so the two drives
     are compared on equal terms) or 'adiabatic' (order n relaxes at n/tau, as in Varshney et al.; Drude halved).
     The statistical drive always relaxes at 1/tau towards the local equilibrium.
@@ -175,6 +227,8 @@ def second_order(g, T, observable="heat", drive="gradient", transport=True, rela
                 out[n][c] = -A * sg * np.array([[xx, xy], [xy, yy]])
         if transport:
             out[0] += -A * sg * moyal_tensor(g, T, observable)
+        if tau1_magnetization:
+            out[1] += tau1_magnetization_tensor(g, T, observable)
     elif drive == "force":
         for n in (2, 1, 0):
             for c, a, b in itertools.product((0, 1), repeat=3):

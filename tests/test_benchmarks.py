@@ -83,3 +83,18 @@ def test_benchmark_quick_checks(case):
     out = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
                           os.path.join(BENCH, case, "quick_test.py")], capture_output=True, text=True, env=env)
     assert out.returncode == 0, out.stdout[-2000:] + out.stderr[-2000:]
+
+
+def test_tau1_magnetization_kondo_akagi():
+    """second_order(..., tau1_magnetization=True): the tau^1 spin coefficient with the curl of the Drude
+    magnetization removed equals Eq. (10) of Kondo and Akagi (reference implementation of the benchmark)."""
+    run = _module("kondo2022_nonlinear_spin_nernst", "run")
+    ref = _module("kondo2022_nonlinear_spin_nernst", "reference")
+    J1, T, N = 0.5, 0.1, 60
+    m, _ = run.model(J1)
+    g = QKTGrid(m, N=N, shift=0.5)
+    a1 = R.second_order(g, T, "spin", tau1_magnetization=True)[1]
+    raw = R.second_order(g, T, "spin")[1]
+    corr, _, _ = run.transport_correction(g, T)
+    assert a1[1, 0, 0] == pytest.approx(raw[1, 0, 0] + corr, rel=1e-10)
+    assert np.allclose(a1 - raw, R.tau1_magnetization_tensor(g, T, "spin"))
