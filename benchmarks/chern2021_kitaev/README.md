@@ -88,3 +88,7 @@ runs the script on coarse grids (smoke test only).
 
 **Not in the package** (nothing needed for this case): none. The model is expressed with `frame = "kitaev"`,
 `theta_z = 180`, a field vector and given spin directions (`relax = true` for the tilted field).
+
+**Band and Berry-curvature maps (their Fig. 3).** Reproduced in their frame (`benchmarks/report/paper_maps.py`,
+field h/S|K| = 0.2 assumed, as in their Fig. 2): the curvature peaks at the zone corners with the signs of the
+figure for +a and -a. The values of the colour bar labelled ε/S|K| match ε/|K| of the LSWT bands (a factor S = 1/2).
