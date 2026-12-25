@@ -88,7 +88,7 @@ def _trace(g, j, X):
     return float(np.real(np.sum(np.trace(j @ X, axis1=-2, axis2=-1)))) * g.meas * g.nambu
 
 
-def photocurrent(g, omega, pol, T, gamma=0.05, kind="spin", split=True, vertices="full", dressed=False):
+def photocurrent(g, omega, pol, T, gamma=0.05, kind="spin", split=True, vertices="full", dressed=False, gamma2=None):
     """
     DC current at second order in the light field, minimal coupling K(k) -> K(k + A(t)),
     A(t) = A e^{-iwt} + A* e^{+iwt},  A = pol (field amplitude 1):
@@ -100,8 +100,9 @@ def photocurrent(g, omega, pol, T, gamma=0.05, kind="spin", split=True, vertices
       N1(+)  : (+i w + i[K,.] + gamma) N1p = -i [pol*.V, N0]
       DC source S2 = -i ([pol.V, N1p] + [pol*.V, N1m]) - i [R_bc W_bc, N0],
                      R_bc = 2 Re(pol_b pol_c*) / 2  (two-photon vertex)
-      N2~_pp = S2~_pp / gamma            (INJECTION: population pumping, ~ tau = 1/gamma)
-      N2~_qp = S2~_qp / (i L_qp + gamma) (coherence, ~ tau^0)
+      N2~_pp = S2~_pp / gamma2           (INJECTION: population pumping, ~ tau = 1/gamma2; gamma2 = gamma by default,
+                                          2 gamma in the convention of Fujiwara et al. 2023)
+      N2~_qp = S2~_qp / (i L_qp + gamma2) (coherence, ~ tau^0)
       J_a = Tr[j_a N2] + Tr[j1_a(pol) N1p + j1_a(pol*) N1m] + Tr[j2_a N0]
             (field-dependent current operator, first and second order in A)
 
@@ -145,8 +146,9 @@ def photocurrent(g, omega, pol, T, gamma=0.05, kind="spin", split=True, vertices
         S2_2ph = -1j * g.to_qp(W2) * dW                                # -i [W2, N0] in qp basis
         S2 = S2 + S2_2ph
     diag = ~g.offmask
-    N2_inj = np.where(diag, S2 / gamma, 0.0)
-    N2_coh = np.where(diag, 0.0, S2 / (1j * g.Lqp + gamma))
+    g2 = gamma if gamma2 is None else gamma2                       # damping of the second-order density matrix
+    N2_inj = np.where(diag, S2 / g2, 0.0)
+    N2_coh = np.where(diag, 0.0, S2 / (1j * g.Lqp + g2))
     out = {}
     for nm, N2t in (("inj", N2_inj), ("coh", N2_coh)):
         N2 = g.from_qp(N2t)
@@ -154,7 +156,7 @@ def photocurrent(g, omega, pol, T, gamma=0.05, kind="spin", split=True, vertices
     vert = np.zeros(2)
     if full:
         # the two-photon source already went into 'coh'/'inj'; move it to 'vertex' for clarity
-        N2_2ph = g.from_qp(np.where(diag, S2_2ph / gamma, S2_2ph / (1j * g.Lqp + gamma)))
+        N2_2ph = g.from_qp(np.where(diag, S2_2ph / g2, S2_2ph / (1j * g.Lqp + g2)))
         N1m_o, N1p_o = g.from_qp(N1m), g.from_qp(N1p)
         N0 = g.from_qp(W[..., :, None] * np.eye(g.d))
         anti = lambda X, Y: 0.5 * (X @ Y + Y @ X)
@@ -178,9 +180,9 @@ def photocurrent(g, omega, pol, T, gamma=0.05, kind="spin", split=True, vertices
                 raise ValueError(kind)
             vert[a] = (g.current(N2_2ph, a, kind) + _trace(g, j1p, N1p_o)
                        + _trace(g, j1m, N1m_o) + _trace(g, j2, N0))
-        out["inj"] = out["inj"] - np.array([g.current(g.from_qp(np.where(diag, S2_2ph / gamma, 0.0)), a, kind)
+        out["inj"] = out["inj"] - np.array([g.current(g.from_qp(np.where(diag, S2_2ph / g2, 0.0)), a, kind)
                                             for a in (0, 1)])
-        out["coh"] = out["coh"] - np.array([g.current(g.from_qp(np.where(diag, 0.0, S2_2ph / (1j * g.Lqp + gamma))), a, kind)
+        out["coh"] = out["coh"] - np.array([g.current(g.from_qp(np.where(diag, 0.0, S2_2ph / (1j * g.Lqp + g2))), a, kind)
                                             for a in (0, 1)])
     if dressed and full:
         h = 1e-5
@@ -188,7 +190,7 @@ def photocurrent(g, omega, pol, T, gamma=0.05, kind="spin", split=True, vertices
         ok = np.abs(g.Lqp) > g.tol
         dif = np.where(ok, (W[..., :, None] - W[..., None, :]) / np.where(ok, g.Lqp, 1.0),
                        dWb[..., :, None] * np.ones_like(g.Lqp))
-        dNeq = g.from_qp(gamma * g.to_qp(W2) * dif / (1j * g.Lqp + gamma))
+        dNeq = g.from_qp(g2 * g.to_qp(W2) * dif / (1j * g.Lqp + g2))
         vert = vert + np.array([g.current(dNeq, a, kind) for a in (0, 1)])
     out["vertex"] = vert
     out["shift"] = out["coh"] + out["vertex"]
@@ -202,3 +204,45 @@ def helicity_current(g, omega, T, gamma=0.05, kind="spin"):
     Jm, pm = photocurrent(g, omega, (1, -1j), T, gamma, kind)
     return dict(circ=Jp - Jm, lin=0.5 * (Jp + Jm),
                 circ_inj=pp["inj"] - pm["inj"], circ_shift=pp["shift"] - pm["shift"])
+
+
+# ------------------------------------------------------------------ light couplings other than the Aharonov-Casher phase
+def _zero_table(hop):
+    return {key: np.zeros_like(v) for key, v in hop.items()}
+
+
+def set_zeeman_light(model, g_factors):
+    """AC magnetic field along z, coupled through the Zeeman energy with site-dependent g factors (e.g. Ishizuka and
+    Sato, PRB 100, 224411 (2019)):  H' = -h(t) sum_i g_i S^z_i.  To bilinear order S^z_i = n^z_i (S - a_i^+ a_i), so
+    the one-photon vertex is H1 = -g_i S^z (the spin charge of the boson of site i, model['Sz']; both Nambu blocks in a
+    BdG basis), i.e. diag(g_i n^z_i); no
+    two-photon term.  The field enters as the component pol[0] of the light (pol[1] carries no vertex)."""
+    Sz = model.get("Sz")
+    if Sz is None:
+        raise ValueError("set_zeeman_light: the model has no spin charge S^z")
+    sz = np.real(np.diag(np.asarray(Sz)))                 # S^z carried by each boson component (-n^z_i per magnon)
+    n = len(np.asarray(g_factors, float)); d = len(sz)
+    if d % n:
+        raise ValueError("set_zeeman_light: one g factor per site")
+    diag = -np.tile(np.asarray(g_factors, float), d // n) * sz
+    H1 = {(0, 0): np.diag(diag).astype(complex)}
+    Z = _zero_table(H1)
+    model.light = dict(H1_hop=[H1, Z], H2_hop=[[Z, Z], [Z, Z]])
+    return model
+
+
+def set_striction_light(model, cfg, striction):
+    """AC electric field coupled through the exchange-striction polarization (e.g. Fujiwara, Kitamura and Morimoto,
+    PRB 107, 064403 (2023)):  H' = -E(t) sum_<ij> Pi_ij S_i.S_j.  'striction' is a list of [[interaction]]-type
+    tables (Heisenberg couplings Pi in place of J); the one-photon vertex is the Bloch table of those bonds, built
+    by the same builder as the Hamiltonian.  The field enters as the component pol[0]."""
+    import copy
+    from ..inputs import config as C
+    c = copy.deepcopy(cfg)
+    c["interaction"] = [dict(t) for t in striction]
+    for key in ("field", "anisotropy"):
+        c.pop(key, None)
+    H1 = C.model_from_config(c)["hoppings"]
+    Z = _zero_table(H1)
+    model.light = dict(H1_hop=[H1, Z], H2_hop=[[Z, Z], [Z, Z]])
+    return model

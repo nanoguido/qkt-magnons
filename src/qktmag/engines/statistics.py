@@ -9,7 +9,8 @@ import numpy as np
 
 
 def bose(x, T):
-    return 1.0 / np.expm1(x / T)
+    with np.errstate(over="ignore"):                      # E/T beyond the float range: occupation 0
+        return 1.0 / np.expm1(x / T)
 
 
 def fermi(L, T):

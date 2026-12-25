@@ -57,17 +57,21 @@ class QKTGrid:
     """All k-resolved objects needed by the kinetic equation, on a periodic grid."""
 
     def __init__(self, model, N=150, fd_order=4, degen_tol=1e-7, shift=0.0):
-        """shift: offset of the k grid in units of the grid step (0.5 avoids k = 0, e.g. Goldstone modes)."""
-        self.model, self.N, self.tol, self.shift = model, N, degen_tol, shift
+        """N: points along b1 and b2 (an integer, or (N1, N2): e.g. (N, 1) for a chain with no couplings along a2,
+        about N times cheaper than N x N).  shift: offset of the k grid in units of the grid step (0.5 avoids k = 0,
+        e.g. Goldstone modes)."""
+        N1, N2 = (int(N), int(N)) if np.ndim(N) == 0 else (int(N[0]), int(N[1]))
+        self.model, self.N, self.N1, self.N2, self.tol, self.shift = model, N, N1, N2, degen_tol, shift
         lat = model["lattice"]
         self.lattice = lat
         B1, B2 = lat.b1, lat.b2
         self.b1, self.b2 = B1, B2
         self.cell_area = lat.cell_area
-        u = (np.arange(N) + shift) / N
-        U, V = np.meshgrid(u, u, indexing="ij")
+        u1 = (np.arange(N1) + shift) / N1
+        u2 = (np.arange(N2) + (shift if N2 > 1 else 0.0)) / N2
+        U, V = np.meshgrid(u1, u2, indexing="ij")
         self.k = U[..., None] * B1 + V[..., None] * B2
-        self.dA = abs(B1[0] * B2[1] - B1[1] * B2[0]) / N ** 2
+        self.dA = abs(B1[0] * B2[1] - B1[1] * B2[0]) / (N1 * N2)
         self.meas = self.dA / (2 * np.pi) ** 2
         self.eta = np.asarray(model["metric"], float)
         self.d = self.eta.shape[0]
@@ -112,10 +116,13 @@ class QKTGrid:
         return bloch_derivative(hop, self.lattice, self.rhat, self.k, axes)
 
     def _d_uv(self, X, axis):
+        n = self.N1 if axis == 0 else self.N2
+        if n == 1:                                   # no dispersion along this reciprocal vector (e.g. a chain)
+            return np.zeros_like(X)
         if self.fd_order == 4:
             return (-np.roll(X, -2, axis) + 8 * np.roll(X, -1, axis)
-                    - 8 * np.roll(X, 1, axis) + np.roll(X, 2, axis)) * self.N / 12.0
-        return (np.roll(X, -1, axis) - np.roll(X, 1, axis)) * self.N / 2.0
+                    - 8 * np.roll(X, 1, axis) + np.roll(X, 2, axis)) * n / 12.0
+        return (np.roll(X, -1, axis) - np.roll(X, 1, axis)) * n / 2.0
 
     def dk(self, X, a):
         """Plain Cartesian derivative of a zone-periodic array (grid axes 0, 1)."""

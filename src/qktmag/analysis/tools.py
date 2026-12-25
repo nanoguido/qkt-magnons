@@ -269,6 +269,8 @@ def _midpoint_weighted(g, X, a, power, intracell):
     reference point of the cell (intracell = False: from the site i itself, the symmetric/Weyl density).
     X is given on the grid; its R components are obtained by FFT (exact for short-range operators)."""
     N, lat = g.N, g.lattice
+    if g.N1 != g.N2:
+        raise ValueError("gradient_expansion needs a square k grid")
     XR = np.fft.fft2(X, axes=(0, 1)) / N ** 2
     n = np.fft.fftfreq(N, 1.0 / N)
     n1, n2 = np.meshgrid(n, n, indexing="ij")

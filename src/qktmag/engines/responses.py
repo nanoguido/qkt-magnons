@@ -266,8 +266,10 @@ def second_order(g, T, observable="heat", drive="gradient", transport=True, rela
 
 
 # ------------------------------------------------------------------ light
-def light(g, omega, pol, T, gamma=0.05, observable="spin"):
-    """DC photocurrent (shift + injection, engine units, field amplitude 1) and absorbed power."""
-    tot, parts = E.photocurrent(g, omega, pol, T, gamma=gamma, kind=observable, dressed=(observable == "heat"))
+def light(g, omega, pol, T, gamma=0.05, observable="spin", gamma2=None):
+    """DC photocurrent (shift + injection, engine units, field amplitude 1; densities per unit area) and absorbed
+    power.  gamma2: damping of the second-order density matrix (default gamma)."""
+    tot, parts = E.photocurrent(g, omega, pol, T, gamma=gamma, kind=observable, dressed=(observable == "heat"),
+                                gamma2=gamma2)
     P = E.absorption(g, omega, pol, T, gamma=gamma)
     return dict(current=tot, shift=parts["shift"], injection=parts["inj"], absorption=P)

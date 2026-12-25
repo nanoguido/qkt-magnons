@@ -20,7 +20,8 @@ from .common import XY, POL, _log, _TK, tstr, tlist, parse_comp, _comp, _jsonabl
 
 def run_bulk(model, cfg, Ts, folder):
     b = cfg["bulk"]
-    N = int(b.get("N", 150))
+    N = b.get("N", 150)
+    N = tuple(int(x) for x in N) if isinstance(N, (list, tuple)) else int(N)          # [N1, N2]
     obs = b.get("observables", ["heat", "spin"])
     drives = b.get("drives", ["gradient"])
     orders = b.get("orders", [1, 2])
@@ -34,7 +35,7 @@ def run_bulk(model, cfg, Ts, folder):
     orbital = bool(b.get("orbital", False))
     heater_h = bool(b.get("heater", False))
     tau1_mag = b.get("tau1_magnetization", None)          # default: follows transport
-    _log(f"[bulk] k grid {N} x {N}, T = {tlist(Ts)}" + (f", force relaxation '{relax}'" if "force" in drives else ""))
+    _log(f"[bulk] k grid {N if isinstance(N, tuple) else (N, N)}, T = {tlist(Ts)}" + (f", force relaxation '{relax}'" if "force" in drives else ""))
     sh = C.grid_shift(model)
     g = QKTGrid(model, N=N, shift=sh)
     if sh:
@@ -345,13 +346,25 @@ def run_light(model, cfg, Ts, folder):
     omegas = list(np.linspace(w["start"], w["stop"], int(w["num"]))) if isinstance(w, dict) else \
         ([float(w)] if isinstance(w, (int, float)) else [float(x) for x in w])
     pols = l.get("polarization", ["x"]); gamma = float(l.get("gamma", 0.05))
-    obs = l.get("observables", ["spin"]); N = int(l.get("N", 120))
-    if "light" in model and np.abs(model["light"]["linear"]).max() > 1e-8:
+    gamma2 = None if l.get("gamma2") is None else float(l["gamma2"])
+    coupling = l.get("coupling", "ac")
+    if coupling == "zeeman_z":                      # AC field along z, Zeeman energy with g factors per site
+        from ..engines.optics import set_zeeman_light
+        set_zeeman_light(model, l["g"])
+    elif coupling == "striction":                   # AC electric field through exchange-striction bonds
+        from ..engines.optics import set_striction_light
+        set_striction_light(model, cfg, l["striction"])
+    elif coupling != "ac":
+        raise C.ConfigError(f"[light] coupling must be 'ac', 'zeeman_z' or 'striction' (got {coupling!r})")
+    obs = l.get("observables", ["spin"]); N = l.get("N", 120)
+    N = tuple(int(x) for x in N) if isinstance(N, (list, tuple)) else int(N)          # [N1, N2]: e.g. [N, 1] for a chain
+    if coupling == "ac" and "light" in model and "linear" in model["light"] and np.abs(model["light"]["linear"]).max() > 1e-8:
         _log("  warning: the light field also couples linearly to single magnons (one-magnon / electromagnon "
              f"process, strength {np.abs(model['light']['linear']).max():.3g}); the bilinear theory used here "
              "includes only two-magnon processes")
     g = QKTGrid(model, N=N, shift=C.grid_shift(model))
-    _log(f"[light] {len(omegas)} frequencies, polarizations {pols}, gamma = {gamma}, T = {tlist(Ts)}")
+    _log(f"[light] coupling '{coupling}', {len(omegas)} frequencies, polarizations {pols}, gamma = {gamma}"
+         + (f", gamma2 = {gamma2}" if gamma2 is not None else "") + f", T = {tlist(Ts)}")
     out = []
     for T in Ts:
         for pname in pols:
@@ -360,7 +373,7 @@ def run_light(model, cfg, Ts, folder):
                 spec = dict(T=T, polarization=pname, observable=o, omega=omegas, current=[], shift=[], injection=[],
                             absorption=[])
                 for om in omegas:
-                    r = R.light(g, om, pol, T, gamma=gamma, observable=o)
+                    r = R.light(g, om, pol, T, gamma=gamma, observable=o, gamma2=gamma2)
                     for kk in ("current", "shift", "injection"):
                         spec[kk].append(r[kk])
                     spec["absorption"].append(r["absorption"])

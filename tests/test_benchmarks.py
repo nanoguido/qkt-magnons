@@ -117,3 +117,37 @@ def test_field_gradient_drive_onsager(path):
         q = -np.real(np.diagonal(g.to_qp(np.broadcast_to(g.Q, g.K.shape).astype(complex)), axis1=-2, axis2=-1))
         ref = -np.sum(np.sign(L) * bose(np.abs(L), T) * Om.sum(-1) * q ** 2) * g.meas * g.nambu * g.cell_area
         assert R.linear(g, T, "spin", "zeeman")["hall"] == pytest.approx(ref, rel=1e-4, abs=1e-12)
+
+
+def test_light_couplings_match_the_benchmark_vertices():
+    """optics.set_zeeman_light and set_striction_light reproduce the vertices built by hand in the Ishizuka-Sato and
+    Fujiwara et al. benchmarks (same photocurrent), and gamma2 = gamma is the default."""
+    from qktmag.engines import optics as O
+    ish = _module("ishizuka2019_magnon_shift_current", "run")
+    m_ref, c = ish.model()
+    m_new = O.set_zeeman_light(C.model_from_config(c), [1.0, 0.5])
+    a = O.photocurrent(QKTGrid(m_ref, N=40), 1.2, (1, 0), 1e-3, 0.05, split=False)
+    b = O.photocurrent(QKTGrid(m_new, N=40), 1.2, (1, 0), 1e-3, 0.05, split=False)
+    assert np.allclose(a, b, rtol=1e-10, atol=1e-14)
+    fuj = _module("fujiwara2023_magnon_spin_shift_current", "run")
+    m_ref, c = fuj.model()
+    strict = [dict(t) for t in c["interaction"]]
+    strict[0]["J"], strict[1]["J"] = 1.0 - 0.1, 1.0 + 0.1
+    m_new = O.set_striction_light(C.model_from_config(c), c, strict)
+    ga, gb = QKTGrid(m_ref, N=40), QKTGrid(m_new, N=40)
+    a = O.photocurrent(ga, 1.0, (1, 0), 1e-3, 0.05, split=False)
+    b = O.photocurrent(gb, 1.0, (1, 0), 1e-3, 0.05, split=False)
+    assert np.allclose(a, b, rtol=1e-10, atol=1e-14)
+    assert np.allclose(O.photocurrent(gb, 1.0, (1, 0), 1e-3, 0.05, split=False, gamma2=0.05), b)
+
+
+def test_rectangular_grid_for_a_chain():
+    """QKTGrid(N=(N1, N2)): a chain with no couplings along a2 gives the same response on an N x 1 grid as on N x N."""
+    from qktmag.engines import optics as O
+    c = C.load(os.path.join(BENCH, "..", "examples", "afm_chain_zeeman_light.toml"))
+    m = O.set_zeeman_light(C.model_from_config(c), [1.0, 0.5])
+    a = O.photocurrent(QKTGrid(m, N=60, shift=0.5), 1.2, (1, 0), 1e-3, 0.04, split=False)
+    b = O.photocurrent(QKTGrid(m, N=(60, 1), shift=0.5), 1.2, (1, 0), 1e-3, 0.04, split=False)
+    assert np.allclose(a, b, rtol=1e-12, atol=1e-15)
+    g1, g2 = QKTGrid(m, N=60, shift=0.5), QKTGrid(m, N=(60, 1), shift=0.5)
+    assert R.linear(g1, 0.5, "heat")["drude_xx"] == pytest.approx(R.linear(g2, 0.5, "heat")["drude_xx"], rel=1e-10)

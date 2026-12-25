@@ -77,7 +77,7 @@ Bz = 0.0                           # -Bz S^z (energy units), or a list per site
 temperatures = { start = 0.2, stop = 2.0, num = 10 }   # or a number, or a list
 
 [bulk]
-N = 120                            # k grid N x N
+N = 120                            # k grid N x N, or [N1, N2] (e.g. [N, 1] for a chain)
 observables = ["heat", "spin"]
 drives = ["gradient"]              # and/or "force", "zeeman" (field gradient, linear order)
 orders = [1, 2]
@@ -374,7 +374,7 @@ smaller exchange field), unlike `Flake`, which keeps the bulk on-site energy on 
   (second-order current, Drude and intrinsic parts, linear current and their ratio; with a phonon sheet conductance
   in W/K, also the coefficient `c` of the transverse temperature difference, `|dT_perp| = c dT_par^2 W / L^2`).
   `temperature = "K"` reads the temperatures of `[calculation]` in kelvin. See `examples/mnps3.toml`.
-| `[light]` | `omega` (number, list or `{start, stop, num}`), `polarization` (`"x"`, `"y"`, `"sigma+"`, `"sigma-"`; the polarization of the vector potential A of the Aharonov-Casher phase, A = lambda E x z: `"x"` means E along y), `gamma` (one damping for both orders), `observables`, `N`. Light outputs are densities per unit area (int d^2k/(2 pi)^2), not per cell |
+| `[light]` | `omega` (number, list or `{start, stop, num}`), `polarization` (`"x"`, `"y"`, `"sigma+"`, `"sigma-"`; the polarization of the vector potential A of the Aharonov-Casher phase, A = lambda E x z: `"x"` means E along y), `gamma`, `gamma2` (damping of the second-order density matrix; default `gamma`, `2 gamma` in some works), `coupling` (`"ac"`: Aharonov-Casher phase, default; `"zeeman_z"` with `g = [...]` per site: AC field along z through the Zeeman energy; `"striction"` with `striction = [[interaction]-type tables]`: AC electric field through exchange striction, Pi in place of J; for the last two the field is the component pol[0]), `observables`, `N`. Light outputs are densities per unit area (int d^2k/(2 pi)^2), not per cell; `examples/afm_chain_zeeman_light.toml` |
 
 ## Symmetry analysis
 

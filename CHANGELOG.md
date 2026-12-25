@@ -2,6 +2,13 @@
 
 ## Unreleased (0.6.0)
 
+* Light engine: `gamma2` (damping of the second-order density matrix, default gamma); couplings other than the
+  Aharonov-Casher phase from the input file, `[light] coupling = "zeeman_z"` (g factors per site) or `"striction"`
+  (exchange-striction bonds), matching the vertices of the Ishizuka-Sato and Fujiwara et al. benchmarks (test);
+  example `afm_chain_zeeman_light.toml`.
+* Rectangular k grids, `QKTGrid(N=(N1, N2))` / `N = [N1, N2]` in the input: a chain on N x 1 gives the N x N result
+  (test), about N times cheaper.
+
 * Virtual experiments (`qktmag.experiments`): 2-omega lock-in Hall bar, spin Nernst edge accumulation, nonlocal
   Pt transport, longitudinal spin Seebeck effect, neutron S(q, omega), NV relaxometry and the detection of
   light-driven currents; each with tests and benchmarks against published results (`docs/experiments_roadmap.md`).

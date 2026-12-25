@@ -1,0 +1,45 @@
+# Magnon spin shift current of a dimerized antiferromagnetic chain driven by an AC magnetic field along the order,
+# coupled through the Zeeman energy with different g factors on the two sublattices (Ishizuka and Sato, PRB 100,
+# 224411 (2019), Sec. III; benchmark benchmarks/ishizuka2019_magnon_shift_current).  g_A = g_B couples only to the
+# conserved total S^z and gives no current.
+
+[model]
+name = "dimerized AFM chain, Zeeman light"
+S = 1.0
+quantum_anisotropy = true
+
+[lattice]
+a1 = [1.0, 0.0]
+a2 = [0.0, 1.0]
+sites = [[0.0, 0.0], [0.5, 0.0]]
+names = ["A", "B"]
+spins = [1, -1]
+
+[[interaction]]                    # J(1 + delta), delta = 1/4
+type = "heisenberg"
+J = 1.25
+bonds = [[0, 1, 0, 0]]
+
+[[interaction]]                    # J(1 - delta)
+type = "heisenberg"
+J = 0.75
+bonds = [[1, 0, 1, 0]]
+
+[anisotropy]
+K = [-0.01, -0.01]
+
+[calculation]
+temperatures = 0.001
+
+[light]
+coupling = "zeeman_z"              # -h(t) sum_i g_i S^z_i ; also "ac" (default, Aharonov-Casher) or "striction"
+g = [1.0, 0.5]
+omega = { start = 0.5, stop = 4.0, num = 8 }
+polarization = ["x"]               # the field amplitude is the component pol[0]
+gamma = 0.04
+observables = ["spin"]
+N = [200, 1]                        # [N1, N2]: a chain needs no points along b2
+
+[output]
+folder = "results/afm_chain_zeeman_light"
+plots = false
