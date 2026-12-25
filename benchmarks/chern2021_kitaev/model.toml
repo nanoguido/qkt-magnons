@@ -1,0 +1,43 @@
+# Chern, Zhang and Kim, PRL 126, 147201 (2021), arXiv:2008.12788: K-Gamma-Gamma' honeycomb magnet polarized by an
+# in-plane field.
+#   H = sum_lambda sum_<ij> in lambda S_i^T H_lambda S_j - sum_i h . S_i ,
+#   H_z = [[0, Gamma, Gamma'], [Gamma, 0, Gamma'], [Gamma', Gamma', K]]  (and cyclic for x, y bonds),
+# spin components in the cubic frame; crystallographic a = [11-2], b = [-110], c = [111] (their Fig. 1).
+# Energies in units of |K| (K = -1), S = 1/2, h in energy units (h/S|K| = 0.2 -> B = 0.1).
+#
+# Frame: theta_z = 180 puts the crystal axes of the package on the paper's (x = a, y = b, z = c):
+#   kitaev_axes(180):  e_x = sqrt(2/3)(cos300, sin300, 0) + z/sqrt3, e_y = (..60..), e_z = (..180..),
+# i.e. a.e_x = a.e_y = 1/sqrt6, a.e_z = -2/sqrt6, b = (-e_x + e_y)/sqrt2: exactly a = [11-2], b = [-110].
+# The z bonds are along y = b (perpendicular to a), as in their Fig. 1.  Checked numerically in quick_test.py.
+#
+# Field and spin directions are set by run.py (in-plane angle phi from a, B = h (cos phi, sin phi, 0)); the values
+# below are those of their Fig. 2(a): field along +a, h/S|K| = 0.2.
+
+[model]
+name = "K-Gamma-Gamma' honeycomb, in-plane polarized (Chern-Zhang-Kim 2021)"
+S = 0.5
+
+[lattice]
+type = "honeycomb"                    # nearest-neighbour distance 1; lattice constant a = sqrt(3); a1 along x = a
+directions = [[1, 0, 0], [1, 0, 0]]   # polarized along the field (+a)
+
+[[interaction]]
+type = "exchange"
+frame = "kitaev"
+theta_z = 180.0                       # crystal x = a = [11-2], y = b = [-110], z = c = [111]
+shell = 1
+K = -1.0
+Gamma = 0.2
+Gamma_p = -0.02
+
+[field]
+B = [0.1, 0.0, 0.0]                   # -B . S, B = h (energy units): h/S|K| = 0.2 along +a
+
+[calculation]
+temperatures = { start = 0.0125, stop = 0.25, num = 20 }   # 1 K ... 20 K for |K| = 80 K
+
+[bulk]
+N = 120
+observables = ["heat"]
+drives = ["gradient"]
+orders = [1]

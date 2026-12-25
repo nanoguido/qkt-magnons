@@ -1,0 +1,41 @@
+# Cheng, Okamoto and Xiao, PRL 117, 217202 (2016), Eq. (1), with the MnPS3 parameters of their Fig. 2 (meV):
+#   H = J1 sum_<ij> S_i.S_j + D2 sum_<<ij>> xi_ij.(S_i x S_j) + Kc sum_i (S_i^z)^2  (+ J2, J3 Heisenberg)
+#   J1 = 1.54, J2 = 0.14, J3 = 0.36, "KS = -0.0086", S = 5/2;  D2 is varied by run.py (extremum at 0.21).
+# Their Eq. (3) uses K = Kc (2S-1)/S, the same single-ion correction as quantum_anisotropy = true here.
+# Reading A of "KS = -0.0086" (default): K S = Kc (2S-1) = -0.0086  ->  Kc = -0.0086/4 = -0.00215.
+# Energies in meV, temperatures converted from kelvin by run.py.
+
+[model]
+name = "Cheng-Okamoto-Xiao, MnPS3 parameters"
+S = 2.5
+quantum_anisotropy = true
+
+[lattice]
+a1 = [1.7320508075688772, 0.0]
+a2 = [0.8660254037844386, 1.5]
+sites = [[0.0, 0.0], [0.0, -1.0]]
+names = ["A", "B"]
+spins = [1, -1]
+
+[[interaction]]
+type = "heisenberg"
+J = 1.54
+shell = 1
+
+[[interaction]]
+type = "dmi"
+D = 0.21
+shell = 2
+
+[[interaction]]
+type = "heisenberg"
+J = 0.14
+shell = 2
+
+[[interaction]]
+type = "heisenberg"
+J = 0.36
+shell = 3
+
+[anisotropy]
+K = -0.00215

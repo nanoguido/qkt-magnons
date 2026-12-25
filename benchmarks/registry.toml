@@ -1,0 +1,72 @@
+# Benchmark registry.  status: planned | running | passed | differs (explained in the case README)
+
+[[case]]
+id = "kuwabara2026_nonlinear_hall"
+reference = "Kuwabara2026"
+observable = "nonlinear thermal Hall kappa_{y;xx}, kagome-type FM (their Fig. 5)"
+engine = "second order, heat"
+folder = "../examples/reproductions"
+status = "passed"
+
+[[case]]
+id = "zyuzin2016_spin_nernst"
+reference = "Zyuzin2016"
+observable = "magnon spin Nernst alpha^s_xy, honeycomb Neel AFM, J-D model: bands, Berry curvature, low-T law"
+engine = "linear, spin"
+status = "passed (factor 2: counting convention, see README)"
+
+[[case]]
+id = "cheng2016_spin_nernst"
+reference = "Cheng2016"
+observable = "magnon spin Nernst alpha^s_xy(T, D2), MnPS3 parameters: extremum and sign reversal"
+engine = "linear, spin"
+status = "running"
+
+[[case]]
+id = "owerre2016_honeycomb_fm"
+reference = "Owerre2016"
+observable = "thermal Hall kappa_xy, honeycomb FM with DMI"
+engine = "linear, heat"
+status = "running"
+
+[[case]]
+id = "mook2014_kagome_fm"
+reference = "Mook2014"
+observable = "thermal Hall kappa_xy(T), kagome FM, sign change"
+engine = "linear, heat"
+status = "in preparation"
+
+[[case]]
+id = "chern2021_kitaev"
+reference = "Chern2021"
+observable = "Chern numbers and sign of kappa_xy, in-plane field polarized Kitaev-Gamma magnet"
+engine = "linear, heat; non-collinear exchange"
+status = "differs (set 1 explained, set 2 open)"
+
+[[case]]
+id = "kondo2022_nonlinear_spin_nernst"
+reference = "Kondo2022"
+observable = "nonlinear magnon spin Nernst, honeycomb AFM without DMI, strain"
+engine = "second order, spin; strain"
+status = "passed with the tau^1 magnetization term (pending in the package)"
+
+[[case]]
+id = "ishizuka2019_magnon_shift_current"
+reference = "Ishizuka2019PRB"
+observable = "photogalvanic (shift) spin current of magnons"
+engine = "light"
+status = "differs (under review)"
+
+[[case]]
+id = "field_gradient_drift"
+reference = "Nakata2017"
+observable = "magnon Hall drift driven by a magnetic field gradient"
+engine = "new drive: grad B"
+status = "planned"
+
+[[case]]
+id = "ghader2021_bilayers"
+reference = "Ghader2021"
+observable = "Hall and Nernst in trivial phases of honeycomb bilayers"
+engine = "linear; multilayers"
+status = "running"

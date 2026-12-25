@@ -1,0 +1,42 @@
+# Ghader, New J. Phys. 23, 053022 (2021), Eq. (1) and Supplementary Notes 1-2: AB-stacked honeycomb bilayer.
+#   H = -J sum S.S - K sum (S.g)(S.g) - Jp sum_vertical S1.S2 + D sum nu (S x S)_z - sum U_l S^z - A sum (S^z)^2
+# Package conventions: J_pkg = -J, K_pkg = -K (Kitaev, frame "kitaev"), Jp_pkg = -Jp, K_aniso = -A (classical),
+# D_pkg = -D (fixed by the spectra, see README), Bz = U.  Energies in J, S = 1; lengths: lattice constant a = 1 as in
+# the paper (nearest-neighbour distance 1/sqrt3, A->B link along +y).
+# This file is the LAFM ground state (layer 2 reversed) with the default values of the U model of Fig. 3(a);
+# run.py sets K, D, U, Jp and the order for each case (the FM with layer-dependent U uses explicit bonds, see run.py).
+
+[model]
+name = "Ghader 2021 AB bilayer"
+S = 1.0
+quantum_anisotropy = false          # -A (S^z)^2 -> 2 A S n, as in c1 = (3J + 2A + K) S
+
+[lattice]
+a1 = [1.0, 0.0]
+a2 = [0.5, 0.8660254037844386]
+sites = [[0.0, 0.0], [0.0, 0.5773502691896258]]
+names = ["A", "B"]
+spins = [1, 1]
+
+[layers]
+number = 2
+stacking = "AB"                     # layer 2 shifted by r_B - r_A: A2 above B1 (Bernal)
+interlayer_distance = 1.0
+spins = [[1, 1], [-1, -1]]          # LAFM; FM: [[1, 1], [1, 1]]
+
+[[interaction]]                     # intralayer exchange, -J S.S with J = 1
+type = "heisenberg"
+J = -1.0
+shell = 1
+
+[[interaction]]                     # interlayer: only the vertical B1-A2 bond (next pair at 1.155 > cutoff)
+type = "heisenberg"
+layers = [0, 1]
+cutoff = 1.05
+J = 0.1                             # Jp_pkg = -Jp, Jp = -0.1 J (Fig. 3a)
+
+[anisotropy]
+K = -0.25                           # A = 0.25 J
+
+[field]
+Bz = 0.35                           # U = 0.35 JS (Fig. 3a)

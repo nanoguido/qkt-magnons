@@ -1,0 +1,25 @@
+# Zyuzin and Kovalev, PRL 117, 217203 (2016), Eq. (10): honeycomb Neel antiferromagnet, J-D model.
+#   H = J sum_<ij> S_i.S_j + D sum_<<ij>> nu_ij [S_i x S_j]_z ,  J > 0, no anisotropy, no field.
+# Energies in units of JS (S = 1, J = 1); lengths in the nearest-neighbour distance (theirs: 1/sqrt(3)).
+# D is set by run.py (their figures use D = 0.1 J and 0.2 J).
+
+[model]
+name = "Zyuzin-Kovalev J-D honeycomb AFM"
+S = 1.0
+
+[lattice]
+a1 = [1.7320508075688772, 0.0]
+a2 = [0.8660254037844386, 1.5]
+sites = [[0.0, 0.0], [0.0, -1.0]]
+names = ["A", "B"]
+spins = [1, -1]
+
+[[interaction]]
+type = "heisenberg"
+J = 1.0
+shell = 1
+
+[[interaction]]
+type = "dmi"
+D = 0.1
+shell = 2

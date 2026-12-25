@@ -1,0 +1,34 @@
+# Ishizuka and Sato, PRB 100, 224411 (2019), Eq. (11c): dimerized two-sublattice chain, Neel order along z.
+#   H1D = sum_r J(1+delta) S_A(r).S_B(r) + J(1-delta) S_A(r+x).S_B(r) - (D+Ds)(S^z_A)^2 - (D-Ds)(S^z_B)^2 - h(gA S^z_A + gB S^z_B)
+# Their frame: chain along x, cell length 1, A(r) at r, B(r) at r + x/2.  Chains are uncoupled (Sec. III), so the
+# second lattice vector (0, 1) carries no bond: per unit length of y the 2D result equals their per-chain quantity.
+# Parameters of their Fig. 2: J = 1, delta = 1/4, SA = SB = 1, h+ = 1/100, h- = 0, realised with h = 0, Ds = 0 and
+# D = h+ / (SA + SB - 1) = 0.01 (their Eq. 17a).  The package's K (S^z)^2 with quantum_anisotropy -> -K (2S-1) n is
+# their -D (S^z)^2 -> D (2S-1) n, so K = -D.  run.py changes delta and Ds for the symmetry checks.
+# The ac Zeeman vertex -(h e^{iwt} + c.c.) sum (gA S^z_A + gB S^z_B) (gA = 1, gB = 1/2) is not a TOML option of the
+# package: run.py passes it to the light engine as model.light (see README).
+
+[model]
+name = "Ishizuka-Sato dimerized AFM chain"
+S = 1.0
+quantum_anisotropy = true
+
+[lattice]
+a1 = [1.0, 0.0]
+a2 = [0.0, 1.0]
+sites = [[0.0, 0.0], [0.5, 0.0]]
+names = ["A", "B"]
+spins = [1, -1]
+
+[[interaction]]                    # J(1 + delta), bond A(r) - B(r)
+type = "heisenberg"
+J = 1.25
+bonds = [[0, 1, 0, 0]]
+
+[[interaction]]                    # J(1 - delta), bond B(r) - A(r + x)
+type = "heisenberg"
+J = 0.75
+bonds = [[1, 0, 1, 0]]
+
+[anisotropy]
+K = [-0.01, -0.01]                 # -(D + Ds), -(D - Ds)

@@ -4,3 +4,6 @@ results/
 .pytest_cache/
 build/
 dist/
+
+# benchmark results are part of the record (data, meta.json, figures)
+!benchmarks/*/results/

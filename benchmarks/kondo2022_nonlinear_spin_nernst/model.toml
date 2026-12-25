@@ -1,0 +1,43 @@
+# Kondo and Akagi, Phys. Rev. Research 4, 013186 (2022), Eq. (11): honeycomb Neel antiferromagnet with
+# bond-dependent exchange ("strain"), no DMI.
+#   H = J1 sum_<ij>_1 S_i.S_j + J2 sum_<ij>_2 S_i.S_j - kappa sum_i (S_i^z)^2 ,
+#   <ij>_2: the vertical nearest-neighbour bonds; <ij>_1: the two other bond directions.
+# Their magnon Hamiltonian (Eq. 12) keeps the undeformed geometry (gamma(k) with the hexagonal bond vectors), so the
+# "strain" enters only through J1 != J2: no [strain] table here (that would also deform the lattice).
+# Energies in units with S = 1 (their J1 S, J2 S, kappa S); lengths in the nearest-neighbour distance (theirs:
+# lattice constant 1, nearest neighbour 1/sqrt(3)).
+# Spins: up (red in their Figs. 1 and 4) at the lower end of the vertical bond (site B), down at the upper end (A).
+# J1 is set by run.py (their Fig. 3 sweeps J1 S in [0, 1.5] at J2 S = 1, kappa S = 0.01, T0 = 0.1).
+
+[model]
+name = "Kondo-Akagi J1-J2 honeycomb AFM"
+S = 1.0
+quantum_anisotropy = false          # -kappa (S^z)^2 -> +2 kappa S n, the large-S form of their d = 2J1S + J2S + 2kappaS
+
+[lattice]
+a1 = [1.7320508075688772, 0.0]
+a2 = [0.8660254037844386, 1.5]
+sites = [[0.0, 0.0], [0.0, -1.0]]
+names = ["A", "B"]
+spins = [-1, 1]
+
+[[interaction]]                     # J1: the two oblique bond directions
+type = "heisenberg"
+J = 0.5
+shell = 1
+direction = [0.8660254037844386, 0.5]
+
+[[interaction]]
+type = "heisenberg"
+J = 0.5
+shell = 1
+direction = [-0.8660254037844386, 0.5]
+
+[[interaction]]                     # J2: the vertical bonds
+type = "heisenberg"
+J = 1.0
+shell = 1
+direction = [0.0, 1.0]
+
+[anisotropy]
+K = -0.01                           # K (S^z)^2 with K = -kappa (easy axis)
