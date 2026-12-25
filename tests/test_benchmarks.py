@@ -94,7 +94,7 @@ def test_tau1_magnetization_kondo_akagi():
     m, _ = run.model(J1)
     g = QKTGrid(m, N=N, shift=0.5)
     a1 = R.second_order(g, T, "spin", tau1_magnetization=True)[1]
-    raw = R.second_order(g, T, "spin")[1]
+    raw = R.second_order(g, T, "spin", tau1_magnetization=False)[1]
     corr, _, _ = run.transport_correction(g, T)
     assert a1[1, 0, 0] == pytest.approx(raw[1, 0, 0] + corr, rel=1e-10)
     assert np.allclose(a1 - raw, R.tau1_magnetization_tensor(g, T, "spin"))

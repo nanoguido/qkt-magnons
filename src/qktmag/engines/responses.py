@@ -210,14 +210,15 @@ def _force_tau0_correction(g, T, e, c, tau_inf=200.0, relaxation="same", observa
 
 
 def second_order(g, T, observable="heat", drive="gradient", transport=True, relaxation="same", ordering="luttinger",
-                 tau1_magnetization=False):
+                 tau1_magnetization=None):
     """
     Second-order coefficients per cell, kappa^(n)_{c;ab} (or alpha), n = 2 (Drude), 1 (Berry-curvature dipole),
     0 (intrinsic), as arrays [c, a, b] symmetric in (a, b).  transport=True adds to n = 0 the current of the
     local equilibrium (gradient) or the force's own current (force).
-    tau1_magnetization=True (gradient drive) also removes from n = 1 the curl of the magnetization carried by the
-    tau-linear Drude distribution (tau1_magnetization_tensor), the counterpart of dM/dT at linear order; this is
-    the transport coefficient of Kondo and Akagi (2022).  Off by default (the local tau^1 current).
+    tau1_magnetization (gradient drive; default: the value of transport) removes from n = 1 the curl of the
+    magnetization carried by the tau-linear Drude distribution (tau1_magnetization_tensor), the counterpart of dM/dT
+    at linear order: the transport coefficient, as in Kondo and Akagi, PRR 4, 013186 (2022).  False gives the local
+    tau^1 current.
     relaxation (force drive only): 'same' (default; every order relaxes at 1/tau, as the gradient, so the two drives
     are compared on equal terms) or 'adiabatic' (order n relaxes at n/tau, as in Varshney et al.; Drude halved).
     The statistical drive always relaxes at 1/tau towards the local equilibrium.
@@ -239,8 +240,12 @@ def second_order(g, T, observable="heat", drive="gradient", transport=True, rela
                 out[n][c] = -A * sg * np.array([[xx, xy], [xy, yy]])
         if transport:
             out[0] += -A * sg * moyal_tensor(g, T, observable)
-        if tau1_magnetization:
-            out[1] += tau1_magnetization_tensor(g, T, observable)
+        if transport if tau1_magnetization is None else tau1_magnetization:
+            try:
+                out[1] += tau1_magnetization_tensor(g, T, observable)
+            except ValueError:                     # spin not conserved (non-collinear order): no magnetization term
+                if observable == "spin":
+                    out[1][:] = np.nan
     elif drive == "force":
         for n in (2, 1, 0):
             for c, a, b in itertools.product((0, 1), repeat=3):

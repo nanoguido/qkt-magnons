@@ -8,11 +8,12 @@ from conftest import afm_model
 T = 1.0
 # system: (kappa_xy, alpha_xy, kappa2_xyy, kappa0_xyy, kappa1_yxx, Delta0, alpha2_xyy, alpha1_yxx, alpha0_xyy)
 TABLE = {
-# values as printed (strings): the test asks for agreement to the last printed digit
+# values as printed (strings): the test asks for agreement to the last printed digit.
+# tau^1 entries: transport coefficients (Drude-magnetization curl removed, as in Kondo and Akagi 2022)
     "AFM":      dict(Bz=0.0, u=0.0, v="0 -0.0208 0.203 -0.0403 0 0 0 0 0"),
     "AFM+Bz":   dict(Bz=0.2, u=0.0, v="0.0042 -0.0211 0.202 -0.0403 0 0 0.0021 0 -0.00099"),
-    "AFM+u":    dict(Bz=0.0, u=0.1, v="0 -0.0195 0.255 -0.0418 0 -0.0011 0 -0.0079 0"),
-    "AFM+Bz+u": dict(Bz=0.2, u=0.1, v="0.0042 -0.0197 0.253 -0.0418 -0.0014 -0.0011 0.0017 -0.0079 -0.00090"),
+    "AFM+u":    dict(Bz=0.0, u=0.1, v="0 -0.0195 0.255 -0.0418 0 -0.0011 0 0.0134 0"),
+    "AFM+Bz+u": dict(Bz=0.2, u=0.1, v="0.0042 -0.0197 0.253 -0.0418 -0.0017 -0.0011 0.0017 0.0134 -0.00090"),
 }
 
 

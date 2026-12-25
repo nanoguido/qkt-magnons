@@ -14,8 +14,10 @@
   T = 0.02 for the honeycomb ferromagnet); c1, c2 at vanishing occupation.
 * Field-gradient drive (`drive = "zeeman"`, linear order): spin and heat currents driven by grad B, with the spin
   magnetization removed from the heat coefficient; Onsager `sigma^heat_xy = T alpha^spin_xy` holds (test).
-* Optional tau^1 magnetization term at second order (`tau1_magnetization`): the transport coefficient of Kondo and
-  Akagi (test).
+* tau^1 at second order is now the transport coefficient (as in Kondo and Akagi, PRR 4, 013186 (2022)): the curl of
+  the magnetization of the tau-linear Drude distribution is removed (`tau1_magnetization`, default: follows
+  `transport`). For the paper's strained antiferromagnet the spin dipole changes from -0.0079 (local) to +0.0134;
+  the heat dipole with field and strain from -0.0014 to -0.0017. `tau1_magnetization = false` gives the local current.
 
 * Commensurate multilayers (`[layers]`: `number`, `stacking` or `shifts`, `interlayer_distance`, `sliding`, `spins`;
   `models/layers.py`): the monolayer is stacked on the same Bravais lattice; sites gain a height and a layer index

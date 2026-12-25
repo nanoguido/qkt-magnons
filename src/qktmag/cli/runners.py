@@ -33,7 +33,7 @@ def run_bulk(model, cfg, Ts, folder):
     comp = parse_comp(b.get("component", "x;yy"))
     orbital = bool(b.get("orbital", False))
     heater_h = bool(b.get("heater", False))
-    tau1_mag = bool(b.get("tau1_magnetization", False))
+    tau1_mag = b.get("tau1_magnetization", None)          # default: follows transport
     _log(f"[bulk] k grid {N} x {N}, T = {tlist(Ts)}" + (f", force relaxation '{relax}'" if "force" in drives else ""))
     sh = C.grid_shift(model)
     g = QKTGrid(model, N=N, shift=sh)

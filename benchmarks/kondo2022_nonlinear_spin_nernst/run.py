@@ -93,7 +93,7 @@ def tau1_spin(J1, T, N, **kw):
     """Package tau^1 spin tensor per cell (raw), and the transport correction of alpha_{y;xx}."""
     m, _ = model(J1, **kw)
     g = QKTGrid(m, N=N, shift=0.5)
-    a1 = R.second_order(g, T, "spin", "gradient")
+    a1 = R.second_order(g, T, "spin", "gradient", tau1_magnetization=False)       # local current; corr added below
     corr, d_self, d_berry = transport_correction(g, T)
     return dict(a1=a1[1], a2max=np.abs(a1[2]).max(), a0max=np.abs(a1[0]).max(), corr=corr, d_self=d_self,
                 d_berry=d_berry, A=g.cell_area)
