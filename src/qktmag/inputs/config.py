@@ -332,9 +332,17 @@ class _Layers:
         d0 = abs(self.ml.z[self.ml.layer == la][0] - self.ml.z[self.ml.layer == lb][0])
         try:
             pairs = interlayer_pairs(self.geometry(), la, lb, cut)
-            return [(i, j, a, b, interlayer_scale(np.linalg.norm(d3), d0, it), d3) for i, j, a, b, d3 in pairs]
+            rows = [(i, j, a, b, interlayer_scale(np.linalg.norm(d3), d0, it), d3) for i, j, a, b, d3 in pairs]
         except ValueError as e:
             raise ConfigError(f"#{k}: {e}")
+        # couplings that enter abruptly at the cutoff make results jump as the geometry changes (e.g. with sliding)
+        w_cut = interlayer_scale(cut, d0, it)
+        if w_cut > 0.01 and any(k_ in it for k_ in ("decay_length", "strain_decay", "strain_exponent")):
+            import warnings
+            warnings.warn(f"[[interaction]] #{k}: an interlayer pair at the cutoff {cut} still has {w_cut:.0%} of the "
+                          f"coupling, so bonds enter abruptly when the geometry changes; raise the cutoff until this "
+                          f"weight is below 1% and check convergence", stacklevel=2)
+        return rows
 
     def tile(self, a):
         from ..models.layers import tile_sites

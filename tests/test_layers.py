@@ -8,7 +8,7 @@ from qktmag import config, symmetry as S, QKTGrid, responses as R, analysis as A
 MONO = {"model": {"S": 1.0}, "lattice": {"type": "honeycomb", "spins": [1, -1]},
         "interaction": [{"type": "heisenberg", "J": 1.0, "shell": 1}, {"type": "dmi", "D": 0.3, "shell": 2}],
         "anisotropy": {"K": -0.1}}
-INTER = {"type": "heisenberg", "layers": [0, 1], "cutoff": 2.6, "J": 0.05, "decay_length": 0.33}
+INTER = {"type": "heisenberg", "layers": [0, 1], "cutoff": 4.5, "J": 0.05, "decay_length": 0.33}   # weight at the cutoff 0.06 %
 
 
 def _bilayer(stacking="AB", spins=None, sliding=(0.0, 0.0), inter=True):
