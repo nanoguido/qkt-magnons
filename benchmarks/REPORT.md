@@ -12,7 +12,7 @@ small grids. Every case folder has its full README, reference implementation and
 | Kondo & Akagi, PRR 4, 013186 (2022) | nonlinear spin Nernst (τ¹), strain | 1e-13 **after adding the τ¹ magnetization term** (see below) | passes with correction |
 | Ishizuka & Sato, PRB 100, 224411 (2019) | magnon shift current (light) | their general formula Eq. (10): 1e-13. No sign change in the band | differs: under review |
 | Owerre, J. Appl. Phys. 120, 043903 (2016) | thermal Hall, honeycomb FM | bands, curvature, Chern: 1e-14; κ_xy vs Eq. (12): 4e-12; high-T limit: 3e-9 | passes; low-T law is T⁴, not T² |
-| Mook, Henk & Mertig, PRB 89, 134409 (2014) | thermal Hall, kagome FM | paper not read yet; checked against our own implementation of the model | partial |
+| Mook, Henk & Mertig, PRB 89, 134409 (2014) | thermal Hall, kagome FM | H(k) (Eqs. 18-22), boundaries (Eqs. 27, 28), Chern numbers of Fig. 6(d): exact; kappa(T) = Eq. 12 to 1e-13; kappa_lim(0.1) = 4.3318 vs 4.33; 4-6 % off at 0.75, 0.5 and in T_s | agrees; two 4-6 % differences open |
 | Chern, Zhang & Kim, PRL 126, 147201 (2021) | thermal Hall, Kitaev–Γ, in-plane field | spectrum: 1e-15; theorems, Chern numbers, sign: yes. Magnitude, set 1: 0.73×; set 2: not reproduced | differs: set 1 explained, set 2 open |
 | Kuwabara & Nasu, PRB 114, 105107 (2026) | nonlinear thermal Hall (τ⁰) | their Fig. 5 | passes |
 | Ghader, NJP 23, 053022 (2021) | bilayers | — | in preparation |

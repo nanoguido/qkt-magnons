@@ -60,15 +60,13 @@ Cost: about 10–20 min on one core. Acceptance criteria: `compare.py` → `resu
    whole grid). Eq. (7) with our reading of a₃ gives C₋ = −1, Ω₋ < 0 near Γ and κ > 0 for D > 0; Fig. 2 (C₋ = +1),
    the text (Ω₋ > 0) and κ < 0 agree with Eq. (8). Either Eq. (8) carries a sign error, or the NNN triad is the
    opposite one. Both readings give κ·C₋ < 0, which is what is tested.
-3. **Package: `responses.linear` loses accuracy at low T** (gapped bands). Its transport Hall coefficient is the
-   local term plus dM/dT, with dM/dT by a central difference of step 0.01 T. Below T ≈ gap the two terms cancel to
-   1 part in 10²–10⁴ and the O(step²) error is amplified: deviation from Eq. (12) of 0.36 % at T = 0.1, 1.8 % at
-   T = 0.05, 28 % at T = 0.02 (h = 0.1), and 84 % at T = 0.004 (h = 0). With step 1e-5 T the same package functions
-   agree to 1e-6. The check "responses.linear, all T" therefore **fails** until the package computes dM/dT
-   analytically (e.g. `linear_MM`, or the closed formula for dM/dT). Not modified here.
-4. **Package: `linear_MM` returns NaN** at very low T (h = 0, T = 0.004): the Bose factor underflows for ε/T > 709
-   and c₂(0) is evaluated as NaN. `run.py` stores it but does not use it below T = 0.02. Also note that `linear_MM` is
-   per unit area (its docstring says "units k_B²/ħ"), while `responses.linear` is per cell.
+3. **Package, `responses.linear` at low T (fixed in the package since this case was written).** The transport
+   Hall coefficient is the local term plus dM/dT. With dM/dT by a central difference of step 0.01 T, the two terms
+   cancel below T ≈ gap and the error was amplified: 0.36 % at T = 0.1, 28 % at T = 0.02 (h = 0.1), 84 % at
+   T = 0.004 (h = 0). With the analytic dM/dT now in the package, the agreement with Eq. (12) is 1e-9 at
+   T = 0.02 and 3e-11 at T = 0.004 (h = 0). `linear_MM` no longer returns NaN at T = 0.004. The check
+   "responses.linear, all T" is kept as the regression test.
+4. `linear_MM` is per unit area (its docstring says "units k_B²/ħ"), while `responses.linear` is per cell.
 
 **Open issues.** The Fig. 3 and Fig. 4 values are images and are not used. The sign of κ relative to the DMI
 orientation of Fig. 1 is not testable (discrepancy 2).

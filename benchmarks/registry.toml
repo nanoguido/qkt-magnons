@@ -34,7 +34,7 @@ id = "mook2014_kagome_fm"
 reference = "Mook2014"
 observable = "thermal Hall kappa_xy(T), kagome FM, sign change"
 engine = "linear, heat"
-status = "in preparation"
+status = "agrees (structure, Chern, kappa(T) to 1e-13 vs Eq. 12); kappa_lim 4-6 % off at two points (open)"
 
 [[case]]
 id = "chern2021_kitaev"

@@ -1,0 +1,35 @@
+# Mook, Henk and Mertig, PRB 89, 134409 (2014), Eqs. (1), (3), (5): kagome ferromagnet with nearest-neighbour (J_N)
+# and next-nearest-neighbour (J_NN) Heisenberg exchange and nearest-neighbour out-of-plane DMI (D), no field:
+#   H = -J_N sum_<ij> s_i.s_j - J_NN sum_<<ij>> s_i.s_j + sum_<ij> D_ij.(s_i x s_j),
+#   D_ij = +D z for i -> j counterclockwise (A-B-C) in each triangle (Fig. 1c).
+# Package convention: H = sum_pairs J_pkg S_i.S_j + sum_pairs D_pkg nu_ij z.(S_i x S_j) - Bz sum_i S^z_i, so
+#   J1 = -J_N, J2 = -J_NN, D_pkg = -D (Kane-Mele nu is opposite to the counterclockwise rule; fixed in run.py from
+#   the Hamiltonian of Eqs. 18-22), Bz = 0.
+# Units: meV (Fig. 3 / Fig. 7 values J_N = 4, D = 1, J_NN = 0), spin s = 1 (fixed from kappa_lim of Fig. 7, see
+# README).  Lengths: nearest-neighbour distance 1 (the paper's a/2); k_paper = 2 R(60 deg) k_pkg.
+
+[model]
+name = "Mook kagome FM, J_N-J_NN-D"
+S = 1.0
+
+[lattice]
+type = "kagome"                    # A (0, 0), B (1, 0), C (1/2, sqrt3/2); a1 = (2, 0), a2 = (1, sqrt3)
+spins = [1, 1, 1]
+
+[[interaction]]
+type = "heisenberg"
+J = -4.0
+shell = 1
+
+[[interaction]]
+type = "heisenberg"
+J = 0.0
+shell = 2
+
+[[interaction]]
+type = "dmi"
+D = -1.0
+shell = 1
+
+[field]
+Bz = 0.0
