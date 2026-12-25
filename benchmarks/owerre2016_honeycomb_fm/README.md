@@ -70,3 +70,8 @@ Cost: about 10–20 min on one core. Acceptance criteria: `compare.py` → `resu
 
 **Open issues.** The Fig. 3 and Fig. 4 values are images and are not used. The sign of κ relative to the DMI
 orientation of Fig. 1 is not testable (discrepancy 2).
+
+**Band structure (their Fig. 2).** With the caption parameters (J' = D = 0.1J, μ_B B = 0.1, S = 1/2) the bands of
+their Eqs. (3)-(4), and of the package, lie 0.45 above the plotted ones at K₊ and M. The plotted bands are reproduced
+exactly with J' = 0 and a Zeeman energy 0.05 (Γ: 0.05, 3.05; K₊: 1.29, 1.81; M: 1.05, 2.05), with the same gap
+6√3 DS. The figure was apparently drawn with these values (`benchmarks/report/paper_bands.py`).
