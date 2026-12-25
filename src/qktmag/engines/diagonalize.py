@@ -10,8 +10,11 @@ import numpy as np
 
 
 def colpa_grid(H, eta, Q=None):
-    """Colpa's para-unitary diagonalisation of a positive H(k) on a grid: K = eta H = T diag(L) T^-1,
-    T^dag eta T = eta.  Order: particles first, by decreasing signed energy (as the eig branch).
+    """Colpa's diagonalisation of a positive H(k) on a grid: K = eta H = T diag(L) T^-1 (Ti = T^-1).
+    Normalization: T = C^-1 U, so T^dag H T = 1 and T^dag eta T = diag(1/L) -- NOT the para-unitary T^dag eta T = eta.
+    The engines only use T together with Ti, which is normalization free; Bogoliubov amplitudes (structure
+    factors, matrix elements) need the columns rescaled by sqrt(|L|) (see experiments.neutron).
+    Order: particles first, by decreasing signed energy (as the eig branch).
     Q (optional, a conserved charge commuting with K, e.g. eta S^z of a collinear order): degenerate bands are
     resolved into eigenstates of Q (X = C Q C^-1 commutes with W, so W + delta X has the common eigenvectors and the
     energies are recomputed from W without any shift)."""

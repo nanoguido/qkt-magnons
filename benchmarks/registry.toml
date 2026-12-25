@@ -61,8 +61,8 @@ status = "differs (under review)"
 id = "field_gradient_drift"
 reference = "Nakata2017"
 observable = "magnon Hall drift driven by a magnetic field gradient"
-engine = "new drive: grad B"
-status = "planned"
+engine = "drive zeeman (implemented; Onsager test passes)"
+status = "planned (literature comparison)"
 
 [[case]]
 id = "ghader2021_bilayers"
@@ -70,3 +70,89 @@ reference = "Ghader2021"
 observable = "Hall and Nernst in trivial phases of honeycomb bilayers"
 engine = "linear; multilayers"
 status = "running"
+
+[[case]]
+id = "neumann2022_honeycomb_afm_field"
+reference = "arXiv:2109.00278"
+observable = "critical fields (Eqs. 5, 6, Table I), topological transitions (FHS Chern numbers), kappa_xy(B) at 1-30 K"
+engine = "linear, heat; non-collinear (spin flop); field sweep"
+status = "running (critical fields agree with Table I to 1e-3 meV)"
+
+# ------------------------------------------------------------------ virtual experiments (qktmag.experiments)
+
+[[case]]
+id = "hirata2025_lockin_2omega"
+reference = "Hirata2025"
+observable = "2-omega lock-in protocol: phase law, quadratic law, W/l^2 law, C3 trefoil vs bar angle, linear Hall bar"
+engine = "experiments.lockin_2omega (2D heat equation, tensor kappa^(n))"
+status = "agrees (protocol laws); converged run pending"
+
+[[case]]
+id = "zhang2021_edge_accumulation"
+reference = "ZhangCheng2021"
+observable = "spin Nernst edge accumulation with diffusion: ISHE voltage (Eqs. 5, 6), profile (Eq. 8); MnPS3 sign change vs Shiomi2017"
+engine = "experiments.edge_accumulation (spin gradient + zeeman drives)"
+status = "agrees (closed forms to machine precision); converged run pending"
+
+[[case]]
+id = "cornelissen2016_nonlocal_pt"
+reference = "Cornelissen2016PRB"
+observable = "nonlocal ISHE signal vs injector-detector distance (1D Fig. 3, lateral Fig. 7), thermal 2-omega sign change"
+engine = "experiments.nonlocal_pt (magnon chemical-potential diffusion; bulk coefficients from the engine)"
+status = "agrees (text values and closed forms; geometry A 8.7 vs 9.6 uV documented)"
+
+[[case]]
+id = "cornelissen2016_spin_seebeck"
+reference = "Cornelissen2016PRB"
+observable = "LSSE coefficient vs film thickness (Fig. 11, Eqs. 30-32); FM reversal; AFM field sweep below the spin flop"
+engine = "experiments.spin_seebeck"
+status = "agrees (quick run); full AFM sweep pending; canted phase not defined (S^z not conserved)"
+
+[[case]]
+id = "anderson1952_square_afm_neutron"
+reference = "Anderson1952"
+observable = "LSWT S(q,omega), weights, first moment, Delta S = 0.1966; square-lattice Heisenberg AFM"
+engine = "experiments.neutron"
+status = "passed"
+
+[[case]]
+id = "mourigal2013_triangular_neutron"
+reference = "Mourigal2013"
+observable = "harmonic S(q,omega) of the 120-degree order (non-collinear, local frames), Delta S = 0.261"
+engine = "experiments.neutron"
+status = "passed"
+
+[[case]]
+id = "chatterjee2019_nv_relaxometry"
+reference = "Chatterjee2019"
+observable = "NV 1/T1 above a 2D FM (Eq. 16 form) and a Neel AFM (omega^4 law)"
+engine = "experiments.nv_relaxometry"
+status = "passed (absolute prefactor 4 pi n_s a^2 x Eq. 16: conventions, see README)"
+
+[[case]]
+id = "du2017_nv_chemical_potential"
+reference = "Du2017"
+observable = "NV rate with a magnon chemical potential, Eqs. (1)-(2)"
+engine = "experiments.nv_relaxometry"
+status = "passed"
+
+[[case]]
+id = "fujiwara2023_magnon_spin_shift_current"
+reference = "Fujiwara2023"
+observable = "magnon spin shift current, exchange-striction coupling, alternating Neel chain (Eqs. 19, 33; Fig. 3)"
+engine = "light (model.light vertices)"
+status = "agrees (Eq. 19 to 1e-12); clean limit pending"
+
+[[case]]
+id = "wang2024_ac_spin_photogalvanic"
+reference = "Wang2023ACSPGE"
+observable = "Aharonov-Casher spin photogalvanic effect, breathing kagome FM (Fig. 3, magnitude)"
+engine = "light (default AC coupling)"
+status = "differs (magnitude explained; delta dependence open)"
+
+[[case]]
+id = "vaidya2020_subthz_spin_pumping_pt"
+reference = "Vaidya2020"
+observable = "Pt detector chain vs Eq. 4 and the measured voltage (MnF2/Pt, 240 GHz)"
+engine = "experiments.photocurrent_detection (detector)"
+status = "agrees (needs lead distance L ~ 0.1 mm, not printed)"

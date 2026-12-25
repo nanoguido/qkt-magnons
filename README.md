@@ -374,7 +374,7 @@ smaller exchange field), unlike `Flake`, which keeps the bulk on-site energy on 
   (second-order current, Drude and intrinsic parts, linear current and their ratio; with a phonon sheet conductance
   in W/K, also the coefficient `c` of the transverse temperature difference, `|dT_perp| = c dT_par^2 W / L^2`).
   `temperature = "K"` reads the temperatures of `[calculation]` in kelvin. See `examples/mnps3.toml`.
-| `[light]` | `omega` (number, list or `{start, stop, num}`), `polarization` (`"x"`, `"y"`, `"sigma+"`, `"sigma-"`), `gamma`, `observables`, `N` |
+| `[light]` | `omega` (number, list or `{start, stop, num}`), `polarization` (`"x"`, `"y"`, `"sigma+"`, `"sigma-"`; the polarization of the vector potential A of the Aharonov-Casher phase, A = lambda E x z: `"x"` means E along y), `gamma` (one damping for both orders), `observables`, `N`. Light outputs are densities per unit area (int d^2k/(2 pi)^2), not per cell |
 
 ## Symmetry analysis
 
@@ -559,6 +559,53 @@ pytest                    # the paper's tables, gradient vs force, MnPS3 in W/m,
 | `afm_honeycomb_heater.toml` | laser heater: bulk harmonics of the trefoil and the self-consistent lattice temperature of both domains |
 | `afm_armchair_ribbon.toml` | the paper's antiferromagnet in a rectangular cell: ribbons with armchair edges and a plateau profile |
 | `reproductions/` | other works on the same bands (see below) |
+
+## Verification against published results
+
+`benchmarks/` reproduces published magnon responses, one folder per paper. Each folder holds:
+
+- the model input;
+- an independent implementation of the paper's closed formulas (`reference.py`);
+- the converged calculation, run on a cluster (`run.py`), with provenance: code version, commit, machine and inputs in `meta.json`;
+- acceptance checks (`compare.py`, which writes `report.json`);
+- a `README.md` with a "paper | here" table of conventions.
+
+The parameters are fixed from the paper's equations, never fitted. `benchmarks/REPORT.md` summarizes the
+agreement and the differences found, `registry.toml` lists the cases and `references.bib` the references.
+
+| response | cases |
+|---|---|
+| spin Nernst (linear) | Zyuzin & Kovalev 2016; Cheng, Okamoto & Xiao 2016 |
+| thermal Hall (linear) | Owerre 2016; Mook, Henk & Mertig 2014; Chern, Zhang & Kim 2021 (Kitaev); Ghader 2021 (bilayers); Neumann, Mook, Henk & Mertig 2021 (field sweep, MnPS3) |
+| second order | Kuwabara & Nasu 2026 (tau^0 heat); Kondo & Akagi 2022 (tau^1 spin, strain) |
+| light | Ishizuka & Sato 2019; Fujiwara, Kitamura & Morimoto 2023; Wang, Zhu & Su 2023 |
+| virtual experiments | Hirata et al. 2025 (2-omega lock-in); Zhang & Cheng 2021 (edge accumulation); Cornelissen et al. 2016 (nonlocal, LSSE); Anderson 1952, Mourigal et al. 2013 (neutrons); Chatterjee et al. 2019, Du et al. 2017 (NV); Vaidya et al. 2020 (Pt detector) |
+
+The quick checks of every case run in the test suite (`tests/test_benchmarks.py`).
+
+## Virtual experiments
+
+`qktmag.experiments` turns the response coefficients into laboratory signals for a given geometry. The inputs that
+the engine cannot provide are documented parameters with literature values: interface conductances, the spin
+Hall angle of the metal, relaxation lengths and the phonon conductivity.
+
+| module | set-up | signal |
+|---|---|---|
+| `geometries.heater` | laser heater (spot) | temperature and heat-current maps, the trefoil |
+| `lockin_2omega` | Hall bar with AC heaters, lock-in | Delta T_perp at omega and 2 omega vs current, bar angle (C3 trefoil), T |
+| `edge_accumulation` | spin Nernst bar, open edges or Pt contacts | S^z(y) profile, ISHE voltage |
+| `nonlocal_pt` | Pt injector and detector | nonlocal voltage vs distance (1 omega electrical, 2 omega thermal) |
+| `spin_seebeck` | magnet/Pt bilayer (LSSE) | ISHE voltage vs thickness, T, B |
+| `neutron` | inelastic neutron scattering | S(q, omega) along paths and constant-energy cuts (collinear and non-collinear; `[model] bdg = true` for collinear inputs) |
+| `nv_relaxometry` | NV centre above the magnet | 1/T1 vs height, frequency, T, B |
+| `photocurrent_detection` | light-driven currents into Pt | ISHE voltage, absorbance, THz emission |
+
+Examples are in `examples/experiments/`. Two points about the physics:
+
+- The Aharonov-Casher vertex, the default light coupling, is of order v/c of a Zeeman vertex. A measurable
+  electrically driven magnon photocurrent needs a magnetoelectric vertex (exchange striction, passed through
+  `model.light`).
+- The spin signals need a conserved S^z.
 
 ## Reproducing other works
 

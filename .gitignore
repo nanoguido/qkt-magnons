@@ -7,3 +7,4 @@ dist/
 
 # benchmark results are part of the record (data, meta.json, figures)
 !benchmarks/*/results/
+.DS_Store

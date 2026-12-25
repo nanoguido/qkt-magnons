@@ -2,6 +2,11 @@
 
 ## Unreleased (0.6.0)
 
+* Virtual experiments (`qktmag.experiments`): 2-omega lock-in Hall bar, spin Nernst edge accumulation, nonlocal
+  Pt transport, longitudinal spin Seebeck effect, neutron S(q, omega), NV relaxometry and the detection of
+  light-driven currents; each with tests and benchmarks against published results (`docs/experiments_roadmap.md`).
+* `colpa_grid`: the normalization of T documented (T^dag eta T = diag(1/L)); amplitudes need sqrt(|L|).
+
 * Benchmarks (`benchmarks/`): published magnon responses reproduced with documented parameters and provenance
   (Zyuzin-Kovalev, Cheng-Okamoto-Xiao, Kondo-Akagi, Ishizuka-Sato, Owerre, Mook-Henk-Mertig, Chern-Zhang-Kim,
   Ghader, Neumann-Mook-Henk-Mertig); `REPORT.md`, `registry.toml`, `references.bib`; `analysis.provenance`.
