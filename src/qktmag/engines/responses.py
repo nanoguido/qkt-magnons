@@ -37,10 +37,16 @@ def geometry(g):
     return g.L, -2 * np.imag(Q), r[0] * np.swapaxes(r[0], -1, -2)
 
 
-def magnetization(g, T, observable="heat"):
+def magnetization(g, T, observable="heat", dT=False):
     """Equilibrium energy (heat) or spin-current magnetization per cell, closed band formula.
     Spin: every band carries the spin charge q_n = -(T^-1 Q T)_nn (q = 1 for all bands in the reduced basis, where
-    Q = -1); the formula needs a conserved spin (Q commuting with K), i.e. a collinear order."""
+    Q = -1); the formula needs a conserved spin (Q commuting with K), i.e. a collinear order.
+    dT=True returns the temperature derivative dM/dT, analytic (x = E/T):
+        d rho/dT = rho (1 + rho) x / T,
+        I0 = T ln(1 + rho) = int_E^inf rho      ->  dI0/dT = ln(1 + rho) + x rho,
+        I1 = T^2 [x ln(1 + rho) + Li2(e^-x)] = int_E^inf eps rho  ->  dI1/dT = 2 I1 / T + T x^2 rho.
+    Below the gap the local Hall coefficient and dM/dT cancel to many digits, so dM/dT must be exact: a finite
+    difference in T is not accurate enough there."""
     L, Om, _ = geometry(g)
     s = np.sign(L); e = np.abs(L)
     Lm, Ln = L[..., :, None], L[..., None, :]
@@ -55,6 +61,8 @@ def magnetization(g, T, observable="heat"):
     rho = E.bose(e, T); x = e / T
     I0 = T * np.log1p(rho)
     I1 = T ** 2 * (x * np.log1p(rho) + spence(1 - rho / (1 + rho)))
+    if dT:
+        rho, I0, I1 = rho * (1 + rho) * x / T, np.log1p(rho) + x * rho, 2 * I1 / T + T * x ** 2 * rho
     integ = s * I1 if observable == "heat" else q[..., 0, :] * I0 if np.ndim(q) else q * I0
     return float(np.sum(s * rho * m - Omu * integ)) * g.meas * g.cell_area * g.nambu
 
@@ -75,9 +83,8 @@ def linear(g, T, observable="heat", drive="gradient"):
         _, lxy = g.linear_realgrad(T, 0, 1, kind=observable)
         _, lyx = g.linear_realgrad(T, 1, 0, kind=observable)
         hall_local = 0.5 * (conv(lxy) - conv(lyx))
-        h = 0.01 * T
         try:
-            corr = (magnetization(g, T + h, observable) - magnetization(g, T - h, observable)) / (2 * h)
+            corr = magnetization(g, T, observable, dT=True)
         except ValueError:                       # spin not conserved (non-collinear order): no magnetization
             corr = float("nan")
     elif drive == "force":

@@ -323,11 +323,15 @@ class QKTGrid:
 
 
 def _c1(r):
-    return (1 + r) * np.log1p(r) - r * np.log(r)
+    """c1(rho) = (1 + rho) ln(1 + rho) - rho ln rho;  c1 -> 0 as rho -> 0 (E/T beyond the float range of rho)."""
+    r = np.asarray(r, float); rs = np.where(r > 0, r, 1.0)
+    return np.where(r > 0, (1 + rs) * np.log1p(rs) - rs * np.log(rs), 0.0)
 
 
 def _c2(r):
-    return (1 + r) * np.log((1 + r) / r) ** 2 - np.log(r) ** 2 - 2 * _spence(1 + r)
+    """c2(rho) = (1 + rho) ln^2((1 + rho)/rho) - ln^2 rho - 2 Li2(-rho);  c2 -> 0 as rho -> 0."""
+    r = np.asarray(r, float); rs = np.where(r > 0, r, 1.0)
+    return np.where(r > 0, (1 + rs) * np.log((1 + rs) / rs) ** 2 - np.log(rs) ** 2 - 2 * _spence(1 + rs), 0.0)
 
 
 def band_curvature(g):
