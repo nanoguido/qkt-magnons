@@ -2,6 +2,16 @@
 
 ## Unreleased (0.6.0)
 
+* Benchmarks (`benchmarks/`): published magnon responses reproduced with documented parameters and provenance
+  (Zyuzin-Kovalev, Cheng-Okamoto-Xiao, Kondo-Akagi, Ishizuka-Sato, Owerre, Mook-Henk-Mertig, Chern-Zhang-Kim,
+  Ghader, Neumann-Mook-Henk-Mertig); `REPORT.md`, `registry.toml`, `references.bib`; `analysis.provenance`.
+* Analytic dM/dT in the transport Hall coefficient (the finite difference failed far below the gap: -28 % at
+  T = 0.02 for the honeycomb ferromagnet); c1, c2 at vanishing occupation.
+* Field-gradient drive (`drive = "zeeman"`, linear order): spin and heat currents driven by grad B, with the spin
+  magnetization removed from the heat coefficient; Onsager `sigma^heat_xy = T alpha^spin_xy` holds (test).
+* Optional tau^1 magnetization term at second order (`tau1_magnetization`): the transport coefficient of Kondo and
+  Akagi (test).
+
 * Commensurate multilayers (`[layers]`: `number`, `stacking` or `shifts`, `interlayer_distance`, `sliding`, `spins`;
   `models/layers.py`): the monolayer is stacked on the same Bravais lattice; sites gain a height and a layer index
   (the symmetry analysis uses them). Intralayer couplings are copied to every layer; interlayer ones join all pairs

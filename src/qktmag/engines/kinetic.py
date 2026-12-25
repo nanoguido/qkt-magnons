@@ -164,15 +164,19 @@ class QKTGrid:
         return w_occ(L, T)
 
     def DT(self, X, e, form="luttinger"):
-        """Thermal driving term for a unit field E_T along the 2-vector e."""
+        """Driving term for a unit field along the 2-vector e.  'luttinger'/'varshney': thermal (Luttinger
+        potential psi, K -> K (1 + psi)).  'zeeman': a field gradient, K -> K + phi(r) Q with Q = eta S^z, i.e. the
+        Zeeman energy of each magnon in a non-uniform field B(r) = phi(r) (force -q grad phi on a band of spin q)."""
         DX = e[0] * self.Dk(X, 0) + e[1] * self.Dk(X, 1)
+        if form == "zeeman":
+            return -0.5 * (self.Q @ DX + DX @ self.Q)
         out = -0.5 * (self.K @ DX + DX @ self.K)
         if form == "varshney":
             Ve = e[0] * self.V[0] + e[1] * self.V[1]
             Voff = Ve - self.Pd(Ve)
             out = out - 0.5 * (Voff @ X + X @ Voff)
         elif form != "luttinger":
-            raise ValueError("form must be 'luttinger' or 'varshney'")
+            raise ValueError("form must be 'luttinger', 'varshney' or 'zeeman'")
         return out
 
     def current(self, X, a, kind="heat"):

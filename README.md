@@ -79,7 +79,7 @@ temperatures = { start = 0.2, stop = 2.0, num = 10 }   # or a number, or a list
 [bulk]
 N = 120                            # k grid N x N
 observables = ["heat", "spin"]
-drives = ["gradient"]              # and/or "force"
+drives = ["gradient"]              # and/or "force", "zeeman" (field gradient, linear order)
 orders = [1, 2]
 tau = [1.0, 5.0]                   # optional: also sum_n tau^n kappa^(n)
 
@@ -414,6 +414,12 @@ component symmetry forbids vanishes in the computed tensors. In Python: `symmetr
   spin current is the same with `alpha`. Spin is counted in units of `-hbar z`: the spin each magnon removes from the
   order (+1 for a magnon on a spin-up site).
 * `n = 2` is the Drude term, `n = 1` the Berry-curvature dipole, `n = 0` the intrinsic term (quantum metric).
+* Field-gradient drive (`drives = ["zeeman"]`, linear order): a magnon of spin `q` feels the force `-q grad B`;
+  `j = -sigma grad B`. The spin Hall coefficient is `sum rho Omega q^2` (anomalous velocity); the heat coefficient has
+  the spin magnetization removed and obeys Onsager, `sigma^heat_xy = T alpha^spin_xy` (a test). Collinear orders only.
+* `tau1_magnetization = true` (`[bulk]`, gradient drive) removes from `kappa^(1)` the curl of the magnetization of the
+  tau-linear Drude distribution, the counterpart of `dM/dT` at linear order. With it the spin coefficient is the
+  transport coefficient of Kondo and Akagi (PRR 4, 013186 (2022), a benchmark). Off by default.
 * *Transport* coefficients: at linear order the magnetization current is removed (local coefficient plus `d_T M`). At
   second order the current carried by the local equilibrium itself is included (gradient drive), or the force's own
   current (force drive; for spin only the change of the state, since the spin current operator is not

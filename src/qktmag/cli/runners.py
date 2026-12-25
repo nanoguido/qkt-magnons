@@ -33,6 +33,7 @@ def run_bulk(model, cfg, Ts, folder):
     comp = parse_comp(b.get("component", "x;yy"))
     orbital = bool(b.get("orbital", False))
     heater_h = bool(b.get("heater", False))
+    tau1_mag = bool(b.get("tau1_magnetization", False))
     _log(f"[bulk] k grid {N} x {N}, T = {tlist(Ts)}" + (f", force relaxation '{relax}'" if "force" in drives else ""))
     sh = C.grid_shift(model)
     g = QKTGrid(model, N=N, shift=sh)
@@ -51,9 +52,12 @@ def run_bulk(model, cfg, Ts, folder):
                 tag = f"{o}_{d}"
                 if 1 in orders:
                     row[f"linear_{tag}"] = R.linear(g, T, o, d)
-                if 2 in orders:
+                if 2 in orders and d == "zeeman":
+                    _log("  drive 'zeeman' (field gradient): linear order only")
+                elif 2 in orders:
                     t0 = time.time()
-                    so = R.second_order(g, T, o, d, transport=transport, relaxation=relax, ordering=ordering)
+                    so = R.second_order(g, T, o, d, transport=transport, relaxation=relax, ordering=ordering,
+                                        tau1_magnetization=tau1_mag)
                     row[f"second_{tag}"] = {f"n={n}": {_comp(c, a, bb): so[n][c, a, bb]
                                                       for c in (0, 1) for a in (0, 1) for bb in (a, 1) if bb >= a}
                                             for n in (2, 1, 0)}

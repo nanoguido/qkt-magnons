@@ -98,3 +98,22 @@ def test_tau1_magnetization_kondo_akagi():
     corr, _, _ = run.transport_correction(g, T)
     assert a1[1, 0, 0] == pytest.approx(raw[1, 0, 0] + corr, rel=1e-10)
     assert np.allclose(a1 - raw, R.tau1_magnetization_tensor(g, T, "spin"))
+
+
+@pytest.mark.parametrize("path", [os.path.join(BENCH, "owerre2016_honeycomb_fm", "model.toml"),
+                                  os.path.join(BENCH, "..", "examples", "afm_honeycomb.toml")])
+def test_field_gradient_drive_onsager(path):
+    """Drive 'zeeman' (field gradient): the transport heat Hall coefficient equals T alpha^spin_xy (Onsager), and
+    the spin Hall coefficient is the anomalous velocity of a charge q in the force -q grad B: sum rho Omega q^2.
+    Gapped models: near a gapless Goldstone point the k derivatives of the density matrix need finer grids."""
+    from qktmag.engines.responses import geometry
+    from qktmag.engines.statistics import bose
+    g = QKTGrid(C.model_from_config(C.load(path)), N=60, shift=0.5)
+    for T in (0.3, 1.0):
+        sQ = R.linear(g, T, "heat", "zeeman")["hall"]
+        a_s = R.linear(g, T, "spin", "gradient")["hall"]
+        assert sQ == pytest.approx(T * a_s, rel=3e-4, abs=1e-12)          # k-grid error ~ N^-4
+        L, Om, _ = geometry(g)
+        q = -np.real(np.diagonal(g.to_qp(np.broadcast_to(g.Q, g.K.shape).astype(complex)), axis1=-2, axis2=-1))
+        ref = -np.sum(np.sign(L) * bose(np.abs(L), T) * Om.sum(-1) * q ** 2) * g.meas * g.nambu * g.cell_area
+        assert R.linear(g, T, "spin", "zeeman")["hall"] == pytest.approx(ref, rel=1e-4, abs=1e-12)

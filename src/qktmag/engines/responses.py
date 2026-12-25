@@ -118,7 +118,8 @@ def tau1_magnetization_tensor(g, T, observable="heat"):
 # ------------------------------------------------------------------ linear response
 def linear(g, T, observable="heat", drive="gradient"):
     """
-    Linear coefficients per cell:
+    Linear coefficients per cell (drive 'gradient' or 'force': response to grad T; 'zeeman': response to a field
+    gradient, j_c = -sigma_cb d_b B, with sigma^heat_xy = T alpha^spin_xy by Onsager):
       hall       : transport Hall coefficient (kappa_xy or alpha_xy), magnetization current removed
                    (nan for spin when S^z is not conserved, a non-collinear order)
       hall_local : the same before removing it
@@ -155,8 +156,19 @@ def linear(g, T, observable="heat", drive="gradient"):
             Mber = S_(-Omu * s * I1)
             Mmom = S_(s * rho * L * np.sum(0.5 * (Ln - Lm) * Om, -1))
             corr = (2 * Mber + Mself + Mmom) / T
+    elif drive == "zeeman":
+        # field gradient, j_c = -sigma_cb d_b B: a magnon of spin q feels the force -q grad B (K -> K + B(r) Q)
+        conv = lambda v: -A * sg * v
+        dxx, _ = g.linear(T, 0, 0, kind=observable, form="zeeman")
+        _, lxy = g.linear(T, 0, 1, kind=observable, form="zeeman")
+        _, lyx = g.linear(T, 1, 0, kind=observable, form="zeeman")
+        hall_local = 0.5 * (conv(lxy) - conv(lyx))
+        try:   # heat: remove the curl of the energy magnetization shifted by B(r), i.e. the spin magnetization
+            corr = magnetization(g, T, "spin") if observable == "heat" else 0.0
+        except ValueError:
+            raise ValueError("drive 'zeeman' needs a conserved S^z (collinear order)")
     else:
-        raise ValueError("drive must be 'gradient' or 'force'")
+        raise ValueError("drive must be 'gradient', 'force' or 'zeeman'")
     return dict(hall=hall_local + corr, hall_local=hall_local, drude_xx=conv(dxx))
 
 
