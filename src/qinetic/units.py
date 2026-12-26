@@ -34,6 +34,9 @@ UNITS = {
     "temperature": {"K": 1.0, "mK": 1e-3},
     "time": {"s": 1.0, "ms": 1e-3, "us": 1e-6, "μs": 1e-6, "ns": 1e-9, "ps": 1e-12, "fs": 1e-15},
     "field": {"T": 1.0, "mT": 1e-3, "G": 1e-4, "Oe": 1e-4},
+    "length": {"m": 1.0, "mm": 1e-3, "um": 1e-6, "μm": 1e-6, "nm": 1e-9, "A": 1e-10, "Å": 1e-10},
+    "frequency": {"Hz": 1.0, "kHz": 1e3, "MHz": 1e6, "GHz": 1e9, "THz": 1e12},
+    "current": {"A": 1.0, "mA": 1e-3, "uA": 1e-6, "μA": 1e-6},
 }
 _QTY = re.compile(r"^\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*([^\d\s].*?)\s*$")
 
@@ -70,7 +73,7 @@ def to_code(text, dimension, energy_meV, g=2.0):
     if dimension in ("energy", "temperature", "field") and u in UNITS["energy"]:
         return v * UNITS["energy"][u] / Eu
     allowed = sorted(set(UNITS["energy"]) | set(UNITS.get(dimension, {})))
-    raise UnitError(f"{text!r}: unit '{u}' is not a {dimension}; use one of {', '.join(allowed)}")
+    raise UnitError(f"{text!r}: unit '{u}' is not a unit of {dimension}; use one of {', '.join(allowed)}")
 
 
 def to_si(text, dimension):

@@ -1,98 +1,211 @@
 """
-Known tables and keys of the input file, and the check that flags the unknown ones ("did you mean ...?").
+Check and prepare an input file against its description (inputs/schema.py), before any calculation.
 
-A typo such as `[field] bz = 0.5` used to be ignored silently (the field stayed zero).  `unknown_keys(cfg)` returns one
-message per table or key that the code never reads; the command line prints them as warnings before any calculation.
-The lists below are the keys the code reads (inputs/config.py, cli/runners.py, experiments/runners.py, models/);
-they are the seed of the full schema (types, defaults, units) planned for a later version.
+    cfg, notes = prepare(raw)      # raises ConfigError listing every type problem; notes = warnings to print
+
+prepare() reports unknown tables and keys ("did you mean ...?"), checks the types and choices of the values,
+converts quantities written with a unit to code units (or, for the virtual experiments, to the SI unit of the key),
+and renames deprecated keys.  Plain numbers are left untouched, so older input files give the same numbers.
 """
-import difflib
+import copy
+import numbers
 
-_JXX = [f"J{a}{b}" for a in "xyz" for b in "xyz"]
-
-TABLES = {
-    "model": {"name", "S", "statistics", "hamiltonian", "quantum_anisotropy", "bdg", "spin_axis"},
-    "lattice": {"type", "a", "a1", "a2", "sites", "names", "spins", "directions", "angles", "relax"},
-    "interaction": {"type", "shell", "bonds", "direction", "sites", "J", "Jz", "D", "Dp", "frame", "K", "Gamma",
-                    "Gamma_p", "theta_z", "layers", "cutoff", "decay_length", "strain_exponent", "strain_decay",
-                    *_JXX},
-    "anisotropy": {"K", "axis"},
-    "field": {"Bz", "B"},
-    "strain": {"tensor", "uniaxial", "angle", "poisson", "biaxial", "shear"},
-    "layers": {"number", "stacking", "shifts", "interlayer_distance", "sliding", "spins", "directions"},
-    "onsite": {"site", "eps"},
-    "hopping": {"bonds", "layers", "t", "cutoff", "decay_length", "strain_exponent", "strain_decay"},
-    "pairing": {"bonds", "layers", "Delta", "cutoff", "decay_length", "strain_exponent", "strain_decay"},
-    "charges": None,                                   # free names (one array per tracked density)
-    "phonons": {"masses", "directions", "w0"},
-    "force": {"shell", "bonds", "direction", "sites", "longitudinal", "transverse", "out_of_plane", "layers",
-              "cutoff", "decay_length", "strain_exponent", "strain_decay", "gruneisen"},
-    "magnetoelastic": {"bonds"},
-    "calculation": {"temperatures"},
-    "units": {"energy_meV", "length_A", "temperature", "tau_ps", "gradT_K_per_um", "phonon_sheet_conductance",
-              "layer_spacing_A"},
-    "bulk": {"N", "observables", "drives", "orders", "transport", "tau", "relaxation", "ordering", "decompose",
-             "exact_tau", "component", "orbital", "heater", "tau1_magnetization"},
-    "torus": {"Ny", "Nkx", "tau", "observables"},
-    "ribbon": {"Ny", "Nkx", "tau", "observables", "drives", "relaxation", "direction", "profile", "fade",
-               "magnetization_centre"},
-    "flake": {"Nx", "Ny", "tau", "gradient_axis", "alpha", "relaxed", "radius"},
-    "heater": {"radius", "sigma", "tau", "alpha", "local_eq", "phonon_ratio", "tau_mm", "relaxed", "Nx", "Ny"},
-    "light": {"omega", "polarization", "gamma", "gamma2", "coupling", "g", "striction", "observables", "N"},
-    "experiment": None,                                # per type, below
-    "output": {"folder", "plots"},
-}
-
-_EXP_COMMON = {"type", "T", "N"}
-EXPERIMENTS = {
-    "neutron": {"path", "labels", "omega", "fwhm", "ion", "n"},
-    "nv": {"heights_nm", "frequencies_GHz", "B_T", "linewidth", "nq", "ntheta"},
-    "edge": {"tau_ps", "width_um", "lambda_um", "gradT_K_per_mm", "length_mm", "pt"},
-    "lockin": {"tau_ps", "angles", "current_uA", "frequency_Hz", "heat_capacity", "heater_ohm", "kappa_phonon",
-               "length_um", "width_um", "thickness_nm", "nx", "ny"},
-    "nonlocal": {"tau_s", "alpha_G", "distances_um", "film_nm", "kappa", "lambda_m_um", "pt"},
-    "spin_seebeck": {"tau_s", "film_um", "lambda_m_um", "pt"},
-    "photodetector": {"omega", "E0_V_per_m", "coupling", "dipole", "gamma", "n_layers", "pol_angle", "pt_length_mm"},
-}
-PT_KEYS = {"theta_SH", "thickness_nm", "width_nm", "sigma_c", "lambda_e_nm", "G_s_over_chi", "g_s", "length_mm"}
-SPAN_KEYS = {"start", "stop", "num"}
+from .. import units as U
+from .schema import TABLES, EXPERIMENTS, PT_KEYS, DEPRECATED, _EXP_TAU, _EXP_COMMON, suggest
 
 
-def _suggest(key, known):
-    m = difflib.get_close_matches(key, sorted(known), n=1, cutoff=0.6)
-    if not m:                                          # case slips (bz -> Bz) are below the ratio cutoff
-        m = [k for k in known if k.lower() == key.lower()]
-    return f" (did you mean '{m[0]}'?)" if m else ""
+class _Problems(list):
+    def add(self, where, msg):
+        self.append(f"{where}: {msg}")
 
 
-def _check_keys(where, table, known, out):
-    for k in table:
-        if k not in known:
-            out.append(f"{where}: unknown key '{k}'{_suggest(k, known)}; it is ignored")
+def _is_num(v):
+    return isinstance(v, numbers.Real) and not isinstance(v, bool)
+
+
+def _unit_ok(v, key):
+    """A string that reads as a quantity of the key's dimension (checked again, fully, on conversion)."""
+    if not isinstance(v, str) or not (key.unit or key.si):
+        return False
+    try:
+        U.parse(v)
+        return True
+    except U.UnitError:
+        return False
+
+
+def _check_value(where, name, v, key, probs):
+    k = key.kind
+    num = lambda x: _is_num(x) or _unit_ok(x, key)
+    ok = {
+        "number": lambda: num(v),
+        "int": lambda: isinstance(v, int) and not isinstance(v, bool),
+        "bool": lambda: isinstance(v, bool),
+        "str": lambda: isinstance(v, str),
+        "numlist": lambda: num(v) or (isinstance(v, list) and all(num(x) for x in v)),
+        "vector": lambda: isinstance(v, list) and all(_is_num(x) for x in v),
+        "list": lambda: isinstance(v, list),
+        "span": lambda: num(v) or (isinstance(v, list) and all(num(x) for x in v)) or
+                        (isinstance(v, dict) and {"start", "stop", "num"} <= set(v)
+                         and num(v["start"]) and num(v["stop"]) and isinstance(v["num"], int)),
+        "any": lambda: True,
+    }[k]()
+    if not ok:
+        what = {"number": "a number" + (" (or a quantity such as \"10 K\")" if key.unit or key.si else ""),
+                "int": "an integer", "bool": "true or false", "str": "a string", "numlist": "a number or a list of numbers",
+                "vector": "a list of numbers", "list": "a list", "span": "a number, a list or {start, stop, num}"}[k]
+        probs.add(where, f"'{name}' must be {what} (got {v!r})")
+    elif key.choices and v not in key.choices:
+        probs.add(where, f"'{name}' must be one of {', '.join(map(repr, key.choices))} (got {v!r})")
+
+
+def _walk(cfg):
+    """(where, table name, table dict, schema keys or None for free tables) for every table of the file."""
+    for name, val in cfg.items():
+        if name not in TABLES:
+            continue
+        tab = TABLES[name]
+        items = val if isinstance(val, list) else [val]
+        for n, t in enumerate(items, 1):
+            if isinstance(t, dict):
+                yield (f"[[{name}]] #{n}" if isinstance(val, list) else f"[{name}]"), name, t, tab
 
 
 def unknown_keys(cfg):
     """Messages for every table or key of the input file that the code does not read."""
     out = []
-    for name, val in cfg.items():
+    for name in cfg:
         if name not in TABLES:
-            out.append(f"unknown table [{name}]{_suggest(name, TABLES)}; it is ignored")
+            out.append(f"unknown table [{name}]{suggest(name, TABLES)}; it is ignored")
+    for where, name, t, tab in _walk(cfg):
+        if tab.free:
             continue
-        known = TABLES[name]
-        items = val if isinstance(val, list) else [val]
-        for n, t in enumerate(items, 1):
-            if not isinstance(t, dict):
-                continue
-            where = f"[[{name}]] #{n}" if isinstance(val, list) else f"[{name}]"
-            if name == "experiment":
-                typ = t.get("type")
-                if typ not in EXPERIMENTS:
-                    continue                           # the runner reports the bad type itself
-                _check_keys(f"{where} ({typ})", t, _EXP_COMMON | EXPERIMENTS[typ], out)
-                for k, v in t.items():
-                    if k == "pt" and isinstance(v, dict):
-                        _check_keys(f"{where} ({typ}) pt", v, PT_KEYS, out)
-                continue
-            if known is not None:
-                _check_keys(where, t, known, out)
+        if name == "experiment":
+            typ = t.get("type")
+            if typ not in EXPERIMENTS:
+                continue                                   # the runner reports the bad type itself
+            known = set(_EXP_COMMON) | set(EXPERIMENTS[typ]) | {"tau"}
+            where = f"{where} ({typ})"
+            for k, v in t.items():
+                if k == "pt" and isinstance(v, dict):
+                    out += [f"{where} pt: unknown key '{x}'{suggest(x, PT_KEYS)}; it is ignored" for x in v if x not in PT_KEYS]
+        else:
+            known = set(tab.keys) | {old for (tb, old) in DEPRECATED if tb == name}
+        out += [f"{where}: unknown key '{k}'{suggest(k, known)}; it is ignored" for k in t if k not in known]
     return out
+
+
+def type_problems(cfg):
+    probs = _Problems()
+    for where, name, t, tab in _walk(cfg):
+        if tab.free:
+            continue
+        if name == "experiment":
+            typ = t.get("type")
+            if typ not in EXPERIMENTS:
+                continue
+            keys = {**_EXP_COMMON, **EXPERIMENTS[typ]}
+            for k, v in t.items():
+                if k in keys:
+                    _check_value(f"{where} ({typ})", k, v, keys[k], probs)
+                elif k == "tau" and not isinstance(v, str):
+                    probs.add(f"{where} ({typ})", f"'tau' needs a unit, e.g. \"10 ps\" (got {v!r})")
+            continue
+        for k, v in t.items():
+            if k in tab.keys:
+                _check_value(where, k, v, tab.keys[k], probs)
+    return probs
+
+
+# ------------------------------------------------------------------ units
+def _conv(v, f):
+    if isinstance(v, str):
+        return f(v)
+    if isinstance(v, list):
+        return [_conv(x, f) for x in v]
+    if isinstance(v, dict) and {"start", "stop"} <= set(v):
+        return {**v, "start": _conv(v["start"], f), "stop": _conv(v["stop"], f)}
+    return v
+
+
+def _has_str(v):
+    return isinstance(v, str) or (isinstance(v, list) and any(_has_str(x) for x in v)) or \
+        (isinstance(v, dict) and any(_has_str(x) for x in v.values()))
+
+
+def convert_units(cfg, probs):
+    """Quantities written with a unit -> code units (in place on a copy made by prepare)."""
+    u = cfg.get("units", {})
+    E0, g = u.get("energy_meV"), float(u.get("g", 2.0))
+    for where, name, t, tab in _walk(cfg):
+        if tab.free:
+            continue
+        if name == "experiment":
+            typ = t.get("type")
+            if typ not in EXPERIMENTS:
+                continue
+            keys = EXPERIMENTS[typ]
+            if "tau" in t and isinstance(t["tau"], str) and _EXP_TAU.get(typ):     # one name for the relaxation time
+                t[_EXP_TAU[typ]] = t.pop("tau")
+            for k in list(t):
+                key = keys.get(k)
+                if key is not None and key.si and _has_str(t[k]):
+                    dim, f = key.si
+                    try:
+                        t[k] = _conv(t[k], lambda s: U.to_si(s, dim) / f)
+                    except U.UnitError as e:
+                        probs.add(f"{where} ({typ})", f"'{k}': {e}")
+            if isinstance(t.get("pt"), dict):
+                for k, v in t["pt"].items():
+                    key = PT_KEYS.get(k)
+                    if key is not None and key.si and _has_str(v):
+                        try:
+                            t["pt"][k] = _conv(v, lambda s: U.to_si(s, key.si[0]) / key.si[1])
+                        except U.UnitError as e:
+                            probs.add(f"{where} ({typ}) pt", f"'{k}': {e}")
+            continue
+        for k in list(t):
+            key = tab.keys.get(k)
+            if key is None or not key.unit or not _has_str(t[k]):
+                continue
+            try:
+                if name == "calculation" and k == "temperatures":
+                    t[k] = _temperatures_in_kelvin(t[k], u, E0)
+                else:
+                    t[k] = _conv(t[k], lambda s: U.to_code(s, key.unit, E0, g))
+            except U.UnitError as e:
+                probs.add(where, f"'{k}': {e}")
+
+
+def _temperatures_in_kelvin(spec, u, E0):
+    """Temperatures with units are read in kelvin and [units] temperature becomes "K" (the log then shows kelvin);
+    plain numbers keep their meaning (code units unless temperature = "K")."""
+    if E0 is None:
+        raise U.UnitError("temperatures with units need [units] energy_meV")
+    k_per_code = float(E0) * U.MEV / U.KB
+    plain_is_K = u.get("temperature", "code") == "K"
+    f = lambda x: (U.to_code(x, "temperature", E0) * k_per_code if isinstance(x, str)
+                   else (x if plain_is_K else x * k_per_code))
+    out = f(spec) if not isinstance(spec, (list, dict)) else (
+        [f(x) for x in spec] if isinstance(spec, list) else {**spec, "start": f(spec["start"]), "stop": f(spec["stop"])})
+    u["temperature"] = "K"
+    return out
+
+
+def prepare(raw):
+    """(cfg, notes): a checked copy of the input with units converted; notes are warnings (unknown keys,
+    deprecated names).  Raises ConfigError with every problem found."""
+    from .config import ConfigError
+    cfg = copy.deepcopy(raw)
+    notes = unknown_keys(cfg)
+    for (tb, old), new in DEPRECATED.items():
+        for where, name, t, tab in _walk(cfg):
+            if name == tb and old in t:
+                notes.append(f"{where}: '{old}' is now called '{new}' (the old name still works)")
+                t.setdefault(new, t.pop(old))
+    probs = type_problems(cfg)
+    if not probs:
+        convert_units(cfg, probs)
+    if probs:
+        raise ConfigError("\n  " + "\n  ".join(probs))
+    return cfg, notes

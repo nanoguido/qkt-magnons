@@ -38,7 +38,7 @@ def test_typo_in_a_table_is_reported(tmp_path, capsys):
 
 
 @pytest.mark.parametrize("old,new,code,text", [
-    ("J = 1.0", 'J = "one"', 1, "error: "),                  # wrong type: one line, no traceback
+    ("J = 1.0", 'J = "one"', 2, "'J' must be a number"),     # wrong type: caught before any calculation
     ("[model]", "[model", 2, "not valid TOML"),
 ])
 def test_errors_are_one_line(tmp_path, capsys, old, new, code, text):
@@ -68,7 +68,7 @@ def test_version(capsys):
 def test_bad_temperature_unit(tmp_path, capsys):
     f = _variant(tmp_path, "[calculation]", '[units]\ntemperature = "kelvin"\n\n[calculation]')
     assert main(["run", f, "-o", str(tmp_path / "o")]) == 2
-    assert "temperature must be" in capsys.readouterr().err
+    assert "'temperature' must be one of" in capsys.readouterr().err
 
 
 def test_bands_writes_data(tmp_path):
@@ -85,3 +85,9 @@ def test_output_folder_is_self_describing(tmp_path):
     assert meta["command"] == "qkt bands" and meta["finished"] and meta["qinetic_version"]
     assert "normalisation" in meta["conventions"] and meta["inputs"]["model"]["S"] == 1.0
     assert (tmp_path / "input.toml").read_text() == open(os.path.join(EX, "afm_honeycomb.toml")).read()
+
+
+def test_input_reference_is_up_to_date():
+    """docs/input_reference.md is generated from the schema: regenerate it with `qkt schema > docs/input_reference.md`."""
+    from qinetic.inputs.schema import reference_markdown
+    assert open(os.path.join(HERE, "..", "docs", "input_reference.md")).read().strip() == reference_markdown().strip()

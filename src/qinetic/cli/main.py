@@ -6,6 +6,7 @@ Command line interface.
     qkt run    input.toml     every calculation table present in the file ([bulk], [ribbon], [flake], [heater], [light],
                            [[experiment]])
     qkt symmetry input.toml   magnetic (and spin) point group; allowed response components per power of tau
+    qkt schema                the reference of the input file (every table and key)
 
 The runners (one per table) are in runners.py; files are written by qinetic.exporters.
 """
@@ -209,24 +210,32 @@ def main(argv=None):
     import matplotlib
     matplotlib.use("Agg")                    # files only; the library itself leaves the backend alone (Jupyter)
     from .. import __version__
-    from ..inputs.validate import unknown_keys
+    from ..inputs.validate import prepare
     ap = argparse.ArgumentParser(prog="qkt", description="Qinetic: quasiparticle responses (heat, spin, light) from "
                                  "quantum kinetic theory.  Commands: check (model summary), bands (band structure), "
                                  "run (every calculation table of the file), symmetry (point group, allowed tensors).")
     ap.add_argument("--version", action="version", version=f"qinetic {__version__}")
-    ap.add_argument("command", choices=["check", "bands", "run", "symmetry"])
-    ap.add_argument("input", help="TOML input file")
+    ap.add_argument("command", choices=["check", "bands", "run", "symmetry", "schema"],
+                    help="schema prints the reference of the input file (no input needed)")
+    ap.add_argument("input", nargs="?", help="TOML input file")
     ap.add_argument("-o", "--output", help="output folder (default: [output] folder, or results/<input name>)")
     ap.add_argument("--debug", action="store_true", help="show the full Python traceback of an error")
     a = ap.parse_args(argv)
+    if a.command == "schema":
+        from ..inputs.schema import reference_markdown
+        print(reference_markdown())
+        return 0
+    if a.input is None:
+        ap.error(f"{a.command} needs an input file")
     try:
         try:
-            cfg = C.load(a.input)
+            raw = C.load_raw(a.input)
         except FileNotFoundError:
             raise C.ConfigError(f"file not found: {a.input}")
         except C.tomllib.TOMLDecodeError as e:
             raise C.ConfigError(f"{a.input} is not valid TOML: {e}")
-        for msg in unknown_keys(cfg):
+        cfg, notes = prepare(raw)
+        for msg in notes:
             print(f"warning: {msg}", file=sys.stderr)
         folder = a.output or cfg.get("output", {}).get("folder") or \
             os.path.join("results", os.path.splitext(os.path.basename(a.input))[0])

@@ -104,9 +104,20 @@ def _bonds(lat, it, k):
     return out
 
 
-def load(path):
+def load_raw(path):
+    """The input file as written (no checks)."""
     with open(path, "rb") as f:
-        cfg = tomllib.load(f)
+        return tomllib.load(f)
+
+
+def load(path):
+    """Read, check and prepare an input file (inputs/validate.py): quantities with units are converted to code
+    units; unknown keys and deprecated names give warnings; type problems raise ConfigError."""
+    import warnings
+    from .validate import prepare
+    cfg, notes = prepare(load_raw(path))
+    for n in notes:
+        warnings.warn(n, UserWarning, stacklevel=2)
     return cfg
 
 
