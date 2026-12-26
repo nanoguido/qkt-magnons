@@ -1,13 +1,16 @@
 """Magnetic and spin point groups, and Neumann's principle order by order in tau, against the numerical zeros."""
 import copy
+import os
 import numpy as np
 import pytest
 
 from qinetic import config, symmetry as S, QKTGrid, responses as R
 
+EX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples")
+
 
 def _afm(**changes):
-    c = config.load("examples/afm_honeycomb.toml"); c["model"]["bdg"] = True
+    c = config.load(os.path.join(EX, "afm_honeycomb.toml")); c["model"]["bdg"] = True
     for k, v in changes.items():
         c[k] = v
     return c
@@ -50,7 +53,7 @@ def test_effective_time_reversal_without_dmi():
 
 
 def test_phonons_time_reversal():
-    ops = S.magnetic_point_group(config.model_from_config(config.load("examples/phonons_hbn.toml")))
+    ops = S.magnetic_point_group(config.model_from_config(config.load(os.path.join(EX, "phonons_hbn.toml"))))
     assert "E'" in _names(ops)
     t = S.table(ops, "heat", order=2)
     assert t[2][0] == 0 and t[0][0] == 0
@@ -60,7 +63,7 @@ def test_phonons_time_reversal():
 def test_symmetry_zeros_are_numerical_zeros(case):
     """Every component Neumann's principle forbids vanishes in the computed tensors (up to the k-grid error)."""
     if case == "fm":
-        c = config.load("examples/fm_honeycomb.toml"); c["model"]["bdg"] = True
+        c = config.load(os.path.join(EX, "fm_honeycomb.toml")); c["model"]["bdg"] = True
     else:
         c = _afm(**({"field": {"Bz": 0.2}} if case == "afm_field" else {}))
         if case == "afm_strain":

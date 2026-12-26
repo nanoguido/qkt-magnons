@@ -23,4 +23,5 @@ qkt = "qinetic.cli:main"
 where = ["src"]
 
 [tool.pytest.ini_options]
+testpaths = ["tests"]
 markers = ["slow: paper-level grids (minutes)"]
