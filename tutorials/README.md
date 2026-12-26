@@ -1,0 +1,33 @@
+# Tutorials
+
+Each tutorial teaches one feature on a model from a publication, and checks that Qinetic reproduces it.
+
+```bash
+qkt run tutorials/02_thermal_hall/input.toml -o results/tutorial_02
+python tutorials/02_thermal_hall/check.py results/tutorial_02      # table: Qinetic vs publication
+```
+
+Every folder has `input.toml` (commented), `README.md` (goal, commands, what to look at, try next) and `check.py`.
+`pytest -m slow tests/test_tutorials.py` runs them all (about 1–2 min).
+
+| # | feature | publication |
+|---|---|---|
+| [01](01_bands_and_topology) | input file, bands, Chern numbers | Owerre, JAP 120, 043903 (2016) |
+| [02](02_thermal_hall) | thermal Hall κ_xy(T) | Owerre (2016), Eq. 12 |
+| [03](03_spin_nernst) | spin Nernst effect of an antiferromagnet | Zyuzin & Kovalev, PRL 117, 217203 (2016) |
+| [04](04_lattices_and_orders) | lattices, presets, non-collinear orders, physical units | Mook, Henk & Mertig, PRB 89, 134409 (2014) |
+| [05](05_second_order) | second-order responses, symmetry analysis | Kondo & Akagi, PRR 4, 013186 (2022) |
+| [06](06_multilayers_and_strain) | bilayers, sliding, strain | Ghader, NJP 23, 053022 (2021) |
+| [07](07_light) | dc photocurrents (striction, Aharonov–Casher, Zeeman) | Fujiwara, Kitamura & Morimoto, PRB 107, 064403 (2023) |
+| [08](08_phonons_and_polarons) | phonons, magnon polarons | Go, Kim & Lee, PRL 123, 107201 (2019) |
+| [09](09_field_sweep_spin_flop) | field-relaxed orders, spin flop | Neumann et al., arXiv:2109.00278 |
+| [10](10_finite_geometries) | ribbon, torus, flake | Sáez, Qaiumzadeh & Troncoso (2026) |
+| [11](11_neutron_scattering) | neutron structure factor | Anderson, Phys. Rev. 86, 694 (1952) |
+| [12](12_nv_relaxometry) | NV relaxometry | Chatterjee et al., PRB 99, 104425 (2019) |
+| [13](13_nonlocal_and_spin_seebeck) | nonlocal Pt strips, spin Seebeck | Cornelissen et al., PRB 94, 014412 (2016) |
+| [14](14_edge_accumulation) | edge spin accumulation | Zhang & Cheng, PR Applied 16, 034035 (2021) |
+| [15](15_lockin_2omega) | lock-in 2ω detection | Hirata et al., arXiv:2507.03249 (2025) |
+| [16](16_thz_photodetection) | THz photodetection with Pt | Vaidya et al., Science 368, 160 (2020) |
+| [17](17_python_api) | Python API, parameter sweeps | Owerre (2016) |
+
+The full comparisons (more parameters, convergence, discrepancies with the papers) are in `benchmarks/`.

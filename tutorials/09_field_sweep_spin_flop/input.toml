@@ -1,0 +1,30 @@
+# Tutorial 09: an antiferromagnet in a field. The order is not given: qkt relaxes it (spin flop, canting).
+# Honeycomb antiferromagnet with the parameters of MnPS3 of R. R. Neumann, A. Mook, J. Henk and I. Mertig,
+# arXiv:2109.00278 (2021), Eqs. (1)-(4): XXZ exchange J = 1.54, Jz = 1.541 meV, bond-dependent Ja = 0.02 meV,
+# S = 5/2, anisotropy A = 0.1 meV on sublattice A only (their "substrate" case), field along z.
+# Energies in meV; the field is the Zeeman energy g muB B, also in meV.
+
+[model]
+name = "Neumann honeycomb AFM (MnPS3) in a field"
+S = 2.5
+quantum_anisotropy = false          # the classical single-ion term -A (S^z)^2 of the paper
+
+[lattice]
+a1 = [1.7320508075688772, 0.0]
+a2 = [0.8660254037844386, 1.5]
+sites = [[0.0, 0.0], [0.0, -1.0]]
+names = ["A", "B"]
+spins = [1, -1]                     # only a starting point:
+relax = "global"                    # the lowest classical state among several minimizations
+
+[[interaction]]                     # M_ij = [[J + Ja cos t, -Ja sin t, 0], [-Ja sin t, J - Ja cos t, 0], [0, 0, Jz]]
+type = "exchange"                   # t = 0 on the vertical bond, +-2pi/3 on the other two; each bond once
+bonds = [[0, 1, 0, 0, 1.56, -0, 0, -0, 1.52, 0, 0, 0, 1.541],
+         [0, 1, 0, 1, 1.53, -0.017320508076, 0, -0.017320508076, 1.55, 0, 0, 0, 1.541],
+         [0, 1, -1, 1, 1.53, 0.017320508076, 0, 0.017320508076, 1.55, 0, 0, 0, 1.541]]
+
+[anisotropy]
+K = [-0.1, 0.0]                     # -A (S^z)^2 on sublattice A only (K < 0: easy axis)
+
+[field]
+Bz = -10.0                          # g muB B = 10 meV; minus sign: the paper's field favours S^z < 0

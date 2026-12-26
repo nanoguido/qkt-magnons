@@ -1,0 +1,41 @@
+# Tutorial 08: magnon polarons, magnons and phonons hybridized by a magnetoelastic coupling.
+# Square-lattice ferromagnet with its flexural (out-of-plane) phonons and Kittel's coupling of
+# G. Go, S. K. Kim and K.-J. Lee, PRL 123, 107201 (2019), Eqs. (1)-(4):
+#   magnons  w_m(k) = 2JS(2 - cos kx - cos ky) + H_eff,   S = 3/2
+#   phonons  w_p(k) = w0 sqrt(4 - 2 cos kx - 2 cos ky),    hbar w0 = 10 meV
+#   coupling H_mp = kappa sum_i sum_e (S_i.e)(u^z_i - u^z_{i+e})
+# Energies in meV; kappa = 2.5 in package units (the phase diagram does not depend on kappa while the gaps stay
+# open; a larger kappa widens the anticrossings and the Chern sum converges on a coarse grid).  The point J = 2.5 meV, H_eff = 2 meV lies in the |C| = 2 phase of their Fig. 1(b).
+
+[model]
+name = "Go-Kim-Lee magnon polarons"
+S = 1.5
+quantum_anisotropy = false
+
+[lattice]
+a1 = [1.0, 0.0]
+a2 = [0.0, 1.0]
+sites = [[0.0, 0.0]]
+spins = [1]                         # ferromagnet along z
+
+[[interaction]]                     # ferromagnetic J = 2.5 meV (package convention +J S_i.S_j)
+type = "heisenberg"
+J = -2.5
+shell = 1
+
+[field]
+Bz = 2.0                            # H_eff = K_z S + B: the magnon gap at Gamma
+
+[phonons]                           # one mass per site; only the flexural branch u^z
+masses = [1.0]
+directions = "z"
+
+[[force]]                           # nearest-neighbour spring M w0^2 = 100 meV^2 -> hbar w0 = 10 meV
+shell = 1
+out_of_plane = 100.0
+
+[[magnetoelastic]]                  # [i, j, n1, n2, Lambda: rows spin x y z, columns displacement x y z]
+bonds = [[0, 0,  1,  0,   0, 0, -2.5,   0, 0, 0,     0, 0, 0],      # bond +x: Lambda[x, z] = -kappa
+         [0, 0, -1,  0,   0, 0,  2.5,   0, 0, 0,     0, 0, 0],      # bond -x
+         [0, 0,  0,  1,   0, 0, 0,      0, 0, -2.5,  0, 0, 0],      # bond +y: Lambda[y, z] = -kappa
+         [0, 0,  0, -1,   0, 0, 0,      0, 0,  2.5,  0, 0, 0]]      # bond -y   (kappa = 2.5)

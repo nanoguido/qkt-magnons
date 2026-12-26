@@ -1,0 +1,44 @@
+# Tutorial 07: a dc spin current from light (magnon spin shift current).
+# Alternating Neel chain of K. Fujiwara, S. Kitamura and T. Morimoto, PRB 107, 064403 (2023), Fig. 3:
+# 2SJ = 1, 2S dJ = 0.2 (bonds J -/+ dJ), and the exchange-striction polarization 2S Pi = 1, 2S dPi = 0.1.
+# With S = 1/2 the products 2SJ, ... are the bare couplings. The light's electric field E_x enters through
+# H' = sum_i E_x Pi_i S_i.S_{i+1} (their Eq. 29): a second "exchange" with Pi in place of J.
+
+[model]
+name = "Fujiwara alternating Neel chain"
+S = 0.5
+
+[lattice]
+a1 = [2.0, 0.0]                     # two-site cell along the chain (bond length 1)
+a2 = [0.0, 1.0]                     # no bond along y: decoupled chains, current per unit length = per chain
+sites = [[0.0, 0.0], [1.0, 0.0]]
+names = ["even", "odd"]
+spins = [1, -1]                     # Neel order
+
+[[interaction]]                     # J_e = J - dJ, bond even(r) - odd(r)
+type = "heisenberg"
+J = 0.8
+bonds = [[0, 1, 0, 0]]
+
+[[interaction]]                     # J_o = J + dJ, bond odd(r) - even(r + a1)
+type = "heisenberg"
+J = 1.2
+bonds = [[1, 0, 1, 0]]
+
+[calculation]
+temperatures = 1e-6                 # the paper's T = 0 (the grid is shifted off k = 0)
+
+[light]
+coupling = "striction"              # default "ac": Aharonov-Casher phase of the magnetic moments
+striction = [                       # the same bonds with Pi in place of J: Pi_e = Pi - dPi, Pi_o = Pi + dPi
+  { type = "heisenberg", J = 0.9, bonds = [[0, 1, 0, 0]] },
+  { type = "heisenberg", J = 1.1, bonds = [[1, 0, 1, 0]] },
+]
+omega = [0.4, 1.0, 1.6, 1.9]        # photon energies (units of 2SJ); the two-magnon band ends at 1.96
+polarization = ["x", "y"]           # field component pol[0]: "x" = E along the chain, "y" = no vertex
+gamma = 0.02                        # damping
+observables = ["spin"]
+N = [400, 1]                        # [N1, N2]: k points along the chain only
+
+[output]
+plots = true

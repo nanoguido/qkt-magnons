@@ -1,0 +1,57 @@
+# Tutorial 10: the same magnet as a bulk crystal, a ribbon, a torus and a flake, with the temperature set on
+# every site (no gradient expansion).  The Neel antiferromagnet of G. Saez, A. Qaiumzadeh and R. E. Troncoso (2026):
+# honeycomb, J1 = 1, next-nearest-neighbour DMI D2 = 0.3, easy axis K = -0.1, S = 1, k_B T = J1 (their Table IV).
+# Energies in units of J1, lengths in the nearest-neighbour distance.
+
+[model]
+name = "Neel AFM, honeycomb"
+S = 1.0
+quantum_anisotropy = true
+
+[lattice]
+a1 = [1.7320508075688772, 0.0]      # a1 along x: ribbons are periodic along x (zigzag edges), finite along y
+a2 = [0.8660254037844386, 1.5]
+sites = [[0.0, 0.0], [0.0, -1.0]]
+names = ["A", "B"]
+spins = [1, -1]
+
+[[interaction]]
+type = "heisenberg"
+J = 1.0
+shell = 1
+
+[[interaction]]
+type = "dmi"
+D = 0.3
+shell = 2
+
+[anisotropy]
+K = -0.1
+
+[calculation]
+temperatures = 1.0
+
+[bulk]                              # the reference: kappa_{x;yy} = kappa2 tau^2 + kappa1 tau + kappa0
+N = 120
+observables = ["heat"]
+drives = ["gradient"]
+orders = [2]
+
+[ribbon]                            # 30 cells across; gradient across, current along the ribbon
+Ny = 30
+Nkx = 40
+tau = [1.0]
+profile = "plateau"                 # uniform gradient in the centre, fading to zero at the edges
+
+[torus]                             # the ribbon closed on itself: T = T0 + (g/q) sin(q y), no edges
+Ny = 192
+Nkx = 40
+tau = [1.0]
+
+[flake]                             # 10 x 10 cells, open on all sides, gradient along y
+Nx = 10
+Ny = 10
+tau = 1.0
+
+[output]
+plots = true
