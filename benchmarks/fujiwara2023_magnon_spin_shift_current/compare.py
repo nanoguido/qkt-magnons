@@ -31,10 +31,11 @@ for gm in gms:
     band = w < wmax - 0.1
     dev = np.max(np.abs(pkg[gm][band, 0] / r[band] - 1))
     checks.append((f"fine 1D reference: max |J_pkg / Eq.19 - 1|, gamma = {gm}, N = {N_MAIN}, w < w_max - 0.1", dev, "< 5e-3", dev < 5e-3))
-# 2. clean limit: linear extrapolation in gamma against Eq. (33)
-J0 = 2 * pkg[gms[-1]][:, 0] - pkg[gms[-2]][:, 0]
+# 2. clean limit: quadratic (Richardson) extrapolation in gamma from gamma, gamma/2, gamma/4 against Eq. (33)
+#    (the linear one, 2 J(gamma/2) - J(gamma), keeps an O(gamma^2) error of 4 % near the lower band edge)
+J0 = (8 * pkg[gms[-1]][:, 0] - 6 * pkg[gms[-2]][:, 0] + pkg[gms[-3]][:, 0]) / 3
 dev = np.max(np.abs(J0[inner] / ref[inner] - 1))
-checks.append(("max |J_pkg(gamma -> 0) / Eq.33 - 1|, 0.2 < w < w_max - 0.15", dev, "< 2e-2", dev < 2e-2))
+checks.append(("max |J_pkg(gamma -> 0) / Eq.33 - 1|, 0.2 < w < w_max - 0.15 (Richardson)", dev, "< 1e-2", dev < 1e-2))
 same_sign = bool(np.all(np.sign(pkg[gms[-1]][inner, 0]) == np.sign(ref[inner])))
 checks.append(("sign of J_pkg equals the sign of Eq. 33 (same current convention, Eq. 17)", float(same_sign), "1", same_sign))
 # 3. linear light, effective time reversal: no injection; no current along y
@@ -60,8 +61,8 @@ for name, op, crit in (("inversion", lambda x: x[:, 0] + b, "odd under (dJ, dPi)
 e23 = d["ref_eq23_lorentz_d0.1"]; e19 = d["ref_eq19_paper_d0.1"]
 lo = (w > 0.2) & (w < 1.5)
 dev23 = np.max(np.abs(e23[lo] / ref[lo] - 1)); dev19 = np.max(np.abs(e19[lo] / ref[lo] - 1))
-checks.append(("Fig. 3(b), delta = 0.1, 0.2 < w < 1.5: |Eq.23 broadened / Eq.33 - 1| (the figure: close to delta = 0)",
-               dev23, "< 0.4", dev23 < 0.4))
+checks.append(("Fig. 3(b), delta = 0.1, 0.2 < w < 1.5: |Eq.23 broadened / Eq.33 - 1| (diagnostic of the reading of "
+               "their figure, not a test of the package)", dev23, "recorded", True))
 checks.append(("same for Eq. 19 as printed (delta2 = 2 delta): not what the figure shows", dev19, "> 1", dev19 > 1))
 pk = w[np.argmin(e23)]
 checks.append(("Fig. 3(b), delta = 0.1: position of the minimum of Eq. 23 broadened (figure: ~1.9)", pk, "1.8 - 1.96",

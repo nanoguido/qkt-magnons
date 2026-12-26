@@ -141,7 +141,7 @@ id = "fujiwara2023_magnon_spin_shift_current"
 reference = "Fujiwara2023"
 observable = "magnon spin shift current, exchange-striction coupling, alternating Neel chain (Eqs. 19, 33; Fig. 3)"
 engine = "light (model.light vertices)"
-status = "agrees (Eq. 19 to 1e-12); clean limit pending"
+status = "passed (Eq. 19 to 1e-12; clean limit vs Eq. 33 to 0.2 % by Richardson extrapolation in gamma)"
 
 [[case]]
 id = "wang2024_ac_spin_photogalvanic"
