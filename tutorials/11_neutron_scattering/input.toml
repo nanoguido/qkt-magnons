@@ -1,0 +1,33 @@
+# Tutorial 11: inelastic neutron scattering from linear spin waves.
+# Square-lattice Heisenberg antiferromagnet, H = J sum_<ij> S_i.S_j, J = 1, S = 1/2, Neel order along z
+# (Anderson, Phys. Rev. 86, 694 (1952)); the intensity map compared with the closed LSWT structure factor.
+
+[model]
+name = "square-lattice Heisenberg antiferromagnet"
+S = 0.5
+bdg = true                          # the structure factor needs the BdG basis (local spin frames)
+
+[lattice]
+type = "square_neel"                # two-site checkerboard cell, nearest-neighbour distance 1
+spins = [1, -1]
+
+[[interaction]]
+type = "heisenberg"
+J = 1.0                             # antiferromagnetic
+shell = 1
+
+[units]                             # [[experiment]] needs physical units
+energy_meV = 1.0                    # J = 1 meV
+length_A = 3.9                      # lattice constant (a La2CuO4-like value; enters only a form factor)
+
+[[experiment]]                      # intensity map along Gamma - X - M - Gamma
+type = "neutron"
+path = [[0.0, 0.0], [3.141592653589793, 0.0], [3.141592653589793, 3.141592653589793], [0.0, 0.0]]
+labels = ["G", "X", "M", "G"]
+omega = { start = 0.0, stop = 3.0, num = 301 }   # energy transfer, meV (units of J)
+T = 0.0                             # K
+fwhm = 0.1                          # energy resolution (Gaussian FWHM), meV
+n = 60                              # q points per segment
+
+[output]
+plots = true

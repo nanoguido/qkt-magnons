@@ -1,0 +1,92 @@
+# Tutorial 14: edge spin accumulation from the magnon spin Nernst effect, with spin diffusion and Pt detection.
+# Zhang and Cheng, Phys. Rev. Applied 16, 034035 (2021): Eq. (8) (open edges) and Eq. (5) (Pt strips on both
+# edges).  The magnet: monolayer MnPS3 as in Cheng, Okamoto and Xiao, PRL 117, 217202 (2016) (meV):
+#   H = J1 sum_<ij> S_i.S_j + D2 sum_<<ij>> nu_ij z.(S_i x S_j) + J2, J3 Heisenberg + K sum_i (S_i^z)^2
+
+[model]
+name = "MnPS3-like honeycomb AFM (Cheng et al. parameters)"
+S = 2.5
+quantum_anisotropy = true
+
+[lattice]
+a1 = [1.7320508075688772, 0.0]
+a2 = [0.8660254037844386, 1.5]
+sites = [[0.0, 0.0], [0.0, -1.0]]
+names = ["A", "B"]
+spins = [1, -1]
+
+[[interaction]]
+type = "heisenberg"
+J = 1.54
+shell = 1
+
+[[interaction]]
+type = "dmi"
+D = 0.21
+shell = 2
+
+[[interaction]]
+type = "heisenberg"
+J = 0.14
+shell = 2
+
+[[interaction]]
+type = "heisenberg"
+J = 0.36
+shell = 3
+
+[anisotropy]
+K = -0.00215
+
+[field]
+Bz = 0.0
+
+[units]
+energy_meV = 1.0
+length_A = 3.5                      # Mn-Mn distance
+layer_spacing_A = 6.5               # van der Waals stacking
+
+# One bar per width w; lambda_m = 1 um.  Each table: open-edge profile s(y) and the ISHE voltage of Pt strips.
+
+[[experiment]]                      # w = 5 lambda_m, as in Fig. 3 of the paper
+type = "edge"
+N = 40                              # k grid of the engine coefficients
+T = [20.0]                          # K
+tau = "5 ps"                        # magnon momentum relaxation time
+lambda_um = 1.0                     # magnon spin diffusion length
+width_um = 5.0
+gradT_K_per_mm = 1.0
+pt = { G_s_over_chi = 1000.0, thickness_nm = 55.0, lambda_e_nm = 1.5, sigma_c = 5e6, theta_SH = 0.1, length_mm = 4.0 }
+
+[[experiment]]                      # narrower bars: Eq. (5) vs w
+type = "edge"
+N = 40                              # k grid of the engine coefficients
+T = [20.0]                          # K
+tau = "5 ps"                        # magnon momentum relaxation time
+lambda_um = 1.0                     # magnon spin diffusion length
+width_um = 1.0
+gradT_K_per_mm = 1.0
+pt = { G_s_over_chi = 1000.0, thickness_nm = 55.0, lambda_e_nm = 1.5, sigma_c = 5e6, theta_SH = 0.1, length_mm = 4.0 }
+
+[[experiment]]
+type = "edge"
+N = 40                              # k grid of the engine coefficients
+T = [20.0]                          # K
+tau = "5 ps"                        # magnon momentum relaxation time
+lambda_um = 1.0                     # magnon spin diffusion length
+width_um = 2.0
+gradT_K_per_mm = 1.0
+pt = { G_s_over_chi = 1000.0, thickness_nm = 55.0, lambda_e_nm = 1.5, sigma_c = 5e6, theta_SH = 0.1, length_mm = 4.0 }
+
+[[experiment]]
+type = "edge"
+N = 40                              # k grid of the engine coefficients
+T = [20.0]                          # K
+tau = "5 ps"                        # magnon momentum relaxation time
+lambda_um = 1.0                     # magnon spin diffusion length
+width_um = 10.0
+gradT_K_per_mm = 1.0
+pt = { G_s_over_chi = 1000.0, thickness_nm = 55.0, lambda_e_nm = 1.5, sigma_c = 5e6, theta_SH = 0.1, length_mm = 4.0 }
+
+[output]
+plots = true

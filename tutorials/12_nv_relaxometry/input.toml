@@ -1,0 +1,43 @@
+# Tutorial 12: NV-centre relaxometry above a 2D ferromagnet.
+# Chatterjee, Rodriguez-Nieva, Demler, PRB 99, 104425 (2019), Sec. IV A: honeycomb ferromagnet, S = 1/2,
+# J = 1 meV, nearest-neighbour distance a = 4 Angstrom, no field (gapless, eps_q = (3/4) J S a^2 q^2 at small q).
+
+[model]
+name = "honeycomb ferromagnet below an NV centre"
+S = 0.5
+bdg = true                          # the NV rate uses the LSWT structure factor (BdG basis)
+
+[lattice]
+type = "honeycomb"
+a = 4.0                             # nearest-neighbour distance, Angstrom (length unit below = 1 Angstrom)
+spins = [1, 1]
+
+[[interaction]]
+type = "heisenberg"
+J = -1.0                            # ferromagnetic (the package writes +J S_i.S_j)
+shell = 1
+
+[units]
+energy_meV = 1.0
+length_A = 1.0                      # the lattice above is written in Angstrom
+
+[[experiment]]                      # relaxation rate vs NV height and NV frequency, low temperature
+type = "nv"
+heights_nm = [2.0, 3.0, 4.0, 5.0]
+frequencies_GHz = [2.0, 3.0, 4.0]
+T = 4.0                             # K
+linewidth = 0.005                   # magnon linewidth, fraction of the NV energy h f
+nq = 300
+ntheta = 8
+
+[[experiment]]                      # the same at room temperature
+type = "nv"
+heights_nm = [2.0, 3.0, 4.0, 5.0]
+frequencies_GHz = [2.0, 3.0, 4.0]
+T = 300.0
+linewidth = 0.005
+nq = 300
+ntheta = 8
+
+[output]
+plots = true

@@ -1,0 +1,68 @@
+# Tutorial 13: magnon spin transport into Pt contacts: nonlocal injection/detection and the longitudinal spin
+# Seebeck effect, with the magnon chemical-potential model of Cornelissen, Peters, Bauer, Duine, van Wees,
+# PRB 94, 014412 (2016).  The magnet is a YIG stand-in: square ferromagnetic layers with the spin-wave stiffness
+# of YIG (J S a^2 = 8.458e-40 J m^2, S = 10 per cell, a = 12.376 Angstrom).  The engine gives the bulk magnon
+# spin conductivity sigma_m and the spin Seebeck coefficient L; lambda_m and the Pt data are inputs (Table II).
+
+[model]
+name = "YIG stand-in: square ferromagnetic layers"
+S = 10.0
+
+[lattice]
+a1 = [1.0, 0.0]                     # lengths in units of the YIG lattice constant
+a2 = [0.0, 1.0]
+sites = [[0.0, 0.0]]
+spins = [1]
+
+[[interaction]]
+type = "heisenberg"
+J = -0.3447                         # meV: J S = 3.447 meV (ferromagnetic)
+shell = 1
+
+[field]
+Bz = 0.0862                         # meV: spin-wave gap of about 1 K
+
+[units]
+energy_meV = 1.0
+length_A = 12.376                   # one lattice constant
+layer_spacing_A = 12.376            # layers stacked at the lattice constant
+
+[[experiment]]                      # 1. nonlocal: Pt injector and detector strips, distance d (geometry B)
+type = "nonlocal"
+N = 60
+T = 300.0                           # K
+tau = "0.1 ps"                      # magnon transport relaxation time
+lambda_m_um = 9.4                   # magnon spin diffusion length
+film_nm = 210.0                     # YIG thickness
+distances_um = [5.0, 10.0, 15.0, 20.0, 30.0, 42.5]
+pt = { width_nm = 300.0, thickness_nm = 7.0, g_s = 9.6e12 }
+
+[[experiment]]                      # 2. LSSE: substrate | YIG film | Pt, film much thinner than lambda_m
+type = "spin_seebeck"
+N = 60
+T = [300.0]
+tau = "0.1 ps"
+lambda_m_um = 9.4
+film_um = 0.5
+pt = { thickness_nm = 10.0, g_s = 9.6e12 }
+
+[[experiment]]                      # 3. LSSE, twice thinner film: sigma_SSE ~ d^2
+type = "spin_seebeck"
+N = 60
+T = [300.0]
+tau = "0.1 ps"
+lambda_m_um = 9.4
+film_um = 0.25
+pt = { thickness_nm = 10.0, g_s = 9.6e12 }
+
+[[experiment]]                      # 4. LSSE, film much thicker than lambda_m: saturation
+type = "spin_seebeck"
+N = 60
+T = [300.0]
+tau = "0.1 ps"
+lambda_m_um = 9.4
+film_um = 200.0
+pt = { thickness_nm = 10.0, g_s = 9.6e12 }
+
+[output]
+plots = true

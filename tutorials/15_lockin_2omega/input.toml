@@ -1,0 +1,105 @@
+# Tutorial 15: the 2-omega lock-in measurement of a second-order (nonlinear) thermal response.
+# Hall bar of a magnon antiferromagnet heated at one end by an AC current; the lock-in reads the transverse
+# temperature difference at twice the drive harmonic.  Laws of Hirata, Kikkawa, Arisawa, Saitoh,
+# arXiv:2507.03249 (2025): signal ~ (Delta T)^2; plus the C3 symmetry of the crystal (trefoil vs bar angle).
+# The magnet: monolayer MnPS3 (Cheng, Okamoto, Xiao, PRL 117, 217202 (2016)); PT symmetric, so kappa_xy = 0 and
+# the transverse signal is purely second order.
+
+[model]
+name = "MnPS3-like honeycomb AFM (Cheng et al. parameters)"
+S = 2.5
+quantum_anisotropy = true
+
+[lattice]
+a1 = [1.7320508075688772, 0.0]
+a2 = [0.8660254037844386, 1.5]
+sites = [[0.0, 0.0], [0.0, -1.0]]
+names = ["A", "B"]
+spins = [1, -1]
+
+[[interaction]]
+type = "heisenberg"
+J = 1.54
+shell = 1
+
+[[interaction]]
+type = "dmi"
+D = 0.21
+shell = 2
+
+[[interaction]]
+type = "heisenberg"
+J = 0.14
+shell = 2
+
+[[interaction]]
+type = "heisenberg"
+J = 0.36
+shell = 3
+
+[anisotropy]
+K = -0.00215
+
+[field]
+Bz = 0.0
+
+[units]
+energy_meV = 1.0
+length_A = 3.5                      # Mn-Mn distance
+layer_spacing_A = 6.5               # van der Waals stacking
+
+
+[[experiment]]                      # 1. bar angle scan (angle of the bar to the crystal x axis), 20 uA
+type = "lockin"
+N = 40                              # k grid of the engine coefficients (coarse; the laws do not depend on it)
+T = 30.0                            # K
+tau = "5 ps"
+length_um = 200.0
+width_um = 40.0
+thickness_nm = 50.0
+nx = 61                             # finite-element grid of the bar
+ny = 13
+current_uA = 20.0
+angles = { start = 0.0, stop = 120.0, num = 9 }
+
+[[experiment]]                      # 2. the same bar at 30 degrees, 10 uA: the quadratic law
+type = "lockin"
+N = 40
+T = 30.0
+tau = "5 ps"
+length_um = 200.0
+width_um = 40.0
+thickness_nm = 50.0
+nx = 61
+ny = 13
+current_uA = 10.0
+angles = [30.0]
+
+[[experiment]]                      # 3. ... and 40 uA
+type = "lockin"
+N = 40
+T = 30.0
+tau = "5 ps"
+length_um = 200.0
+width_um = 40.0
+thickness_nm = 50.0
+nx = 61
+ny = 13
+current_uA = 40.0
+angles = [30.0]
+
+[[experiment]]                      # 4. a twice longer bar (same width): the W/l^2 law
+type = "lockin"
+N = 40
+T = 30.0
+tau = "5 ps"
+length_um = 400.0
+width_um = 40.0
+thickness_nm = 50.0
+nx = 121
+ny = 13
+current_uA = 20.0
+angles = [30.0]
+
+[output]
+plots = true
