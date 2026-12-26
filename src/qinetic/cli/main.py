@@ -51,19 +51,28 @@ def cmd_check(cfg):
     for k, d in enumerate(lat.shell_distances(4), 1):
         _log(f"  shell {k}: |d| = {d:.6g}, {len(lat.shell(k)) // 2} bonds per cell")
     emin = C.check_stability(model)
-    _log(f"stable     : yes (min eigenvalue of H(k) = {emin:.4g})")
+    fermions = model.species.statistics == "fermi"
+    if fermions:
+        _log(f"fermions   : mu = {model.species.mu:.6g}; energies measured from mu (bottom of the bands {emin:.4g})")
+    else:
+        _log(f"stable     : yes (min eigenvalue of H(k) = {emin:.4g})")
     sh = C.grid_shift(model)
     if sh:
         _log("note       : zero modes at k = 0 (Goldstone or acoustic); k grids are shifted by half a step")
     g = QKTGrid(model, N=48, shift=sh)
     E = np.abs(g.L)
+    if fermions:
+        _log(f"bands      : {g.L.min():.6g} to {g.L.max():.6g} from mu; "
+             + ("mu in a gap (insulator)" if np.all(np.abs(g.L) > 1e-9) and not np.any(
+                 (g.L.min(axis=(0, 1)) < 0) & (g.L.max(axis=(0, 1)) > 0)) else "mu crosses a band (metal)"))
     top = topology(model, g)
     _log("chern      : " + (", ".join(f"{c:+d}" for c in top["chern"]) + ("  (increasing energy)" if g.herm else "  (particle bands, engine order)")
                             if top["isolated"] else "not defined (bands touch somewhere on the grid)"))
     if "magnetoelastic" in cfg:
         _log("hybrid     : magnons and phonons coupled by the magnetoelastic term (magnon polarons)")
-    _log(f"{'magnons' if spins and 'magnetoelastic' not in cfg else 'bands':11s}: gap = {E.min():.6g}, top of the band = "
-         f"{E.max():.6g} (energy units of the input)")
+    if not fermions:
+        _log(f"{'magnons' if spins and 'magnetoelastic' not in cfg else 'bands':11s}: gap = {E.min():.6g}, top of the "
+             f"band = {E.max():.6g} (energy units of the input)")
     return model
 
 

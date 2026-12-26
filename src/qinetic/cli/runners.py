@@ -53,6 +53,8 @@ def run_bulk(model, cfg, Ts, folder):
                 tag = f"{o}_{d}"
                 if 1 in orders:
                     row[f"linear_{tag}"] = R.linear(g, T, o, d)
+                if d == "electric" and "charge" not in model.species.charges:
+                    raise C.ConfigError("drive 'electric' needs a charge named 'charge' in [charges]")
                 if 2 in orders and d == "zeeman":
                     _log("  drive 'zeeman' (field gradient): linear order only")
                 elif 2 in orders:

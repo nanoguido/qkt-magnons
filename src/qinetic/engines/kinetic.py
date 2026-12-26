@@ -176,17 +176,20 @@ class QKTGrid:
     def DT(self, X, e, form="luttinger"):
         """Driving term for a unit field along the 2-vector e.  'luttinger'/'varshney': thermal (Luttinger
         potential psi, K -> K (1 + psi)).  'zeeman': a field gradient, K -> K + phi(r) Q with Q = eta S^z, i.e. the
-        Zeeman energy of each magnon in a non-uniform field B(r) = phi(r) (force -q grad phi on a band of spin q)."""
+        Zeeman energy of each magnon in a non-uniform field B(r) = phi(r) (force -q grad phi on a band of spin q).
+        'electric': an electrostatic potential, K -> K + phi(r) eta C with C the charge 'charge' of the species
+        (e.g. -1 per electron in units of e), so E = -grad phi."""
         DX = e[0] * self.Dk(X, 0) + e[1] * self.Dk(X, 1)
-        if form == "zeeman":
-            return -0.5 * (self.Q @ DX + DX @ self.Q)
+        if form in ("zeeman", "electric"):
+            O = self.Q if form == "zeeman" else self.charge("charge")
+            return -0.5 * (O @ DX + DX @ O)
         out = -0.5 * (self.K @ DX + DX @ self.K)
         if form == "varshney":
             Ve = e[0] * self.V[0] + e[1] * self.V[1]
             Voff = Ve - self.Pd(Ve)
             out = out - 0.5 * (Voff @ X + X @ Voff)
         elif form != "luttinger":
-            raise ValueError("form must be 'luttinger', 'varshney' or 'zeeman'")
+            raise ValueError("form must be 'luttinger', 'varshney', 'zeeman' or 'electric'")
         return out
 
     @property

@@ -11,8 +11,9 @@ What the system is.
 | key | type | default | unit | meaning |
 |---|---|---|---|---|
 | `name` | str | `"model"` |  | label used in logs and figures |
-| `hamiltonian` | str | `"spins"` |  | spins (spin waves), phonons (masses and springs) or a quadratic boson model. One of `spins`, `phonons`, `quadratic`. |
-| `statistics` | str | `"bose"` |  | quantum statistics. One of `bose`. |
+| `hamiltonian` | str | `"spins"` |  | spins (spin waves), phonons (masses and springs) or a quadratic model (bosons or fermions). One of `spins`, `phonons`, `quadratic`. |
+| `statistics` | str | `"bose"` |  | quantum statistics (fermi: hamiltonian = "quadratic", no pairing). One of `bose`, `fermi`. |
+| `mu` | number | `0.0` | energy (`"meV"`, `"K"`, `"THz"`) | chemical potential (fermions) |
 | `S` | number | `1.0` |  | spin length |
 | `quantum_anisotropy` | bool | `true` |  | K (S^z)^2 -> -K (2S-1) n (true) or the classical -2 K S n (false) |
 | `bdg` | bool | `false` |  | force the BdG (non-collinear) builder |
@@ -227,7 +228,7 @@ Infinite crystal: linear and second-order responses.
 |---|---|---|---|---|
 | `N` | any | `150` |  | k grid N x N, or [N1, N2] |
 | `observables` | list |  |  | "heat", "spin" or any charge of [charges] (default: heat and every charge of the model) |
-| `drives` | list | `["gradient"]` |  | "gradient", "force", "zeeman" |
+| `drives` | list | `["gradient"]` |  | "gradient" (temperature), "force", "zeeman" (field gradient), "electric" (E field; needs [charges] charge) |
 | `orders` | list | `[1, 2]` |  | orders in the gradient |
 | `transport` | bool | `true` |  | remove magnetization currents (transport coefficients) |
 | `tau1_magnetization` | bool |  |  | remove the curl of the tau-linear magnetization (default: transport) |

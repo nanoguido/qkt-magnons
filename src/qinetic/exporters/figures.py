@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 
 COLOR = {"heat": "#eb6834", "spin": "#2166ac", "light": "#1b9e77"}
 INK, MUTED = "#222222", "#8a8880"
-STYLE = {"gradient": "-", "force": "--", 2: "-", 1: ":", 0: "--"}
+STYLE = {"gradient": "-", "force": "--", "zeeman": "-.", "electric": ":", 2: "-", 1: ":", 0: "--"}
 mpl.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False, "lines.linewidth": 1.5,
                      "axes.grid": True, "grid.color": "#e4e2dc", "grid.linewidth": 0.6, "legend.frameon": False,
                      "axes.edgecolor": MUTED, "xtick.color": INK, "ytick.color": INK})
@@ -48,12 +48,14 @@ def bulk_plots(res, folder):
     """Hall coefficient and the three second-order coefficients (x;yy, y;xx) versus T, only for what was computed."""
     T = np.array([r["T"] for r in res])
     out = []
-    for obs in ("heat", "spin"):
+    present = sorted({k.split("_")[1] for k in res[0] if k.startswith(("linear_", "second_"))},
+                     key=lambda o: ("heat", "spin").index(o) if o in ("heat", "spin") else 2)
+    for obs in present:
         lin = sorted({k[len("linear_"):] for k in res[0] if k.startswith(f"linear_{obs}")})
         sec = sorted({k[len("second_"):] for k in res[0] if k.startswith(f"second_{obs}") and not k.endswith(("_total", "_exact"))})
         if not lin and not sec:
             continue
-        sym = r"\kappa" if obs == "heat" else r"\alpha"
+        sym = {"heat": r"\kappa", "spin": r"\alpha", "charge": r"\sigma"}.get(obs, r"\chi")
         panels = []                                   # (title, list of (label, style, values))
         if lin:
             panels.append((rf"linear Hall ${sym}_{{xy}}$",
@@ -69,7 +71,7 @@ def bulk_plots(res, folder):
         for ax, (title, ser) in zip(axs[0], panels):
             zero = max(np.abs(v).max() for _, _, v in ser) < 1e-5 * scale
             for lab, ls, v in ser:
-                ax.plot(T, np.zeros_like(T) if zero else v, ls, color=COLOR[obs], label=lab)
+                ax.plot(T, np.zeros_like(T) if zero else v, ls, color=COLOR.get(obs, INK), label=lab)
             ax.axhline(0, color=MUTED, lw=0.6)
             ax.set_title(title, fontsize=9); ax.set_xlabel(r"$k_BT$")
             if zero:
@@ -89,7 +91,7 @@ def ribbon_plot(out, folder):
     fig, ax = plt.subplots(figsize=(4.5, 3))
     for rec in out:
         ls = STYLE[rec["drive"]]
-        ax.plot(rec["y"], rec["coefficient_profile"], ls, color=COLOR[rec["observable"]],
+        ax.plot(rec["y"], rec["coefficient_profile"], ls, color=COLOR.get(rec["observable"], INK),
                 label=f"{rec['observable']}, {rec['drive']}, T={rec['T']:g}, tau={rec['tau']:g}")
     ax.set_xlabel("y (lattice units)"); ax.set_ylabel("second-order coefficient (local)")
     ax.axhline(0, color=MUTED, lw=0.6)
@@ -129,7 +131,7 @@ def light_plot(out, folder):
         w = np.asarray(spec["omega"]); J = np.asarray(spec["current"]); p = spec["polarization"]
         lab = f"{spec['observable']}, pol {p}" + (f", T={spec['T']:g}" if len({s_['T'] for s_ in out}) > 1 else "")
         for k in (0, 1):
-            axs[k].plot(w, J[:, k], ls[p], color=COLOR[spec["observable"]], label=lab)
+            axs[k].plot(w, J[:, k], ls[p], color=COLOR.get(spec["observable"], INK), label=lab)
         key = (p, spec["T"])
         if key not in seen:
             seen.add(key)

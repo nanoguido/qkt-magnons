@@ -60,8 +60,10 @@ TABLES = {
     "model": Table("What the system is.", {
         "name": _K(kind="str", default="model", doc="label used in logs and figures"),
         "hamiltonian": _K(kind="str", default="spins", choices=("spins", "phonons", "quadratic"),
-                          doc="spins (spin waves), phonons (masses and springs) or a quadratic boson model"),
-        "statistics": _K(kind="str", default="bose", choices=("bose",), doc="quantum statistics"),
+                          doc="spins (spin waves), phonons (masses and springs) or a quadratic model (bosons or fermions)"),
+        "statistics": _K(kind="str", default="bose", choices=("bose", "fermi"),
+                         doc="quantum statistics (fermi: hamiltonian = \"quadratic\", no pairing)"),
+        "mu": _K(kind="number", default=0.0, unit=E, doc="chemical potential (fermions)"),
         "S": _K(kind="number", default=1.0, doc="spin length"),
         "quantum_anisotropy": _K(kind="bool", default=True,
                                  doc="K (S^z)^2 -> -K (2S-1) n (true) or the classical -2 K S n (false)"),
@@ -163,7 +165,9 @@ TABLES = {
     "bulk": Table("Infinite crystal: linear and second-order responses.", {
         "N": _K(kind="any", default=150, doc="k grid N x N, or [N1, N2]"),
         "observables": _K(kind="list", doc="\"heat\", \"spin\" or any charge of [charges] (default: heat and every charge of the model)"),
-        "drives": _K(kind="list", default=["gradient"], doc="\"gradient\", \"force\", \"zeeman\""),
+        "drives": _K(kind="list", default=["gradient"],
+                     doc="\"gradient\" (temperature), \"force\", \"zeeman\" (field gradient), \"electric\" (E field; "
+                         "needs [charges] charge)"),
         "orders": _K(kind="list", default=[1, 2], doc="orders in the gradient"),
         "transport": _K(kind="bool", default=True, doc="remove magnetization currents (transport coefficients)"),
         "tau1_magnetization": _K(kind="bool", doc="remove the curl of the tau-linear magnetization (default: transport)"),

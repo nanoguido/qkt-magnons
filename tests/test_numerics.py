@@ -76,3 +76,18 @@ def test_any_charge_is_an_observable():
     assert all(np.allclose(s[i], n[i], rtol=1e-10, atol=1e-14) for i in range(3))
     with pytest.raises(ValueError, match="no such charge"):
         R.linear(g, 1.0, "charge", "gradient")
+
+
+def test_fermions_quantum_hall_and_wiedemann_franz():
+    """Haldane model (tutorial 18) on a coarse grid: sigma_xy = (e^2/h) (|C| = 1), Lorenz ratio pi^2/3, sigma_xx > 0
+    in a metal (Boltzmann sign)."""
+    import numpy as np
+    from qinetic import QKTGrid, responses as R
+    from qinetic.inputs import config as C
+    f = os.path.join(os.path.dirname(__file__), "..", "tutorials", "18_electrons_haldane", "input.toml")
+    g = QKTGrid(C.model_from_config(C.load(f)), N=60)
+    s, k = R.linear(g, 0.01, "charge", "electric"), R.linear(g, 0.01, "heat", "gradient")
+    assert abs(s["hall"] / g.cell_area * 2 * np.pi - 1) < 1e-3
+    assert abs(k["hall"] / (0.01 * s["hall"]) - np.pi ** 2 / 3) < 1e-3
+    c = C.load(f); c["model"]["mu"] = -1.5
+    assert R.linear(QKTGrid(C.model_from_config(c), N=60), 0.05, "charge", "electric")["drude_xx"] > 0

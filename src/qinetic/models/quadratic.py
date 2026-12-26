@@ -21,15 +21,19 @@ from .bdg import accumulate, assemble, check_hermitian
 
 
 def build_quadratic(lat: Lattice, onsite=(), hoppings=(), pairings=(), charges=None, statistics="bose",
-                    name="quadratic model"):
+                    name="quadratic model", mu=0.0):
     """
     onsite   : iterable of (i, eps)
     hoppings : iterable of (i, j, n1, n2, t)          t complex:  t a^dag_i a_j(R) + h.c.
     pairings : iterable of (i, j, n1, n2, Delta)      Delta complex:  Delta a^dag_i a^dag_j(R) + h.c.
     charges  : {name: per-site list}
+    statistics : 'bose' or 'fermi' (electrons, any fermion; number conserving: no pairing yet)
+    mu       : chemical potential, subtracted from the onsite energies (fermions: energies are measured from mu)
     """
-    if statistics != "bose":
-        raise NotImplementedError("statistics = 'fermi' arrives with the fermionic engine (next version)")
+    if statistics == "fermi" and list(pairings):
+        raise NotImplementedError("fermionic pairing (superconductors, BdG with Fermi statistics) is not available yet")
+    onsite = [(i, eps - mu) for i, eps in onsite] + ([(i, -mu) for i in range(lat.n)
+                                                     if i not in {int(j) for j, _ in onsite}] if mu else [])
     n = lat.n
     onsite, hoppings, pairings = list(onsite), list(hoppings), list(pairings)
     data = dict(onsite=onsite, hoppings=hoppings, pairings=pairings)
@@ -55,6 +59,6 @@ def build_quadratic(lat: Lattice, onsite=(), hoppings=(), pairings=(), charges=N
         return QuadraticModel(lattice=lat, hoppings=dict(zip(Rs, mats)), positions=np.vstack([lat.sites, lat.sites]),
                               species=species, name=name, bdg=True, extra=dict(quadratic=data))
     check_hermitian(M, "quadratic model")                    # number conserving
-    species = Species(statistics, np.eye(n), {k: np.diag(q) for k, q in charges.items()}, nambu=1.0)
+    species = Species(statistics, np.eye(n), {k: np.diag(q) for k, q in charges.items()}, nambu=1.0, mu=float(mu))
     return QuadraticModel(lattice=lat, hoppings=M, positions=lat.sites.copy(), species=species, name=name, bdg=False,
                           extra=dict(quadratic=data))

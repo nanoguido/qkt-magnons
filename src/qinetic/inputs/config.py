@@ -3,7 +3,7 @@ Read a TOML input file and build the magnon model.
 
 See examples/*.toml for complete, commented inputs.  Sections:
 
-  [model]          name, statistics ("bose"; "fermi" next), hamiltonian ("spins" | "quadratic" | "phonons"), S,
+  [model]          name, statistics ("bose" | "fermi"), mu (fermions), hamiltonian ("spins" | "quadratic" | "phonons"), S,
                    quantum_anisotropy
   [lattice]        a1, a2, sites, names (optional), and the order: spins (+1 / -1 per site, collinear along z)
                    or directions (3-vectors) or angles ([theta, phi] in degrees) for a non-collinear order;
@@ -389,7 +389,7 @@ def _layer_spin_bonds(cfg, LY):
     return out
 
 
-def _quadratic_from_config(cfg, lat, name, statistics, latd=None, LY=None):
+def _quadratic_from_config(cfg, lat, name, statistics, latd=None, LY=None, mu=0.0):
     """[[onsite]] site, eps;  [[hopping]] / [[pairing]] bonds = [[i, j, n1, n2, re, (im)], ...] (each bond once);
     [charges] name = per-site list."""
     from ..models.quadratic import build_quadratic
@@ -426,7 +426,7 @@ def _quadratic_from_config(cfg, lat, name, statistics, latd=None, LY=None):
         if LY is not None:
             charges = {kk: LY.tile(np.broadcast_to(np.asarray(v, float), (LY.n,))) for kk, v in charges.items()}
         return build_quadratic(latd or lat, onsite, bonds("hopping"), bonds("pairing"), charges,
-                               statistics=statistics, name=name)
+                               statistics=statistics, name=name, mu=mu)
     except NotImplementedError as e:
         raise ConfigError(str(e))
 
@@ -523,7 +523,8 @@ def _model_from_config(cfg):
     if ham not in ("spins", "quadratic", "phonons"):
         raise ConfigError("[model] hamiltonian: 'spins', 'quadratic' or 'phonons'")
     if ham == "quadratic":
-        return _quadratic_from_config(cfg, lat, m.get("name", "quadratic model"), statistics, latd, LY)
+        return _quadratic_from_config(cfg, lat, m.get("name", "quadratic model"), statistics, latd, LY,
+                                      mu=float(m.get("mu", 0.0)))
     if statistics != "bose":
         raise ConfigError(f"[model] hamiltonian = '{ham}' describes bosons: statistics = 'bose'")
     if ham == "phonons":
@@ -607,20 +608,25 @@ def _model_from_config(cfg):
 
 def grid_shift(model, N=48, zero_tol=1e-8):
     """Offset of the k grid: 0, or 0.5 (half a step, avoiding k = 0) when there are zero modes at k = 0
-    (Goldstone modes), where the Bose occupation diverges."""
+    (Goldstone modes), where the Bose occupation diverges.  Fermions: 0 (energies of either sign are fine)."""
+    if model.species.statistics == "fermi":
+        return 0.0
     ev = np.linalg.eigvalsh(model["H"](np.zeros((1, 2))))
     return 0.5 if ev.min() < zero_tol else 0.0
 
 
 def check_stability(model, N=48, zero_tol=1e-8):
     """The classical order must be a local minimum: H(k) >= 0 on the whole zone.  Zero eigenvalues (Goldstone modes
-    of a continuous symmetry, within zero_tol) are allowed; the k grids then need a shift."""
+    of a continuous symmetry, within zero_tol) are allowed; the k grids then need a shift.  Fermions: no condition
+    (bands below the chemical potential are filled); returns the lowest band energy."""
     lat = model["lattice"]
     u = np.arange(N) / N
     U, V = np.meshgrid(u, u, indexing="ij")
     k = U[..., None] * lat.b1 + V[..., None] * lat.b2
     ev = np.linalg.eigvalsh(model["H"](k))
     emin = float(ev.min())
+    if model.species.statistics == "fermi":
+        return emin
     if emin <= -zero_tol:
         raise ConfigError(f"the magnon Hamiltonian is not positive (min eigenvalue {emin:.3g}): the order given in "
                           "[lattice] is not stable for these interactions (add anisotropy or a field?)")

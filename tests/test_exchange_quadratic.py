@@ -148,7 +148,12 @@ def test_quadratic_without_spin_charge_runs_heat():
     assert np.isfinite(k["drude_xx"]) and k["drude_xx"] > 0
 
 
-def test_fermi_statistics_is_announced():
-    with pytest.raises(ConfigError):
-        config.model_from_config({"model": {"hamiltonian": "quadratic", "statistics": "fermi"},
+def test_fermions_build_and_fermionic_pairing_is_refused():
+    m = config.model_from_config({"model": {"hamiltonian": "quadratic", "statistics": "fermi", "mu": 0.5},
                                   "lattice": {"type": "honeycomb"}, "onsite": [{"site": 0, "eps": 1.0}]})
+    assert m.species.statistics == "fermi" and m.species.mu == 0.5
+    assert np.allclose(np.diag(m.hoppings[(0, 0)]).real, [0.5, -0.5])          # energies measured from mu
+    with pytest.raises(ConfigError, match="pairing"):
+        config.model_from_config({"model": {"hamiltonian": "quadratic", "statistics": "fermi"},
+                                  "lattice": {"type": "honeycomb"}, "onsite": [{"site": 0, "eps": 1.0}],
+                                  "pairing": [{"bonds": [[0, 1, 0, 0, 0.1]]}]})

@@ -18,6 +18,7 @@ import numpy as np
 from scipy.special import spence
 
 from . import kinetic as E
+from . import statistics as STAT
 
 XY = "xy"
 
@@ -58,21 +59,14 @@ def magnetization(g, T, observable="heat", dT=False):
         I1 = T^2 [x ln(1 + rho) + Li2(e^-x)] = int_E^inf eps rho  ->  dI1/dT = 2 I1 / T + T x^2 rho.
     Below the gap the local Hall coefficient and dM/dT cancel to many digits, so dM/dT must be exact: a finite
     difference in T is not accurate enough there."""
-    if g.stats.name != "bose":
-        raise NotImplementedError("closed-form magnetization (Li2 integrals) is for bosons; fermions come next")
     L, Om, _ = geometry(g)
-    s = np.sign(L); e = np.abs(L)
     Lm, Ln = L[..., :, None], L[..., None, :]
     q = 1.0
     if observable != "heat":
         q = _band_charges(g, observable)[..., None, :]                         # charge of band n
     w = 0.25 * (Ln ** 2 - Lm ** 2) if observable == "heat" else 0.5 * q * (Ln - Lm)
     m = np.sum(w * Om, -1); Omu = np.sum(Om, -1)
-    rho = E.bose(e, T); x = e / T
-    I0 = T * np.log1p(rho)
-    I1 = T ** 2 * (x * np.log1p(rho) + spence(1 - rho / (1 + rho)))
-    if dT:
-        rho, I0, I1 = rho * (1 + rho) * x / T, np.log1p(rho) + x * rho, 2 * I1 / T + T * x ** 2 * rho
+    s, rho, I0, I1 = STAT.band_integrals(g.stats, L, T, order=1 if dT else 0)
     integ = s * I1 if observable == "heat" else q[..., 0, :] * I0 if np.ndim(q) else q * I0
     return float(np.sum(s * rho * m - Omu * integ)) * g.meas * g.cell_area * g.nambu
 
@@ -90,23 +84,15 @@ def drude_magnetization_dT(g, T, observable="heat"):
     The curl of this non-equilibrium magnetization is the tau^1 counterpart of the dM/dT term of the linear Hall
     coefficient (Kondo and Akagi, PRR 4, 013186 (2022), Eq. 10, for spin).  Per cell.
     """
-    if g.stats.name != "bose":
-        raise NotImplementedError("closed-form magnetization (Li2 integrals) is for bosons; fermions come next")
     L, Om, _ = geometry(g)
-    s = np.sign(L); e = np.abs(L)
     Lm, Ln = L[..., :, None], L[..., None, :]
     q = 1.0
     if observable != "heat":
         q = _band_charges(g, observable)
     w = 0.25 * (Ln ** 2 - Lm ** 2) if observable == "heat" else 0.5 * (q[..., None, :] if np.ndim(q) else q) * (Ln - Lm)
     m = np.sum(w * Om, -1); Omu = np.sum(Om, -1)
-    rho = E.bose(e, T); x = e / T
-    d2rho = rho * (1 + rho) * (x / T ** 2) * ((1 + 2 * rho) * x - 2)
-    if observable == "heat":
-        I1 = T ** 2 * (x * np.log1p(rho) + spence(1 - rho / (1 + rho)))
-        integ = s * (2 * I1 / T ** 2 + x ** 2 * rho + x ** 3 * rho * (1 + rho))
-    else:
-        integ = q * rho * (1 + rho) * x ** 2 / T
+    s, d2rho, d2I0, d2I1 = STAT.band_integrals(g.stats, L, T, order=2)
+    integ = s * d2I1 if observable == "heat" else q * d2I0
     out = np.zeros(2)
     for a in (0, 1):
         v = np.real(np.diagonal(g.to_qp(g.V[a]), axis1=-2, axis2=-1))
@@ -157,6 +143,8 @@ def linear(g, T, observable="heat", drive="gradient"):
                 corr = float("nan")
         else:
             # force correction beyond 2M_E/T: 2 M_Berry + M_self-rotation + sum eps n m  (SM of the paper)
+            if g.stats.name != "bose":
+                raise NotImplementedError("drive 'force' for the heat current is derived for bosons; use 'gradient'")
             L, Om, _ = geometry(g); s = np.sign(L); e = np.abs(L); rho = E.bose(e, T)
             Lm, Ln = L[..., :, None], L[..., None, :]; Omu = np.sum(Om, -1)
             I1 = T ** 2 * ((e / T) * np.log1p(rho) + spence(1 - rho / (1 + rho)))
@@ -165,19 +153,23 @@ def linear(g, T, observable="heat", drive="gradient"):
             Mber = S_(-Omu * s * I1)
             Mmom = S_(s * rho * L * np.sum(0.5 * (Ln - Lm) * Om, -1))
             corr = (2 * Mber + Mself + Mmom) / T
-    elif drive == "zeeman":
-        # field gradient, j_c = -sigma_cb d_b B: a magnon of spin q feels the force -q grad B (K -> K + B(r) Q)
-        conv = lambda v: -A * sg * v
-        dxx, _ = g.linear(T, 0, 0, kind=observable, form="zeeman")
-        _, lxy = g.linear(T, 0, 1, kind=observable, form="zeeman")
-        _, lyx = g.linear(T, 1, 0, kind=observable, form="zeeman")
+    elif drive in ("zeeman", "electric"):
+        # zeeman: field gradient, j_c = -sigma_cb d_b B (a magnon of spin q feels the force -q grad B, K -> K + B Q);
+        # electric: potential phi coupled to the charge 'charge', j_c = sigma_cb E_b with E = -grad phi
+        src = "spin" if drive == "zeeman" else "charge"
+        # the engine field is e = -grad phi: zeeman keeps its sign convention (force -q grad B on a magnon of spin q,
+        # Onsager-checked); electric: j = sigma E with E = e, so sigma = +current (Boltzmann-checked)
+        conv = (lambda v: -A * sg * v) if drive == "zeeman" else (lambda v: A * sg * v)
+        dxx, _ = g.linear(T, 0, 0, kind=observable, form=drive)
+        _, lxy = g.linear(T, 0, 1, kind=observable, form=drive)
+        _, lyx = g.linear(T, 1, 0, kind=observable, form=drive)
         hall_local = 0.5 * (conv(lxy) - conv(lyx))
-        try:   # heat: remove the curl of the energy magnetization shifted by B(r), i.e. the spin magnetization
-            corr = magnetization(g, T, "spin") if observable == "heat" else 0.0
+        try:   # heat: remove the curl of the energy magnetization shifted by phi(r), i.e. the magnetization of src
+            corr = magnetization(g, T, src) if observable == "heat" else 0.0
         except ValueError:
-            raise ValueError("drive 'zeeman' needs a conserved S^z (collinear order)")
+            raise ValueError(f"drive '{drive}' needs a conserved {src} charge")
     else:
-        raise ValueError("drive must be 'gradient', 'force' or 'zeeman'")
+        raise ValueError("drive must be 'gradient', 'force', 'zeeman' or 'electric'")
     return dict(hall=hall_local + corr, hall_local=hall_local, drude_xx=conv(dxx))
 
 
@@ -274,8 +266,16 @@ def second_order(g, T, observable="heat", drive="gradient", transport=True, rela
                 cx, cy, cs = fc(ex), fc(ey), fc(ex + ey)
                 cxy = 0.5 * (cs - cx - cy)
                 out[0][c] += -A * sg * np.array([[cx, cxy], [cxy, cy]]) / T ** 2
+    elif drive == "electric":
+        # uniform electric field (a mechanical drive: no magnetization correction), j_c = sum_n tau^n chi^(n)_cab E_a E_b
+        for n in (2, 1, 0):
+            for c, a, b in itertools.product((0, 1), repeat=3):
+                if b < a:
+                    continue
+                X = g.nonlinear(T, c, a, b, kind=observable, form="electric", relaxation=relaxation)[key[n]]
+                out[n][c, a, b] = out[n][c, b, a] = A * sg * X
     else:
-        raise ValueError("drive must be 'gradient' or 'force'")
+        raise ValueError("drive must be 'gradient', 'force' or 'electric'")
     return out
 
 
