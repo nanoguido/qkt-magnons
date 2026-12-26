@@ -625,3 +625,17 @@ def check_stability(model, N=48, zero_tol=1e-8):
         raise ConfigError(f"the magnon Hamiltonian is not positive (min eigenvalue {emin:.3g}): the order given in "
                           "[lattice] is not stable for these interactions (add anisotropy or a field?)")
     return emin
+
+
+def set_striction_light(model, cfg, striction):
+    """AC electric field coupled through the exchange-striction polarization (e.g. Fujiwara, Kitamura and Morimoto,
+    PRB 107, 064403 (2023)):  H' = -E(t) sum_<ij> Pi_ij S_i.S_j.  'striction' is a list of [[interaction]]-type
+    tables (Heisenberg couplings Pi in place of J); the one-photon vertex is the Bloch table of those bonds, built
+    by the same builder as the Hamiltonian (hence it lives in the input layer).  The field enters as pol[0]."""
+    import copy
+    from ..models.light import set_light_vertex
+    c = copy.deepcopy(cfg)
+    c["interaction"] = [dict(t) for t in striction]
+    for key in ("field", "anisotropy"):
+        c.pop(key, None)
+    return set_light_vertex(model, model_from_config(c)["hoppings"])

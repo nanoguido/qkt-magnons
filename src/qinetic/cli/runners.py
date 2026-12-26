@@ -352,11 +352,10 @@ def run_light(model, cfg, Ts, folder):
     gamma2 = None if l.get("gamma2") is None else float(l["gamma2"])
     coupling = l.get("coupling", "ac")
     if coupling == "zeeman_z":                      # AC field along z, Zeeman energy with g factors per site
-        from ..engines.optics import set_zeeman_light
+        from ..models.light import set_zeeman_light
         set_zeeman_light(model, l["g"])
     elif coupling == "striction":                   # AC electric field through exchange-striction bonds
-        from ..engines.optics import set_striction_light
-        set_striction_light(model, cfg, l["striction"])
+        C.set_striction_light(model, cfg, l["striction"])
     elif coupling != "ac":
         raise C.ConfigError(f"[light] coupling must be 'ac', 'zeeman_z' or 'striction' (got {coupling!r})")
     obs = l.get("observables", ["spin"]); N = l.get("N", 120)

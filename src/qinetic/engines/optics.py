@@ -207,43 +207,5 @@ def helicity_current(g, omega, T, gamma=0.05, kind="spin"):
                 circ_inj=pp["inj"] - pm["inj"], circ_shift=pp["shift"] - pm["shift"])
 
 
-# ------------------------------------------------------------------ light couplings other than the Aharonov-Casher phase
-def _zero_table(hop):
-    return {key: np.zeros_like(v) for key, v in hop.items()}
-
-
-def set_zeeman_light(model, g_factors):
-    """AC magnetic field along z, coupled through the Zeeman energy with site-dependent g factors (e.g. Ishizuka and
-    Sato, PRB 100, 224411 (2019)):  H' = -h(t) sum_i g_i S^z_i.  To bilinear order S^z_i = n^z_i (S - a_i^+ a_i), so
-    the one-photon vertex is H1 = -g_i S^z (the spin charge of the boson of site i, model['Sz']; both Nambu blocks in a
-    BdG basis), i.e. diag(g_i n^z_i); no
-    two-photon term.  The field enters as the component pol[0] of the light (pol[1] carries no vertex)."""
-    Sz = model.get("Sz")
-    if Sz is None:
-        raise ValueError("set_zeeman_light: the model has no spin charge S^z")
-    sz = np.real(np.diag(np.asarray(Sz)))                 # S^z carried by each boson component (-n^z_i per magnon)
-    n = len(np.asarray(g_factors, float)); d = len(sz)
-    if d % n:
-        raise ValueError("set_zeeman_light: one g factor per site")
-    diag = -np.tile(np.asarray(g_factors, float), d // n) * sz
-    H1 = {(0, 0): np.diag(diag).astype(complex)}
-    Z = _zero_table(H1)
-    model.light = dict(H1_hop=[H1, Z], H2_hop=[[Z, Z], [Z, Z]])
-    return model
-
-
-def set_striction_light(model, cfg, striction):
-    """AC electric field coupled through the exchange-striction polarization (e.g. Fujiwara, Kitamura and Morimoto,
-    PRB 107, 064403 (2023)):  H' = -E(t) sum_<ij> Pi_ij S_i.S_j.  'striction' is a list of [[interaction]]-type
-    tables (Heisenberg couplings Pi in place of J); the one-photon vertex is the Bloch table of those bonds, built
-    by the same builder as the Hamiltonian.  The field enters as the component pol[0]."""
-    import copy
-    from ..inputs import config as C
-    c = copy.deepcopy(cfg)
-    c["interaction"] = [dict(t) for t in striction]
-    for key in ("field", "anisotropy"):
-        c.pop(key, None)
-    H1 = C.model_from_config(c)["hoppings"]
-    Z = _zero_table(H1)
-    model.light = dict(H1_hop=[H1, Z], H2_hop=[[Z, Z], [Z, Z]])
-    return model
+# light couplings other than the Aharonov-Casher phase live in the model layer (models/light.py)
+from ..models.light import set_zeeman_light, set_light_vertex  # noqa: E402,F401  (compat)

@@ -136,7 +136,7 @@ def test_light_couplings_match_the_benchmark_vertices():
     m_ref, c = fuj.model()
     strict = [dict(t) for t in c["interaction"]]
     strict[0]["J"], strict[1]["J"] = 1.0 - 0.1, 1.0 + 0.1
-    m_new = O.set_striction_light(C.model_from_config(c), c, strict)
+    m_new = C.set_striction_light(C.model_from_config(c), c, strict)
     ga, gb = QKTGrid(m_ref, N=(40, 1), shift=0.5), QKTGrid(m_new, N=(40, 1), shift=0.5)
     a = O.photocurrent(ga, 1.0, (1, 0), 0.05, 0.05, split=False)
     b = O.photocurrent(gb, 1.0, (1, 0), 0.05, 0.05, split=False)
