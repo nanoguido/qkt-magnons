@@ -91,3 +91,18 @@ def test_input_reference_is_up_to_date():
     """docs/input_reference.md is generated from the schema: regenerate it with `qkt schema > docs/input_reference.md`."""
     from qinetic.inputs.schema import reference_markdown
     assert open(os.path.join(HERE, "..", "docs", "input_reference.md")).read().strip() == reference_markdown().strip()
+
+
+def test_run_bulk_with_units(tmp_path):
+    """A small run in physical units: temperatures in kelvin, T_K column, meta.json with the column meanings."""
+    import csv
+    import json
+    src = open(os.path.join(EX, "afm_honeycomb.toml")).read()
+    src = src.replace("temperatures = { start = 0.2, stop = 2.0, num = 10 }", 'temperatures = ["10 K", "20 K"]')
+    src = src.replace("N = 120", "N = 16").replace("[calculation]", "[units]\nenergy_meV = 1.0\n\n[calculation]")
+    assert 'temperatures = ["10 K"' in src and "N = 16" in src
+    f = tmp_path / "x.toml"; f.write_text(src.replace("plots = true", "plots = false"))
+    assert main(["run", str(f), "-o", str(tmp_path / "o")]) == 0
+    rows = list(csv.DictReader(open(tmp_path / "o" / "bulk_heat_gradient.csv")))
+    assert [round(float(r["T_K"]), 6) for r in rows] == [10.0, 20.0]
+    assert "second_n=<n>_<c;ab>" in json.load(open(tmp_path / "o" / "meta.json"))["columns"]

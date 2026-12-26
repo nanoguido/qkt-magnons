@@ -163,7 +163,7 @@ def cmd_run(cfg, folder):
         Ts = [AN.temperature_to_code(t, float(u["energy_meV"])) for t in Ts]
         _TK["factor"] = float(u["energy_meV"]) * AN.MEV / AN.KB
     else:
-        _TK["factor"] = None
+        _TK["factor"] = float(u["energy_meV"]) * AN.MEV / AN.KB if "energy_meV" in u else None   # log and T_K column
     done = False
     for name, fn in (("bulk", run_bulk), ("ribbon", run_ribbon), ("torus", run_torus), ("flake", run_flake),
                      ("heater", run_heater), ("light", run_light)):
@@ -194,8 +194,18 @@ def _provenance(a, cfg, folder):
         "normalisation": "thermal and spin coefficients per unit cell (k_B = hbar = 1, spin in units of hbar); "
                          "light currents per unit area (field amplitude 1)",
     }
+    columns = {
+        "T": "temperature in code units (energy unit of the input, k_B = 1)",
+        "T_K": "temperature in kelvin (when [units] energy_meV is given)",
+        "linear_hall": "transport Hall coefficient (kappa_xy for heat, alpha_xy for spin), magnetization current removed",
+        "linear_hall_local": "the same before removing the magnetization current",
+        "linear_drude_xx": "longitudinal coefficient per tau (kappa_xx / tau)",
+        "second_n=<n>_<c;ab>": "second-order coefficient kappa^(n)_{c;ab}: the factor of tau^n in the current along c "
+                               "for gradient components a and b (n = 2 Drude, 1 Berry-curvature dipole, 0 intrinsic)",
+    }
     return provenance.save(folder, inputs=cfg, extra={"command": f"qkt {a.command}", "input_file": a.input,
-                                                      "conventions": conventions, "finished": None})
+                                                      "conventions": conventions, "columns": columns,
+                                                      "finished": None})
 
 
 def _finish(meta, folder):

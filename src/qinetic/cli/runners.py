@@ -93,7 +93,7 @@ def run_bulk(model, cfg, Ts, folder):
                  f" (per tau d_xT) {o_['polarization']['eta+'][0]:+.4g} / {o_['polarization']['eta-'][0]:+.4g}")
         res.append(row)
     T_.write_json(res, os.path.join(folder, "bulk.json"), indent=1)
-    T_.bulk_tables(res, folder)
+    T_.bulk_tables(res, folder, T_K=_TK["factor"])
     if orbital:
         rows = [dict(T=r["T"], **{f"drude2_{k}": v for k, v in r["orbital"]["drude2"].items()},
                      **{f"pol_{br}_{'xy'[a]}": r["orbital"]["polarization"][br][a]
@@ -114,8 +114,11 @@ def run_bulk(model, cfg, Ts, folder):
             if rows:
                 T_.write_csv(rows, os.path.join(folder, f"bulk_kappa0_sectors_{o}.csv"))
                 _log(f"  kappa0 by sectors ({b.get('component', 'x;yy')}) -> bulk_kappa0_sectors_{o}.csv")
-    if "units" in cfg:
+    u = cfg.get("units", {})
+    if "energy_meV" in u and "length_A" in u:               # currents in W/m and J/m need both units
         run_units(res, cfg, folder, comp, model["lattice"].cell_area, obs)
+    elif u:
+        _log("  [units]: physical.csv (W/m, J/m) needs both energy_meV and length_A; skipped")
     if cfg.get("output", {}).get("plots", True) and len(Ts) > 1:
         for p in P.bulk_plots(res, folder):
             _log(f"  figure -> {p}")
