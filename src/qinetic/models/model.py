@@ -86,6 +86,17 @@ class QuadraticModel:
         return np.einsum("...r,rab->...ab", ph, self._mats)
 
     @property
+    def bloch_table(self):
+        """{R: H(R)} when it describes H(k); None after model["H"] = f (then engines take velocities from f by finite
+        differences instead of a stale table)."""
+        return None if self._H_override is not None else self.hoppings
+
+    @property
+    def spin(self):
+        """S^z of every component (the 'spin' charge), or None (e.g. phonons)."""
+        return self.species.charges.get("spin")
+
+    @property
     def dim(self):
         return self._mats.shape[-1]
 

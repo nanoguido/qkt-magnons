@@ -27,7 +27,7 @@ from ..engines.collisions import pair_den as _pair_den, mode_rates, pair_rates
 
 def _warn_edges(model, cells, what):
     """Non-collinear models: warn when the bulk order is not a classical stationary point at the edges."""
-    if not model.get("bdg", False) or "classical" not in model:
+    if not model.bdg or model.classical is None:
         return 0.0
     from ..models.spins.noncollinear import edge_torque
     t = edge_torque(model, cells)
@@ -58,7 +58,7 @@ def local_eq(P, w0, X1, X2):
 
 
 def _check_collinear(model, what="this calculation"):
-    if model.get("bdg", False):
+    if model.bdg:
         raise NotImplementedError(f"{what} is not available yet for non-collinear (BdG) models")
 
 
@@ -68,6 +68,15 @@ def _check_a1(lat):
 
 
 # ------------------------------------------------------------------ ribbon
+
+def _table(model):
+    """Bloch table and spin charge needed by the real-space geometries (clear errors instead of KeyError)."""
+    if model.bloch_table is None:
+        raise ValueError("real-space geometries need the Bloch table of the model; model['H'] was overridden")
+    if model.spin is None:
+        raise ValueError("real-space geometries need a spin charge (S^z); this model has none")
+    return model.bloch_table
+
 class Ribbon:
     """Ribbon periodic along a1 (= x), N_y cells along a2.  periodic=True closes it along a2 as well (a torus,
     no edges); then the temperature profile must be periodic too (see torus_profile).
@@ -75,33 +84,33 @@ class Ribbon:
     the outermost site of each edge ('atom'), to test how results depend on the edge structure."""
 
     def __init__(self, model, Ny, periodic=False, edge_onsite=None):
-        lat = model["lattice"]; _check_a1(lat)
+        lat = model.lattice; _check_a1(lat)
         self.lat, self.Ny, self.periodic = lat, Ny, periodic
-        self.pos = np.asarray(model["pos"], float)
-        self.d = np.asarray(model["metric"]).shape[0]
-        self.eta1 = np.diag(np.asarray(model["metric"], float))
-        self.t = model["hoppings"]
-        pos = np.asarray(model["pos"])
+        self.pos = np.asarray(model.positions, float)
+        self.d = np.asarray(model.species.metric).shape[0]
+        self.eta1 = np.diag(np.asarray(model.species.metric, float))
+        self.t = _table(model)
+        pos = np.asarray(model.positions)
         self.r = np.array([n2 * lat.a2 + pos[s] for n2 in range(Ny) for s in range(self.d)])
         self.M = len(self.r)
         self.eta = np.tile(self.eta1, Ny)
         self.W = Ny * lat.a2[1]
         self.y0 = 0.5 * (self.r[:, 1].max() + self.r[:, 1].min())
-        self.nambu = model.get("nambu", 1.0)
-        self.Q1 = np.diag(np.asarray(model["metric"], float) @ np.asarray(model["Sz"], float))
+        self.nambu = model.species.nambu
+        self.Q1 = np.diag(np.asarray(model.species.metric, float) @ np.asarray(model.spin, float))
         if not periodic:                                     # a few cells along x suffice (bonds are short)
             self.edge_torque = _warn_edges(model, {(n1, n2) for n2 in range(Ny) for n1 in range(-3, 4)}, "ribbon")
         self.edge_sites, self.edge_delta = np.zeros(0, int), 0.0
         if edge_onsite is not None:
             delta, which = edge_onsite
-            nsite = self.d // 2 if model.get("bdg", False) else self.d
+            nsite = self.d // 2 if model.bdg else self.d
             if which == "row":
                 cells = [0, Ny - 1]
                 idx = [c * self.d + s for c in cells for s in range(self.d)]
             elif which == "atom":
                 lo, hi = int(np.argmin(self.r[:, 1])) % nsite, int(np.argmax(self.r[:, 1])) % nsite
                 idx = [lo, (Ny - 1) * self.d + hi]
-                if model.get("bdg", False):                  # the hole component of the same sites
+                if model.bdg:                  # the hole component of the same sites
                     idx += [lo + nsite, (Ny - 1) * self.d + hi + nsite]
             else:
                 raise ValueError("edge_onsite: which must be 'row' or 'atom'")
@@ -359,11 +368,11 @@ class Flake:
     """Rectangular flake of Nx x Ny cells (straight edges along x), real-space H and metric."""
 
     def __init__(self, model, Nx, Ny):
-        lat = model["lattice"]; _check_a1(lat)
-        self.d = np.asarray(model["metric"]).shape[0]
-        eta1 = np.diag(np.asarray(model["metric"], float))
-        t = model["hoppings"]
-        pos = np.asarray(model["pos"])
+        lat = model.lattice; _check_a1(lat)
+        self.d = np.asarray(model.species.metric).shape[0]
+        eta1 = np.diag(np.asarray(model.species.metric, float))
+        t = _table(model)
+        pos = np.asarray(model.positions)
         shear = lat.a2[0] / lat.a1[0]
         cells = [(n1 - int(np.floor(n2 * shear)), n2) for n2 in range(Ny) for n1 in range(Nx)]
         idx = {c: i for i, c in enumerate(cells)}
@@ -371,10 +380,10 @@ class Flake:
         self.r = np.array([lat.R(*c) + pos[s] for c in cells for s in range(self.d)])
         self.eta = np.tile(eta1, len(cells))
         self.M = len(self.r); self.Nx, self.Ny = Nx, Ny
-        self.nambu = model.get("nambu", 1.0)
-        self.q = np.tile(np.diag(np.asarray(model["metric"], float) @ np.asarray(model["Sz"], float)), len(cells))
+        self.nambu = model.species.nambu
+        self.q = np.tile(np.diag(np.asarray(model.species.metric, float) @ np.asarray(model.spin, float)), len(cells))
         # physical site of every component (BdG: particle and hole of a site share it)
-        nsite = self.d // 2 if model.get("bdg", False) else self.d
+        nsite = self.d // 2 if model.bdg else self.d
         self.site = np.array([c * nsite + (s % nsite) for c in range(len(cells)) for s in range(self.d)])
         self.r_sites = np.array([lat.R(*c) + pos[s] for c in cells for s in range(nsite)])
         self.x0 = 0.5 * (self.r[:, 0].max() + self.r[:, 0].min())
@@ -393,7 +402,7 @@ class Flake:
         if np.abs(H - H.conj().T).max() > 1e-10:
             raise RuntimeError("flake Hamiltonian is not Hermitian")
         self.H = 0.5 * (H + H.conj().T)
-        lt = model.get("light")                              # Aharonov-Casher (Meier-Loss) vertices, BdG models
+        lt = model.light                              # Aharonov-Casher (Meier-Loss) vertices, BdG models
         self.H1 = None if lt is None else [place(lt["H1_hop"][b]) for b in (0, 1)]
         self.H2 = None if lt is None else [[place(lt["H2_hop"][b][c]) for c in (0, 1)] for b in (0, 1)]
 
@@ -421,11 +430,11 @@ class RelaxedFlake:
 
     def __init__(self, model, Nx, Ny, keep=None, dirs0=None, relax=True, tol=1e-10):
         from ..models.spins import noncollinear as NC
-        if not model.get("bdg", False) or "classical" not in model:
+        if not model.bdg or model.classical is None:
             raise ValueError("RelaxedFlake needs a BdG model with its classical data (config.model_from_config, "
                              "with a non-collinear order, several anisotropy terms or [model] bdg = true)")
-        lat = model["lattice"]; _check_a1(lat)
-        c = model["classical"]; S = c["S"]; nb = lat.n
+        lat = model.lattice; _check_a1(lat)
+        c = model.classical; S = c["S"]; nb = lat.n
         shear = lat.a2[0] / lat.a1[0]
         cells = [(n1 - int(np.floor(n2 * shear)), n2) for n2 in range(Ny) for n1 in range(Nx)]
         r = np.array([lat.R(*cc) + lat.sites[s] for cc in cells for s in range(nb)])
@@ -479,7 +488,7 @@ class RelaxedFlake:
             for Kt, ut in terms:
                 E += S ** 2 * np.sum(Kt * np.sum(ut * d, 1) ** 2)
             return float(E)
-        d = (np.asarray(model["directions"], float)[sub] if dirs0 is None
+        d = (np.asarray(model.directions, float)[sub] if dirs0 is None
              else np.asarray(dirs0(r - [x0, y0], sub), float))
         d = d / np.linalg.norm(d, axis=1)[:, None]
         if relax:

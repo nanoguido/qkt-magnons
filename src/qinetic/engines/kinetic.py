@@ -1,9 +1,7 @@
 """
-Kinetic engine: quantum Liouville equation with relaxation time tau for number-conserving and
-bosonic Bogoliubov (BdG) magnon Hamiltonians, order by order in the drive.
-
-Adapted from the research engine of G. Saez and R. E. Troncoso (qkt_engine.py). The only change is that the
-Bravais lattice comes from the model (model['lattice']) instead of being fixed to the honeycomb.
+Kinetic engine: quantum Liouville equation with relaxation time tau for quadratic Hamiltonians on a lattice
+(number-conserving or bosonic Bogoliubov), order by order in the drive.  It reads only the model contract
+(models/model.py): lattice, Bloch table, positions, species (statistics, metric, charges).
 
 FORMULATION (orbital basis, gauge invariant)
 --------------------------------------------
@@ -62,7 +60,7 @@ class QKTGrid:
         e.g. Goldstone modes)."""
         N1, N2 = (int(N), int(N)) if np.ndim(N) == 0 else (int(N[0]), int(N[1]))
         self.model, self.N, self.N1, self.N2, self.tol, self.shift = model, N, N1, N2, degen_tol, shift
-        lat = model["lattice"]
+        lat = model.lattice
         self.lattice = lat
         B1, B2 = lat.b1, lat.b2
         self.b1, self.b2 = B1, B2
@@ -73,19 +71,19 @@ class QKTGrid:
         self.k = U[..., None] * B1 + V[..., None] * B2
         self.dA = abs(B1[0] * B2[1] - B1[1] * B2[0]) / (N1 * N2)
         self.meas = self.dA / (2 * np.pi) ** 2
-        self.eta = np.asarray(model["metric"], float)
+        self.eta = np.asarray(model.species.metric, float)
         self.d = self.eta.shape[0]
         self.herm = np.allclose(self.eta, np.eye(self.d))
         self.fd_order = fd_order
         # positions for every Psi component (hole components sit on the same sites)
-        self.rhat = np.asarray(model["pos"], float)                    # (d, 2)
-        H = model["H"](self.k)
+        self.rhat = np.asarray(model.positions, float)                    # (d, 2)
+        H = model.H(self.k)
         self.K = np.einsum("ij,...jk->...ik", self.eta, H)             # dynamical matrix
         if self.herm:
             L, T = np.linalg.eigh(self.K)
             Ti = np.conj(np.swapaxes(T, -1, -2))
-        elif model.get("bdg", False):
-            Qc = None if model.get("Sz") is None else np.diag(self.eta)[:, None] * np.asarray(model["Sz"], float)
+        elif model.bdg:
+            Qc = None if model.spin is None else np.diag(self.eta)[:, None] * np.asarray(model.spin, float)
             L, T, Ti = _colpa(H, np.diag(self.eta), Qc)                # para-unitary, robust with degeneracies
         else:
             L, T = np.linalg.eig(self.K)
@@ -98,15 +96,15 @@ class QKTGrid:
         self.Lqp = L[..., :, None] - L[..., None, :]
         self.offmask = np.abs(self.Lqp) > degen_tol
         # velocity operators V_a = D_a K: exact from the Bloch table when the model has one (no finite differences)
-        self._hop = model.get("hoppings")
+        self._hop = model.bloch_table
         if self._hop is not None:
             self.V = [np.einsum("ij,...jk->...ik", self.eta, self.bloch_D(self._hop, (a,))) for a in (0, 1)]
         else:
             self.V = [self.Dk(self.K, a) for a in (0, 1)]
-        Sz = model.get("Sz")                                           # no spin charge (e.g. phonons): asking for
+        Sz = model.spin                                           # no spin charge (e.g. phonons): asking for
         self.has_spin = Sz is not None                                 # a spin observable raises (see Q)
         self._Q = np.einsum("ij,jk->ik", self.eta, np.zeros_like(self.eta) if Sz is None else np.asarray(Sz, float))
-        self.nambu = model.get("nambu", 1.0)
+        self.nambu = model.species.nambu
         self.min_gap = np.min(np.where(self.offmask, np.abs(self.Lqp), np.inf))
         n_deg = np.sum(~self.offmask) - np.prod(self.k.shape[:-1]) * self.d
         self.n_degenerate_pairs = int(n_deg)
@@ -165,9 +163,9 @@ class QKTGrid:
 
     def occ(self, L, T):
         """Equilibrium occupation of the eigenvalues L.  Default: vacuum-subtracted Bose (magnons).
-        model['stat'] = 'fermi' (2026-11-05): Fermi-Dirac; the chemical potential must already be in H (H - mu),
+        Species statistics 'fermi': Fermi-Dirac; the chemical potential must already be in H (H - mu),
         so L is measured from mu and the heat current (1/2){K, V} is the heat (not energy) current."""
-        if self.model.get("stat", "bose") == "fermi":
+        if self.model.species.statistics == "fermi":
             return fermi(L, T)
         return w_occ(L, T)
 
@@ -261,7 +259,7 @@ class QKTGrid:
     def _dT_N0(self, T, h=None):
         """d_T N0 and d_T^2 N0.  Bosons: analytic derivatives of the Bose function (the research code used finite
         differences, h = 1e-4 T, whose round-off is ~1e-8 in the coefficients).  Fermions: finite differences."""
-        if self.model.get("stat", "bose") == "bose" and h is None:
+        if self.model.species.statistics == "bose" and h is None:
             w1, w2 = w_occ_dT(self.L, T)
             return (self.T @ (w1[..., :, None] * self.Ti), self.T @ (w2[..., :, None] * self.Ti))
         h = 1e-4 * T if h is None else h

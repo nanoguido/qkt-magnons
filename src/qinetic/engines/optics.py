@@ -69,7 +69,7 @@ def _light_vertices(g):
     Default (minimal coupling K(k + A), collinear models): C1 = V, C2 = W, D1 = W, D2 = X.
     Models with model['light'] (non-collinear, noncollinear.py): Aharonov-Casher (Meier-Loss) vertices
     C1_b = eta dH/dA_b, C2_bc = eta d2H/dA_b dA_c."""
-    lt = g.model.get("light")
+    lt = g.model.light
     if getattr(g, "_lv_src", False) is not lt:          # rebuilt when the model's light coupling is replaced
         if lt is None:
             Wv, Xv = _vertex_derivatives(g)
