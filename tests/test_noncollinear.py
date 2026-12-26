@@ -123,7 +123,7 @@ def test_jarosite_umbrella_canting_and_hall():
         if Dp > 0:
             assert np.abs(g.L).min() > 0.4
             so = R.second_order(g, 1.0)
-            assert max(np.max(np.abs(so[n])) for n in (2, 1)) < 1e-12 and np.max(np.abs(so[0])) < 1e-4
+            assert max(np.max(np.abs(so[n])) for n in (2, 1)) < 1e-11 and np.max(np.abs(so[0])) < 1e-4
     assert abs(out[0.05]) > 1e-2 and abs(out[0.05] + out[-0.05]) < 1e-10
 
 

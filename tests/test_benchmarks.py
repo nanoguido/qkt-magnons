@@ -126,19 +126,20 @@ def test_light_couplings_match_the_benchmark_vertices():
     ish = _module("ishizuka2019_magnon_shift_current", "run")
     m_ref, c = ish.model()
     m_new = O.set_zeeman_light(C.model_from_config(c), [1.0, 0.5])
-    a = O.photocurrent(QKTGrid(m_ref, N=40), 1.2, (1, 0), 1e-3, 0.05, split=False)
-    b = O.photocurrent(QKTGrid(m_new, N=40), 1.2, (1, 0), 1e-3, 0.05, split=False)
+    a = O.photocurrent(QKTGrid(m_ref, N=(40, 1), shift=0.5), 1.2, (1, 0), 0.05, 0.05, split=False)
+    b = O.photocurrent(QKTGrid(m_new, N=(40, 1), shift=0.5), 1.2, (1, 0), 0.05, 0.05, split=False)
+    assert np.all(np.isfinite(a))
     assert np.allclose(a, b, rtol=1e-10, atol=1e-14)
     fuj = _module("fujiwara2023_magnon_spin_shift_current", "run")
     m_ref, c = fuj.model()
     strict = [dict(t) for t in c["interaction"]]
     strict[0]["J"], strict[1]["J"] = 1.0 - 0.1, 1.0 + 0.1
     m_new = O.set_striction_light(C.model_from_config(c), c, strict)
-    ga, gb = QKTGrid(m_ref, N=40), QKTGrid(m_new, N=40)
-    a = O.photocurrent(ga, 1.0, (1, 0), 1e-3, 0.05, split=False)
-    b = O.photocurrent(gb, 1.0, (1, 0), 1e-3, 0.05, split=False)
+    ga, gb = QKTGrid(m_ref, N=(40, 1), shift=0.5), QKTGrid(m_new, N=(40, 1), shift=0.5)
+    a = O.photocurrent(ga, 1.0, (1, 0), 0.05, 0.05, split=False)
+    b = O.photocurrent(gb, 1.0, (1, 0), 0.05, 0.05, split=False)
     assert np.allclose(a, b, rtol=1e-10, atol=1e-14)
-    assert np.allclose(O.photocurrent(gb, 1.0, (1, 0), 1e-3, 0.05, split=False, gamma2=0.05), b)
+    assert np.allclose(O.photocurrent(gb, 1.0, (1, 0), 0.05, 0.05, split=False, gamma2=0.05), b)
 
 
 def test_rectangular_grid_for_a_chain():

@@ -56,9 +56,14 @@ def test_second_order_heat_symmetry(m2, strain, k1_open):
     g = QKTGrid(m, N=48, shift=config.grid_shift(m))
     lin = R.linear(g, 0.5, "heat", "gradient")
     assert lin["drude_xx"] > 0 and abs(lin["hall"]) < 1e-10                 # time reversal: no thermal Hall
-    k = R.second_order(g, 0.5, "heat", "gradient")
+    k = R.second_order(g, 0.5, "heat", "gradient", tau1_magnetization=False)
     assert np.abs(k[2]).max() < 1e-12 and np.abs(k[0]).max() < 1e-10          # time reversal: tau^2, tau^0 vanish
     if k1_open:
         assert np.abs(k[1]).max() > 1e-5                                      # strain opens the phonon Berry dipole
     else:
         assert np.abs(k[1]).max() < 1e-7                                      # inversion or C3 forbid it
+        # the Drude-magnetization term is a vector, forbidden by C3 too: with gapless acoustic branches it vanishes
+        # slowly (about 1/N) on the shifted grid, which is not C3 symmetric
+        g2 = QKTGrid(m, N=96, shift=config.grid_shift(m))
+        a48, a96 = (np.abs(R.drude_magnetization_dT(x, 0.5)).max() for x in (g, g2))
+        assert a96 < 0.85 * a48 and a96 < 1e-3
