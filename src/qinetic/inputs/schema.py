@@ -162,7 +162,7 @@ TABLES = {
     }),
     "bulk": Table("Infinite crystal: linear and second-order responses.", {
         "N": _K(kind="any", default=150, doc="k grid N x N, or [N1, N2]"),
-        "observables": _K(kind="list", doc="\"heat\", \"spin\" (default both, or heat only without spin)"),
+        "observables": _K(kind="list", doc="\"heat\", \"spin\" or any charge of [charges] (default: heat and every charge of the model)"),
         "drives": _K(kind="list", default=["gradient"], doc="\"gradient\", \"force\", \"zeeman\""),
         "orders": _K(kind="list", default=[1, 2], doc="orders in the gradient"),
         "transport": _K(kind="bool", default=True, doc="remove magnetization currents (transport coefficients)"),

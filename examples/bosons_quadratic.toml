@@ -31,14 +31,14 @@ bonds = [[0, 0, 1, 0, 0.0, 0.1], [0, 0, -1, 1, 0.0, 0.1], [0, 0, 0, -1, 0.0, 0.1
 bonds = [[0, 1, 0, 0, 0.2, 0.0]]
 
 [charges]
-number = [1, 1]                          # tracked density (spin-like observables need a 'spin' charge)
+number = [1, 1]                          # boson number: its current is an observable like the heat
 
 [calculation]
 temperatures = 1.0
 
 [bulk]
 N = 72
-observables = ["heat"]
+observables = ["heat", "number"]       # any charge of [charges] is an observable
 drives = ["gradient"]
 orders = [1]
 

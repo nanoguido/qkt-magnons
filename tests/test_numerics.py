@@ -58,3 +58,21 @@ def test_chern_lattice_method_is_integer_on_coarse_grids():
     for N in (24, 48, 60):
         ch = AN.chern_numbers_fhs(QKTGrid(m, N=N, shift=0.5))
         assert np.allclose(ch, np.round(ch), atol=1e-9) and np.allclose(np.abs(ch), 2)
+
+
+def test_any_charge_is_an_observable():
+    """In a ferromagnet every magnon carries one unit of spin (counted in -hbar z), so the current of the charge
+    'number' (identity) equals the spin current, magnetization corrections included; unknown charges raise."""
+    import numpy as np
+    import pytest
+    from qinetic import QKTGrid, responses as R
+    from qinetic.inputs import config as C
+    m = C.model_from_config(C.load(os.path.join(os.path.dirname(__file__), "..", "examples", "fm_honeycomb.toml")))
+    m.species.charges["number"] = np.eye(m.dim)
+    g = QKTGrid(m, N=36)
+    a, b = R.linear(g, 1.0, "spin", "gradient"), R.linear(g, 1.0, "number", "gradient")
+    assert all(np.isclose(a[k], b[k], rtol=1e-12, atol=1e-14) for k in a)
+    s, n = R.second_order(g, 1.0, "spin", "gradient"), R.second_order(g, 1.0, "number", "gradient")
+    assert all(np.allclose(s[i], n[i], rtol=1e-10, atol=1e-14) for i in range(3))
+    with pytest.raises(ValueError, match="no such charge"):
+        R.linear(g, 1.0, "charge", "gradient")

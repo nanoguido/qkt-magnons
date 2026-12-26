@@ -23,12 +23,23 @@ XY = "xy"
 
 
 def _sign(observable):
-    if observable not in ("heat", "spin"):
-        raise ValueError("observable must be 'heat' or 'spin'")
-    return 1.0 if observable == "heat" else -1.0
+    """Output sign of an observable: spin is counted in units of -hbar z (see above); heat and any other charge as
+    they are."""
+    return -1.0 if observable == "spin" else 1.0
 
 
 # ------------------------------------------------------------------ band geometry and magnetization
+def _band_charges(g, observable):
+    """Charge carried by every band, q_n = sign (T^-1 O T)_nn with O = g.charge(observable) (spin: sign = -1, so
+    q = 1 for every band in the reduced collinear basis).  Raises if the charge is not conserved (O does not commute
+    with K, e.g. S^z in a non-collinear order)."""
+    Qt = g.to_qp(np.broadcast_to(g.charge(observable), g.K.shape).astype(complex))
+    if np.max(np.abs(Qt - np.where(g.offmask, 0.0, Qt))) > 1e-8 * max(1.0, np.max(np.abs(Qt))):
+        raise ValueError(f"{observable} magnetization: the charge is not conserved (e.g. S^z in a non-collinear "
+                         "order); not defined")
+    return _sign(observable) * np.real(np.diagonal(Qt, axis1=-2, axis2=-1))
+
+
 def geometry(g):
     """Signed energies L, interband Berry curvature Omega^xy_{mu nu} and Q^xx (eigenbasis of K)."""
     Vt = [g.to_qp(g.V[a]) for a in (0, 1)]
@@ -53,11 +64,8 @@ def magnetization(g, T, observable="heat", dT=False):
     s = np.sign(L); e = np.abs(L)
     Lm, Ln = L[..., :, None], L[..., None, :]
     q = 1.0
-    if observable == "spin":
-        Qt = g.to_qp(np.broadcast_to(g.Q, g.K.shape).astype(complex))
-        if np.max(np.abs(Qt - np.where(g.offmask, 0.0, Qt))) > 1e-8 * max(1.0, np.max(np.abs(Qt))):
-            raise ValueError("spin magnetization: S^z is not conserved (non-collinear order); not defined")
-        q = -np.real(np.diagonal(Qt, axis1=-2, axis2=-1))[..., None, :]          # charge of band n
+    if observable != "heat":
+        q = _band_charges(g, observable)[..., None, :]                         # charge of band n
     w = 0.25 * (Ln ** 2 - Lm ** 2) if observable == "heat" else 0.5 * q * (Ln - Lm)
     m = np.sum(w * Om, -1); Omu = np.sum(Om, -1)
     rho = E.bose(e, T); x = e / T
@@ -88,11 +96,8 @@ def drude_magnetization_dT(g, T, observable="heat"):
     s = np.sign(L); e = np.abs(L)
     Lm, Ln = L[..., :, None], L[..., None, :]
     q = 1.0
-    if observable == "spin":
-        Qt = g.to_qp(np.broadcast_to(g.Q, g.K.shape).astype(complex))
-        if np.max(np.abs(Qt - np.where(g.offmask, 0.0, Qt))) > 1e-8 * max(1.0, np.max(np.abs(Qt))):
-            raise ValueError("spin magnetization: S^z is not conserved (non-collinear order); not defined")
-        q = -np.real(np.diagonal(Qt, axis1=-2, axis2=-1))
+    if observable != "heat":
+        q = _band_charges(g, observable)
     w = 0.25 * (Ln ** 2 - Lm ** 2) if observable == "heat" else 0.5 * (q[..., None, :] if np.ndim(q) else q) * (Ln - Lm)
     m = np.sum(w * Om, -1); Omu = np.sum(Om, -1)
     rho = E.bose(e, T); x = e / T
@@ -145,9 +150,9 @@ def linear(g, T, observable="heat", drive="gradient"):
         _, lxy = g.linear(T, 0, 1, kind=observable)
         _, lyx = g.linear(T, 1, 0, kind=observable)
         hall_local = 0.5 * (conv(lxy) - conv(lyx))
-        if observable == "spin":
+        if observable != "heat":
             try:
-                corr = magnetization(g, T, "spin") / T
+                corr = magnetization(g, T, observable) / T
             except ValueError:
                 corr = float("nan")
         else:
@@ -180,7 +185,7 @@ def linear(g, T, observable="heat", drive="gradient"):
 def moyal_tensor(g, T, observable="heat"):
     """Current of the local equilibrium (Moyal term), C_{c;ab} per (dT)^2 in the engine convention J_c = C g_a g_b."""
     _, d2 = g._dT_N0(T)
-    O = g.K if observable == "heat" else g.Q
+    O = g.charge(observable)
     C = np.zeros((2, 2, 2))
     for c in (0, 1):
         jc = 0.5 * (O @ g.V[c] + g.V[c] @ O)
@@ -205,12 +210,12 @@ def _force_tau0_correction(g, T, e, c, tau_inf=TAU_INF, relaxation="same", obser
     comm = lambda X, Y: X @ Y - Y @ X
     tr = lambda J, X: float(np.real(np.sum(np.trace(J @ X, axis1=-2, axis2=-1)))) * g.meas * g.nambu
     N0 = g.N0(T)
-    j0 = 0.5 * anti(K, V[c]) if observable == "heat" else 0.5 * anti(g.Q, V[c])
+    j0 = 0.5 * anti(g.charge(observable), V[c])
     rho1 = g.solve_exact(g.DT(N0, e), 1, tau_inf)
     m = E.relaxation_rate(relaxation, 2)
     Y = g.solve_exact(-1j * comm(K, rho1), m, tau_inf)
     dZ = g.solve_exact(0.5 * sum(e[a] * anti(V[a], Y) for a in (0, 1)), m, tau_inf)
-    if observable == "spin":
+    if observable != "heat":
         return tr(j0, dZ)
     J1 = -0.25j * sum(e[a] * (comm(K, g.Dk(V[c], a)) + comm(V[c], V[a])) for a in (0, 1))
     J2 = 0.125 * sum(e[a] * e[b] * anti(V[a], g.Dk(V[c], b)) for a in (0, 1) for b in (0, 1))
@@ -252,8 +257,8 @@ def second_order(g, T, observable="heat", drive="gradient", transport=True, rela
         if transport if tau1_magnetization is None else tau1_magnetization:
             try:
                 out[1] += tau1_magnetization_tensor(g, T, observable)
-            except ValueError:                     # spin not conserved (non-collinear order): no magnetization term
-                if observable == "spin":
+            except ValueError:                     # charge not conserved (non-collinear order): no magnetization term
+                if observable != "heat":
                     out[1][:] = np.nan
     elif drive == "force":
         for n in (2, 1, 0):

@@ -226,7 +226,7 @@ Infinite crystal: linear and second-order responses.
 | key | type | default | unit | meaning |
 |---|---|---|---|---|
 | `N` | any | `150` |  | k grid N x N, or [N1, N2] |
-| `observables` | list |  |  | "heat", "spin" (default both, or heat only without spin) |
+| `observables` | list |  |  | "heat", "spin" or any charge of [charges] (default: heat and every charge of the model) |
 | `drives` | list | `["gradient"]` |  | "gradient", "force", "zeeman" |
 | `orders` | list | `[1, 2]` |  | orders in the gradient |
 | `transport` | bool | `true` |  | remove magnetization currents (transport coefficients) |

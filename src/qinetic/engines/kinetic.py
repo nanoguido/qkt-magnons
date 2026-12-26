@@ -198,14 +198,24 @@ class QKTGrid:
                              "charge): spin observables are not defined; use observable 'heat'")
         return self._Q
 
-    def current(self, X, a, kind="heat"):
-        """nambu * sum_k Tr[j_a X]  (heat: j=(1/2){K,V},  spin: j=(1/2){Q,V})."""
+    def charge(self, kind):
+        """Operator O of the observable, j = (1/2){O, V}:  'heat' -> K;  'spin' -> Q = eta S^z;  any other charge
+        of the model's species (e.g. 'number') -> eta C."""
         if kind == "heat":
-            j = 0.5 * (self.K @ self.V[a] + self.V[a] @ self.K)
-        elif kind == "spin":
-            j = 0.5 * (self.Q @ self.V[a] + self.V[a] @ self.Q)
-        else:
-            raise ValueError(kind)
+            return self.K
+        if kind == "spin":
+            return self.Q
+        ch = self.model.species.charges
+        if kind not in ch:
+            raise ValueError(f"observable {kind!r}: the model has no such charge "
+                             f"(available: 'heat'{''.join(', ' + repr(c) for c in ch if c != 'spin')}"
+                             f"{', ' + repr('spin') if self.has_spin else ''})")
+        return self.eta @ np.asarray(ch[kind], complex)
+
+    def current(self, X, a, kind="heat"):
+        """nambu * sum_k Tr[j_a X],  j = (1/2){O, V} with O = charge(kind) (heat: K;  spin: Q = eta S^z)."""
+        O = self.charge(kind)
+        j = 0.5 * (O @ self.V[a] + self.V[a] @ O)
         return float(np.real(np.sum(np.trace(j @ X, axis1=-2, axis2=-1)))) * self.meas * self.nambu
 
     # ---------- order-by-order density matrix

@@ -166,8 +166,8 @@ def photocurrent(g, omega, pol, T, gamma=0.05, kind="spin", split=True, vertices
             WaP = pol[0] * Wa[0] + pol[1] * Wa[1]
             WaPc = np.conj(pol[0]) * Wa[0] + np.conj(pol[1]) * Wa[1]
             X2 = sum(R[b, c] * D2[a][b][c] for b in (0, 1) for c in (0, 1))
-            if kind == "spin":
-                Qb = np.broadcast_to(g.Q, g.K.shape)
+            if kind != "heat":
+                Qb = np.broadcast_to(g.charge(kind), g.K.shape)
                 j1p, j1m = anti(Qb, WaP), anti(Qb, WaPc)
                 j2 = anti(Qb, X2)
             elif kind == "heat":
