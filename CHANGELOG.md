@@ -5,6 +5,21 @@
 * Renamed to **Qinetic** (distribution `qinetic`, import `qinetic`, commands `qinetic` and `qkt`). `import qktmag`
   still works through a deprecation alias that returns the very same modules. New logo (`docs/logo/`).
 
+* Input checks and messages: unknown tables and keys are reported with a suggestion (`[field] bz` -> "did you mean
+  'Bz'?"; they used to be ignored silently); errors are one line instead of a traceback (`--debug` for the full one);
+  `[units] temperature` must be "K" (with `energy_meV`) or "code"; `qkt --version`; `qkt check` no longer creates the
+  output folder and labels collinear spin and magnon-phonon models correctly.
+* Provenance: every output folder gets `input.toml` (a copy of the input) and `meta.json` (version, commit, machine,
+  date, command, units, normalisation); `qkt bands` also writes `bands.csv`.
+* Fixes: nan deep below the gap in the semiclassical Berry-curvature dipole and the Kuwabara-Nasu formulas
+  (overflow-free Bose derivatives); spin observables of models without a spin charge (phonons) raise instead of
+  returning zero; the symmetry analysis of magnon-phonon hybrids now checks the masses, springs and magnetoelastic
+  tensors (the group could come out too large); light vertices are rebuilt when the light coupling of the model is
+  replaced after the grid was built (the cached minimal-coupling vertices were used); virtual experiments keep the
+  imaginary part of complex signals (lock-in quadrature, `<key>_imag`).
+* Tests: only `tests/` is collected (the benchmark quick tests broke `pytest` from the root, and with it CI); golden
+  numbers of eight small models (`tests/regression/`); every example builds and has no unknown keys; CLI tests.
+
 * Virtual experiments from the input file: `[[experiment]]` tables (neutron, nv, edge, lockin, nonlocal,
   spin_seebeck, photodetector) run by `qkt run` (`experiments/runners.py`; example `mnps3_experiments.toml`, test).
 
