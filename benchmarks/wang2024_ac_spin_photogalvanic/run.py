@@ -27,8 +27,8 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
 import common  # noqa: E402
 import reference as REF  # noqa: E402
-from qktmag import config as C, QKTGrid  # noqa: E402
-from qktmag.experiments import photocurrent_detection as PD  # noqa: E402
+from qinetic import config as C, QKTGrid  # noqa: E402
+from qinetic.experiments import photocurrent_detection as PD  # noqa: E402
 
 S3 = np.sqrt(3.0)
 DELTAS = np.round(np.arange(0.0, 0.08001, 0.0025), 5)

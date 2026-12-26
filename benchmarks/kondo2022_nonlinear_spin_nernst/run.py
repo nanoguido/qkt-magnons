@@ -1,6 +1,6 @@
 """
 Kondo and Akagi (2022): nonlinear (second order in grad T, linear in tau) magnon spin Nernst effect of the J1-J2
-honeycomb Neel antiferromagnet without DMI, qkt-magnons against the closed formulas of the paper (reference.py).
+honeycomb Neel antiferromagnet without DMI, Qinetic against the closed formulas of the paper (reference.py).
 
   1. bands and Berry curvature on a grid (J1 S = 0.5 and 1.5, their Fig. 2): k_theirs = sqrt(3) k_ours (same
      orientation), E equal, Omega_ours(band L > 0) = -3 Omega_up;
@@ -31,9 +31,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import common  # noqa: E402
 import reference as REF  # noqa: E402
-from qktmag import config as C, QKTGrid, responses as R  # noqa: E402
-from qktmag.engines.kinetic import band_curvature  # noqa: E402
-from qktmag.engines.responses import geometry  # noqa: E402
+from qinetic import config as C, QKTGrid, responses as R  # noqa: E402
+from qinetic.engines.kinetic import band_curvature  # noqa: E402
+from qinetic.engines.responses import geometry  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 S3 = np.sqrt(3.0)

@@ -13,7 +13,7 @@ magnon pairs out of the Bogoliubov vacuum. No thermal magnons are involved.
 
 ## How light couples, here and in the paper
 
-| | qkt-magnons (default, `[light]` in TOML) | Ishizuka–Sato |
+| | Qinetic (default, `[light]` in TOML) | Ishizuka–Sato |
 |---|---|---|
 | field | in-plane **electric** field E | ac **magnetic** field h ∥ z (the ordered moments) |
 | vertex | Aharonov–Casher phase, A = λ E × ẑ. For collinear orders this is minimal coupling K(k+A): one-photon vertex V = ∂_k K, two-photon vertex ∂²K, and a field-dependent current | Zeeman, staggered by g_A ≠ g_B: B = diag(g_A, −g_B), the same at every k, with no two-photon term |

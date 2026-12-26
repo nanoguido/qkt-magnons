@@ -1,5 +1,5 @@
 """
-Triangular-lattice Heisenberg AFM, 120-degree order: harmonic LSWT structure factor of qkt-magnons
+Triangular-lattice Heisenberg AFM, 120-degree order: harmonic LSWT structure factor of Qinetic
 (experiments/neutron.py, non-collinear local frames) against Mourigal et al. (2013), Eqs. (4), (5), (11), (14)
 in the harmonic limit (reference.py).
 
@@ -22,8 +22,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import common  # noqa: E402
 import reference as REF  # noqa: E402
-from qktmag import config as C  # noqa: E402
-from qktmag.experiments import neutron as NE  # noqa: E402
+from qinetic import config as C  # noqa: E402
+from qinetic.experiments import neutron as NE  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NS = np.array([30, 60, 120, 240])

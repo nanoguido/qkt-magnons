@@ -25,8 +25,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import common  # noqa: E402
 import reference as REF  # noqa: E402
-from qktmag import config as C  # noqa: E402
-from qktmag.experiments import nonlocal_pt as NL, spin_seebeck as SS  # noqa: E402
+from qinetic import config as C  # noqa: E402
+from qinetic.experiments import nonlocal_pt as NL, spin_seebeck as SS  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MEV = 1.602176634e-22

@@ -6,8 +6,8 @@ import os
 import numpy as np
 import pytest
 
-from qktmag import config as C, QKTGrid, responses as R
-from qktmag.engines.kinetic import band_curvature
+from qinetic import config as C, QKTGrid, responses as R
+from qinetic.engines.kinetic import band_curvature
 
 BENCH = os.path.join(os.path.dirname(__file__), "..", "benchmarks")
 
@@ -61,7 +61,7 @@ def test_cheng_spectrum():
 def test_transport_hall_low_temperature(case, obs):
     """The transport Hall coefficient (local + dM/dT) equals the Matsumoto-Murakami formula far below the gap,
     where the two terms cancel to many digits (dM/dT is analytic; a finite difference in T fails there)."""
-    from qktmag.engines.kinetic import linear_MM
+    from qinetic.engines.kinetic import linear_MM
     g = QKTGrid(C.model_from_config(C.load(os.path.join(BENCH, case, "model.toml"))), N=60, shift=0.5)
     for T in (1.0, 0.1, 0.03):
         h = R.linear(g, T, obs, "gradient")["hall"]
@@ -106,8 +106,8 @@ def test_field_gradient_drive_onsager(path):
     """Drive 'zeeman' (field gradient): the transport heat Hall coefficient equals T alpha^spin_xy (Onsager), and
     the spin Hall coefficient is the anomalous velocity of a charge q in the force -q grad B: sum rho Omega q^2.
     Gapped models: near a gapless Goldstone point the k derivatives of the density matrix need finer grids."""
-    from qktmag.engines.responses import geometry
-    from qktmag.engines.statistics import bose
+    from qinetic.engines.responses import geometry
+    from qinetic.engines.statistics import bose
     g = QKTGrid(C.model_from_config(C.load(path)), N=60, shift=0.5)
     for T in (0.3, 1.0):
         sQ = R.linear(g, T, "heat", "zeeman")["hall"]
@@ -122,7 +122,7 @@ def test_field_gradient_drive_onsager(path):
 def test_light_couplings_match_the_benchmark_vertices():
     """optics.set_zeeman_light and set_striction_light reproduce the vertices built by hand in the Ishizuka-Sato and
     Fujiwara et al. benchmarks (same photocurrent), and gamma2 = gamma is the default."""
-    from qktmag.engines import optics as O
+    from qinetic.engines import optics as O
     ish = _module("ishizuka2019_magnon_shift_current", "run")
     m_ref, c = ish.model()
     m_new = O.set_zeeman_light(C.model_from_config(c), [1.0, 0.5])
@@ -144,7 +144,7 @@ def test_light_couplings_match_the_benchmark_vertices():
 
 def test_rectangular_grid_for_a_chain():
     """QKTGrid(N=(N1, N2)): a chain with no couplings along a2 gives the same response on an N x 1 grid as on N x N."""
-    from qktmag.engines import optics as O
+    from qinetic.engines import optics as O
     c = C.load(os.path.join(BENCH, "..", "examples", "afm_chain_zeeman_light.toml"))
     m = O.set_zeeman_light(C.model_from_config(c), [1.0, 0.5])
     a = O.photocurrent(QKTGrid(m, N=60, shift=0.5), 1.2, (1, 0), 1e-3, 0.04, split=False)

@@ -1,6 +1,6 @@
 # Virtual 2ω experiment: two-heater lock-in protocol (Hirata et al. 2025) on a Hall bar of a magnon antiferromagnet
 
-Set-up 1 of `docs/experiments_roadmap.md`, module `qktmag.experiments.lockin_2omega`.
+Set-up 1 of `docs/experiments_roadmap.md`, module `qinetic.experiments.lockin_2omega`.
 
 **References** (`bib.txt`).
 - Y. Hirata, T. Kikkawa, H. Arisawa and E. Saitoh, *Nonlinear Seebeck effect in Ni81Fe19|Pt at room

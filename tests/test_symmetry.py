@@ -3,7 +3,7 @@ import copy
 import numpy as np
 import pytest
 
-from qktmag import config, symmetry as S, QKTGrid, responses as R
+from qinetic import config, symmetry as S, QKTGrid, responses as R
 
 
 def _afm(**changes):

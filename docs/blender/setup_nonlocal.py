@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Virtual experiment 2 (qktmag.experiments.nonlocal_pt): two Pt strips on a magnetic film.  A charge current in the
+"""Virtual experiment 2 (qinetic.experiments.nonlocal_pt): two Pt strips on a magnetic film.  A charge current in the
 injector creates a spin accumulation (spin Hall effect) that injects magnons; they diffuse through the film with
 relaxation length lam_m and are detected in the second strip as an inverse spin Hall voltage V_NL.
 'paper' version: the film is coloured by the magnon chemical potential mu_m and the streamlines are those of the

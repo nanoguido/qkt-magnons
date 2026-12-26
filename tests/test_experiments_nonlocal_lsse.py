@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from scipy.constants import e as E_CHARGE, hbar as HBAR, k as K_B, physical_constants
 
-from qktmag.experiments import nonlocal_pt as NL, spin_seebeck as SS
+from qinetic.experiments import nonlocal_pt as NL, spin_seebeck as SS
 
 MEV = physical_constants["electron volt"][0] * 1e-3
 YIG = NL.MagnonChannel(sigma_m=5e5, lambda_m=9.4e-6, L=1.647e4, T=300.0)       # CPBDW Table II, L at tau = 0.1 ps
@@ -174,7 +174,7 @@ def test_engine_matches_2d_parabolic_boltzmann():
     Boltzmann integrals of a 2D quadratic band (per tau):  sigma = (T/2pi)(-ln(1 - e^{-Delta/T})),
     zeta = (1/2pi T) int_Delta (2 eps - Delta) n(eps) d eps; Kelvin relation heat-zeeman = T zeta."""
     from scipy.integrate import quad
-    from qktmag import responses as R
+    from qinetic import responses as R
     g = SS.build_grid(_sq_fm(), N=90)
     T, D = 0.05, 0.05
     sig = R.linear(g, T, "spin", "zeeman")["drude_xx"] / g.cell_area
@@ -194,7 +194,7 @@ def test_engine_si_conversion():
     T = 0.3 * E0 / K_B
     b = NL.bulk_from_engine(g, T, tau, energy_unit=E0, length_unit=a, layer_spacing=c, tau_mr=tmr)
     Tn = 0.3
-    from qktmag import responses as R
+    from qinetic import responses as R
     sig = R.linear(g, Tn, "spin", "zeeman")["drude_xx"] / g.cell_area
     assert b.sigma_N == pytest.approx(sig * (tau * E0 / HBAR) / (HBAR * c), rel=1e-12)
     assert b.sigma_m == pytest.approx(2 * E_CHARGE ** 2 * b.sigma_N, rel=1e-12)

@@ -4,8 +4,8 @@ import os
 
 import numpy as np
 
-from qktmag import config as C
-from qktmag.experiments.runners import run_all
+from qinetic import config as C
+from qinetic.experiments.runners import run_all
 
 EX = os.path.join(os.path.dirname(__file__), "..", "examples", "mnps3_experiments.toml")
 

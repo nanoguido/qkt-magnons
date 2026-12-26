@@ -3,7 +3,7 @@ import copy
 import numpy as np
 import pytest
 
-from qktmag import config, symmetry as S, QKTGrid, responses as R, analysis as AN
+from qinetic import config, symmetry as S, QKTGrid, responses as R, analysis as AN
 
 MONO = {"model": {"S": 1.0}, "lattice": {"type": "honeycomb", "spins": [1, -1]},
         "interaction": [{"type": "heisenberg", "J": 1.0, "shell": 1}, {"type": "dmi", "D": 0.3, "shell": 2}],

@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import common  # noqa: E402
 import reference as REF  # noqa: E402
-from qktmag import config as C, QKTGrid, responses as R  # noqa: E402
+from qinetic import config as C, QKTGrid, responses as R  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = C.load(os.path.join(HERE, "model.toml"))

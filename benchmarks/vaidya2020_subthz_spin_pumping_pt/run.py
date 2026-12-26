@@ -16,7 +16,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
 import common  # noqa: E402
 import reference as REF  # noqa: E402
-from qktmag.experiments import photocurrent_detection as PD  # noqa: E402
+from qinetic.experiments import photocurrent_detection as PD  # noqa: E402
 
 
 def detector(L=1.0, g_r=None):

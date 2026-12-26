@@ -8,7 +8,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(ROOT, "..", "src"))
 
-from qktmag.analysis import provenance  # noqa: E402
+from qinetic.analysis import provenance  # noqa: E402
 
 
 def results(case_file):

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Virtual experiment 5 (qktmag.experiments.nv_relaxometry): an NV centre at the apex of a diamond tip, at height h
+"""Virtual experiment 5 (qinetic.experiments.nv_relaxometry): an NV centre at the apex of a diamond tip, at height h
 above the magnet.  Thermal magnons produce a fluctuating stray field (blue field lines); at the NV frequencies it
 relaxes the NV spin (T1).  The NV is read optically (green laser) and driven by a microwave line (gold).
 Usage:  Blender -b -P setup_nv.py -- out.png"""

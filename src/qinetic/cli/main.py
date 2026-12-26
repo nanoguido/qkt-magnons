@@ -7,7 +7,7 @@ Command line interface.
                            [[experiment]])
     qkt symmetry input.toml   magnetic (and spin) point group; allowed response components per power of tau
 
-The runners (one per table) are in runners.py; files are written by qktmag.exporters.
+The runners (one per table) are in runners.py; files are written by qinetic.exporters.
 """
 import argparse
 import os
@@ -162,7 +162,7 @@ def cmd_run(cfg, folder):
 def main(argv=None):
     import matplotlib
     matplotlib.use("Agg")                    # files only; the library itself leaves the backend alone (Jupyter)
-    ap = argparse.ArgumentParser(prog="qkt", description="Quantum kinetic theory of magnon heat, spin and light responses")
+    ap = argparse.ArgumentParser(description="Qinetic: quasiparticle responses (heat, spin, light) from quantum kinetic theory")
     ap.add_argument("command", choices=["check", "bands", "run", "symmetry"])
     ap.add_argument("input", help="TOML input file")
     ap.add_argument("-o", "--output", help="output folder (default: [output] folder, or results/<input name>)")

@@ -1,6 +1,6 @@
 import os
 import pytest
-from qktmag import config as C
+from qinetic import config as C
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EX = os.path.join(HERE, "..", "examples")

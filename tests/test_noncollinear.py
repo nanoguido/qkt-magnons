@@ -8,8 +8,8 @@
 import os
 import numpy as np
 import pytest
-from qktmag import config as C, noncollinear as NC, realspace as RS, responses as R
-from qktmag.engine import QKTGrid
+from qinetic import config as C, noncollinear as NC, realspace as RS, responses as R
+from qinetic.engine import QKTGrid
 from conftest import EX
 
 S3 = np.sqrt(3.0)
@@ -186,10 +186,10 @@ def test_breathing_afm_nonreciprocal_finite_tau():
     in the in-plane DMI and in the breathing."""
     m = breathing_afm()
     k = np.random.default_rng(0).uniform(-4, 4, (200, 2))
-    from qktmag.engine import _colpa
+    from qinetic.engine import _colpa
     e = lambda q: _colpa(m["H"](q), np.diag(m["metric"]))[0][:, :3]
     assert np.max(np.abs(e(k) - e(-k))) > 1e-2
-    from qktmag import analysis as AN
+    from qinetic import analysis as AN
     k60, k100 = (AN.second_order_exact(QKTGrid(m, N=N), 1.0, 5.0) for N in (60, 100))
     assert abs(k60[0, 0, 0] / k100[0, 0, 0] - 1) < 1e-4
     x = k100[0, 0, 0]
@@ -201,7 +201,7 @@ def test_breathing_afm_nonreciprocal_finite_tau():
 
 # ------------------------------------------------------------------ light
 def test_exact_velocity_matches_finite_differences(afm_cfg):
-    from qktmag import engine as E
+    from qinetic import engine as E
     g = QKTGrid(C.model_from_config(afm_cfg), N=60)
     assert max(np.max(np.abs(g.V[a] - g.Dk(g.K, a))) for a in (0, 1)) < 1e-4     # 4th-order differences, N = 60
     W, X = E._vertex_derivatives(g)
@@ -211,7 +211,7 @@ def test_exact_velocity_matches_finite_differences(afm_cfg):
 def test_light_collinear_limit_is_exact(afm_cfg):
     """Aharonov-Casher (Meier-Loss) vertices of the BdG builder give the minimal-coupling results of the reduced basis:
     photocurrents (spin; heat with the dressed vertex), absorption and the flake response."""
-    from qktmag import engine as E
+    from qinetic import engine as E
     cfg = dict(afm_cfg); cfg["field"] = {"Bz": 0.05}
     m1, m2 = C.model_from_config(cfg), forced_bdg(cfg)
     g1, g2 = QKTGrid(m1, N=36), QKTGrid(m2, N=36)
@@ -228,7 +228,7 @@ def test_light_collinear_limit_is_exact(afm_cfg):
 def test_circular_light_c3_no_dc_current(afm_cfg):
     """C3 forbids an in-plane DC current under circular light at normal incidence (no invariant polar vector): zero
     to machine precision with the exact vertices (finite differences left a residue ~1e-4 at N = 48)."""
-    from qktmag import engine as E
+    from qinetic import engine as E
     cfg = dict(afm_cfg); cfg["field"] = {"Bz": 0.05}
     p = E.photocurrent(QKTGrid(C.model_from_config(cfg), N=48), 3.0, (1, 1j), 1.0, gamma=0.1, kind="spin")[0]
     assert np.max(np.abs(p)) < 1e-12
@@ -237,7 +237,7 @@ def test_circular_light_c3_no_dc_current(afm_cfg):
 def test_light_noncollinear():
     """Jarosite kagome (inversion): no one-magnon coupling and no DC photocurrent.  Breathing kagome: one-magnon
     (electromagnon) coupling reported, trigonal DC heat photocurrent J(x-pol) = -J(y-pol), isotropic absorption."""
-    from qktmag import engine as E
+    from qinetic import engine as E
     mj = C.model_from_config(kagome_afm(1.0, 0.06, 0.05, S=2.5, relax=True))
     assert np.abs(mj["light"]["linear"]).max() < 1e-12
     gj = QKTGrid(mj, N=36)

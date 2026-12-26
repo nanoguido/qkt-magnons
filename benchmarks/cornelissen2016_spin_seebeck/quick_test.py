@@ -7,7 +7,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import reference as REF  # noqa: E402
-from qktmag.experiments import nonlocal_pt as NL, spin_seebeck as SS  # noqa: E402
+from qinetic.experiments import nonlocal_pt as NL, spin_seebeck as SS  # noqa: E402
 
 MEV = 1.602176634e-22
 PT = NL.PtContact(thickness=REF.T_PT, sigma_e=REF.SIGMA_PT, theta=REF.THETA, lambda_s=REF.LAMBDA_S, g_s=REF.G_S)

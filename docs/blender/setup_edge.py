@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Virtual experiment 3 (qktmag.experiments.edge_accumulation): magnon spin Nernst effect in a bar with a
+"""Virtual experiment 3 (qinetic.experiments.edge_accumulation): magnon spin Nernst effect in a bar with a
 temperature gradient along x; magnons of opposite spin are deflected to opposite edges, where the S^z accumulation
 (blue spin arrows, up on one edge and down on the other) is read by Pt strips (inverse spin Hall voltage).
 Usage:  Blender -b -P setup_edge.py -- out.png"""

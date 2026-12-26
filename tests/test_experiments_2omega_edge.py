@@ -5,9 +5,9 @@ import os
 import numpy as np
 import pytest
 
-from qktmag import config as C, QKTGrid, responses as R
-from qktmag.experiments import lockin_2omega as X
-from qktmag.experiments import edge_accumulation as E
+from qinetic import config as C, QKTGrid, responses as R
+from qinetic.experiments import lockin_2omega as X
+from qinetic.experiments import edge_accumulation as E
 
 EX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples")
 

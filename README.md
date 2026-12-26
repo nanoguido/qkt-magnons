@@ -1,4 +1,11 @@
-# qkt-magnons
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/final/qinetic_logo_dark.svg">
+    <img src="docs/logo/final/qinetic_logo_light.svg" alt="Qinetic: quasiparticle responses, clear, comparable, open" width="600">
+  </picture>
+</p>
+
+# Qinetic
 
 **Quantum kinetic theory of magnon heat, spin and light responses in collinear and non-collinear magnets.**
 
@@ -16,7 +23,7 @@ builds the spin-wave Hamiltonian, solves the quantum kinetic equation order by o
 
 **New in 0.4.0:** field sweeps through the spin-flop (`examples/afm_honeycomb_field.toml`), flakes relaxed site by
 site with free edges, tau(eps) and energy-conserving collisions, and the laser heater (`examples/afm_honeycomb_heater.toml`,
-`qktmag.heater`). See `CHANGELOG.md`.
+`qinetic.heater`). See `CHANGELOG.md`.
 
 The method and its conventions are those of G. Sáez, A. Qaiumzadeh and R. E. Troncoso, *Zero-field nonlinear magnon
 thermal Hall effect in PT-symmetric antiferromagnets* (2026). The test suite reproduces the numbers of that paper
@@ -25,8 +32,8 @@ thermal Hall effect in PT-symmetric antiferromagnets* (2026). The test suite rep
 ## Install
 
 ```bash
-git clone https://github.com/nanoguido/qkt-magnons.git
-cd qkt-magnons
+git clone https://github.com/nanoguido/qinetic.git
+cd qinetic
 pip install -e .            # Python >= 3.9; installs numpy, scipy, matplotlib (and tomli on Python < 3.11)
 ```
 
@@ -303,7 +310,7 @@ shell = 1
 
 Each spin gets a local frame {e1, e2, e3 = n}; with n^1 = e^-/sqrt2, n^2 = e^+/sqrt2, n^3 = e3 a bond becomes
 `S_i^T J S_j = calJ^ab_ij S~^a_i S~^b_j`, `calJ^ab_ij = n^a_i . J_ij . n^b_j`, and Holstein-Primakoff to quadratic
-order gives a bosonic BdG Hamiltonian for `(a_k, a†_-k)` (`src/qktmag/noncollinear.py`). The exchange tensor is
+order gives a bosonic BdG Hamiltonian for `(a_k, a†_-k)` (`src/qinetic/noncollinear.py`). The exchange tensor is
 `J 1 + [D]x`; anisotropy `K (S.u)^2` takes `axis = u` (per site or global) and the field a vector `B`.
 `qkt check` verifies that the directions are a classical stationary point (the linear terms vanish) and that the
 order is stable. Goldstone modes at k = 0 are allowed: the k grids are then shifted by half a step. The spin
@@ -488,17 +495,17 @@ component symmetry forbids vanishes in the computed tensors. In Python: `symmetr
 
 ## Python use
 
-The analysis tools are in `qktmag.analysis`: `kappa0_sectors`, `kappa0_geometry`, `second_order_exact`, `physical_currents`,
+The analysis tools are in `qinetic.analysis`: `kappa0_sectors`, `kappa0_geometry`, `second_order_exact`, `physical_currents`,
 `orbital_moments`, `orbital_response`, `berry_curvature`, `chern_numbers`, `ribbon_magnetization`, `plateau_profile`, `flake_cut_current`,
 `heat_harmonics`, `heater_radial` (the three-fold pattern of a heated membrane in the continuum, with the rim held at
-`T0`). Local heating of finite pieces is in `qktmag.heater`: `FlakeResponse` (the first-order map from site
+`T0`). Local heating of finite pieces is in `qinetic.heater`: `FlakeResponse` (the first-order map from site
 temperatures to the heat handed to the lattice, with the Weyl or Kubo-Mori local equilibrium, `tau(eps)` and the
 conserving channel), `laplacian` and `heat_balance`. Ground states: `noncollinear.ground_state`, `minimize_spins`;
 pieces relaxed site by site: `realspace.RelaxedFlake`.
 
 ```python
 import numpy as np
-from qktmag import config, realspace, heater
+from qinetic import config, realspace, heater
 
 cfg = config.load("examples/afm_honeycomb_heater.toml")
 disk = lambda r: np.hypot(r[:, 0], r[:, 1]) < 12
@@ -511,7 +518,7 @@ print(sol["residual"], sol["v"].max())                          # lattice temper
 
 
 ```python
-from qktmag import config, responses, QKTGrid
+from qinetic import config, responses, QKTGrid
 
 model = config.model_from_config(config.load("examples/afm_honeycomb.toml"))
 g = QKTGrid(model, N=150)
@@ -522,7 +529,7 @@ print(kappa[2][0, 1, 1], kappa[0][0, 1, 1])     # Drude and intrinsic kappa_{x;y
 ## Code layout
 
 ```
-src/qktmag/
+src/qinetic/
   inputs/      config.py          read and validate the TOML file, build the model
   models/      model.py           QuadraticModel and Species: the contract every builder returns
                lattice.py         lattices, presets, neighbour shells
@@ -547,8 +554,8 @@ src/qktmag/
 
 Dependencies go one way: `inputs -> models -> engines -> geometries / analysis -> exporters`, and the command line
 only orchestrates. The engines see only the `QuadraticModel` and its `Species` (statistics, metric, charges), so a
-new kind of particle needs only a new builder. The flat module names of earlier versions (`qktmag.engine`,
-`qktmag.realspace`, `qktmag.config`, ...) still work. In Jupyter, `import qktmag` and display a model to see its
+new kind of particle needs only a new builder. The flat module names of earlier versions (`qinetic.engine`,
+`qinetic.realspace`, `qinetic.config`, ...) still work. In Jupyter, `import qinetic` and display a model to see its
 summary; the library leaves the matplotlib backend alone (inline figures).
 
 ## Tests
@@ -608,7 +615,7 @@ The quick checks of every case run in the test suite (`tests/test_benchmarks.py`
 
 ## Virtual experiments
 
-`qktmag.experiments` turns the response coefficients into laboratory signals for a given geometry. The inputs that
+`qinetic.experiments` turns the response coefficients into laboratory signals for a given geometry. The inputs that
 the engine cannot provide are documented parameters with literature values: interface conductances, the spin
 Hall angle of the metal, relaxation lengths and the phonon conductivity.
 
@@ -645,7 +652,7 @@ Python examples are in `examples/experiments/`. Two points about the physics:
 
 ## Reproducing other works
 
-`examples/reproductions/` evaluates formulas of other works on the same magnon bands (`qktmag.literature`):
+`examples/reproductions/` evaluates formulas of other works on the same magnon bands (`qinetic.literature`):
 
 * `kuwabara_nasu_fig5.py` reproduces Fig. 5 of A. Kuwabara and J. Nasu, Phys. Rev. B 114, 105107 (2026): their
   intrinsic nonlinear thermal Hall conductivity, Eqs. (89)-(91), with its decomposition, and the curve of the

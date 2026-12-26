@@ -3,9 +3,9 @@ nv_relaxometry.py (NV-centre T1 relaxometry): closed forms, sum rules, detailed 
 import numpy as np
 import pytest
 
-from qktmag import config as C
-from qktmag.experiments import neutron as NE
-from qktmag.experiments import nv_relaxometry as NV
+from qinetic import config as C
+from qinetic.experiments import neutron as NE
+from qinetic.experiments import nv_relaxometry as NV
 
 S3 = np.sqrt(3.0)
 

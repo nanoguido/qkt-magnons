@@ -1,5 +1,5 @@
 """
-Ghader (2021): AB-stacked honeycomb bilayers (FM and LAFM), qkt-magnons against the paper (reference.py).
+Ghader (2021): AB-stacked honeycomb bilayers (FM and LAFM), Qinetic against the paper (reference.py).
 
 Models (package side):
   * [layers] (model.toml): the bilayer of the package, with the interlayer coupling selected by a cutoff that keeps
@@ -34,11 +34,11 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
 import common  # noqa: E402
 import reference as REF  # noqa: E402
-from qktmag import config as C, QKTGrid, responses as R  # noqa: E402
-from qktmag.analysis import chern_numbers  # noqa: E402
-from qktmag.engines.kinetic import band_curvature  # noqa: E402
-from qktmag.models.spins.collinear import kane_mele_nu  # noqa: E402
-from qktmag.engines.diagonalize import colpa_grid  # noqa: E402
+from qinetic import config as C, QKTGrid, responses as R  # noqa: E402
+from qinetic.analysis import chern_numbers  # noqa: E402
+from qinetic.engines.kinetic import band_curvature  # noqa: E402
+from qinetic.models.spins.collinear import kane_mele_nu  # noqa: E402
+from qinetic.engines.diagonalize import colpa_grid  # noqa: E402
 
 A_ANISO = 0.25          # easy-axis anisotropy A/J of the paper
 D_SIGN = -1.0           # D_pkg = D_SIGN * D_paper (fixed by the spectra with D and U, see README)

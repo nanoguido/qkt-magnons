@@ -1,4 +1,4 @@
-# Benchmarks: published magnon responses reproduced with qkt-magnons
+# Benchmarks: published magnon responses reproduced with Qinetic
 
 Each folder reproduces one published result. Each case contains:
 

@@ -9,8 +9,8 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import reference as REF  # noqa: E402
-from qktmag import config as C, QKTGrid, responses as R  # noqa: E402
-from qktmag.experiments import nonlocal_pt as NL  # noqa: E402
+from qinetic import config as C, QKTGrid, responses as R  # noqa: E402
+from qinetic.experiments import nonlocal_pt as NL  # noqa: E402
 
 YIG = NL.MagnonChannel(sigma_m=REF.SIGMA_M, lambda_m=REF.LAMBDA_M, T=REF.T0)
 

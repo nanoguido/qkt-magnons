@@ -1,7 +1,7 @@
 """
 Ishizuka and Sato (2019), PRB 100, 224411: dc magnon spin current driven by a linearly polarized ac magnetic field
 parallel to the Neel moments of a dimerized two-sublattice chain (their Sec. III), computed with the light engine of
-qkt-magnons (optics.photocurrent) and compared with the formulas of the paper (reference.py).
+Qinetic (optics.photocurrent) and compared with the formulas of the paper (reference.py).
 
 The ac Zeeman coupling  H_Z = -(h e^{iwt} + c.c.) sum_r (gA S^z_A + gB S^z_B)  is passed to the engine through the
 generic light-vertex hook model.light (the vertex of the field component pol[0]); in the reduced basis
@@ -31,8 +31,8 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
 import common  # noqa: E402
 import reference as REF  # noqa: E402
-from qktmag import config as C, QKTGrid  # noqa: E402
-from qktmag.engines import optics  # noqa: E402
+from qinetic import config as C, QKTGrid  # noqa: E402
+from qinetic.engines import optics  # noqa: E402
 
 T = 1e-3                          # their T = 0: the two-magnon gap is w_c1 = 0.40, so n_B(eps) < e^{-200}
 GAMMAS = (0.04, 0.02, 0.01)

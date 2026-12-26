@@ -1,5 +1,5 @@
 """
-Band structures of the papers' figures, recomputed with qkt-magnons on the same k paths, energy ranges and band
+Band structures of the papers' figures, recomputed with Qinetic on the same k paths, energy ranges and band
 colours: Owerre Fig. 2, Mook-Henk-Mertig Figs. 3(a) and 5, Ghader Fig. 2(a).  Output: report/ours/<paper>_bands*.png/pdf.
 """
 import importlib.util
@@ -17,8 +17,8 @@ B = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ours")
 os.makedirs(OUT, exist_ok=True)
 sys.path.insert(0, os.path.join(B, "..", "src")); sys.path.insert(0, B)
-from qktmag import config as C  # noqa: E402
-from qktmag.engines.diagonalize import colpa_grid  # noqa: E402
+from qinetic import config as C  # noqa: E402
+from qinetic.engines.diagonalize import colpa_grid  # noqa: E402
 
 
 def module(case, name):
@@ -82,7 +82,7 @@ def owerre():
     for v in t[1:-1]:
         ax.axvline(v, color="k", ls="--", lw=0.8)
     ax.set_xticks(t); ax.set_xticklabels([r"$\Gamma$", r"K$_+$", "M", r"$\Gamma$"]); ax.set_xlim(t[0], t[-1])
-    ax.set_ylim(0, 3.2); ax.set_ylabel(r"$\epsilon(\mathbf{k})$"); ax.set_title("Owerre Fig. 2 (qkt-magnons)", fontsize=8)
+    ax.set_ylim(0, 3.2); ax.set_ylabel(r"$\epsilon(\mathbf{k})$"); ax.set_title("Owerre Fig. 2 (Qinetic)", fontsize=8)
     save(fig, "owerre2016_bands")
 
 

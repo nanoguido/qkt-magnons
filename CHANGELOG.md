@@ -2,6 +2,9 @@
 
 ## Unreleased (0.6.0)
 
+* Renamed to **Qinetic** (distribution `qinetic`, import `qinetic`, commands `qinetic` and `qkt`). `import qktmag`
+  still works through a deprecation alias that returns the very same modules. New logo (`docs/logo/`).
+
 * Virtual experiments from the input file: `[[experiment]]` tables (neutron, nv, edge, lockin, nonlocal,
   spin_seebeck, photodetector) run by `qkt run` (`experiments/runners.py`; example `mnps3_experiments.toml`, test).
 
@@ -16,7 +19,7 @@
 * Rectangular k grids, `QKTGrid(N=(N1, N2))` / `N = [N1, N2]` in the input: a chain on N x 1 gives the N x N result
   (test), about N times cheaper.
 
-* Virtual experiments (`qktmag.experiments`): 2-omega lock-in Hall bar, spin Nernst edge accumulation, nonlocal
+* Virtual experiments (`qinetic.experiments`): 2-omega lock-in Hall bar, spin Nernst edge accumulation, nonlocal
   Pt transport, longitudinal spin Seebeck effect, neutron S(q, omega), NV relaxometry and the detection of
   light-driven currents; each with tests and benchmarks against published results (`docs/experiments_roadmap.md`).
 * `colpa_grid`: the normalization of T documented (T^dag eta T = diag(1/L)); amplitudes need sqrt(|L|).
@@ -49,7 +52,7 @@
 
 ## 0.5.0 (2026-12-23)
 
-* Symmetry analysis (`qktmag.symmetry`, `qkt symmetry input.toml`): the magnetic point group of a spin, phonon or
+* Symmetry analysis (`qinetic.symmetry`, `qkt symmetry input.toml`): the magnetic point group of a spin, phonon or
   quadratic model, found by checking every lattice-compatible operation (with and without time reversal) on the
   data that define the model; the spin point group of spin models (spin rotations independent of the lattice); and
   Neumann's principle for the linear and second-order tensors per power of tau. Tests: the Néel antiferromagnet
@@ -78,7 +81,7 @@
   optics, responses), `geometries` (ribbons, tori, flakes, heater), `analysis`, `inputs`, `exporters` (tables,
   figures) and `cli` (main, runners). The flat modules of earlier versions remain as aliases.
 * `QuadraticModel.summary()` and its display in Jupyter; the library no longer forces the matplotlib backend (only
-  the command line does), so figures appear inline in notebooks. `python -m qktmag.cli` works.
+  the command line does), so figures appear inline in notebooks. `python -m qinetic.cli` works.
 
 ## 0.4.0 (2026-12-23)
 
@@ -96,7 +99,7 @@
   pair rate `(G_n + G_m)/2`, in `flake_steady`, `ribbon_profile`, `ribbon_cross_profile` and `torus_profile`
   (`[flake] alpha`). Tests: a constant rate reproduces the default exactly; energy continuity holds with Gilbert damping.
 
-* New module `qktmag.heater`: `FlakeResponse` (first-order map from site temperatures to the heat the magnons hand
+* New module `qinetic.heater`: `FlakeResponse` (first-order map from site temperatures to the heat the magnons hand
   to the lattice; Weyl or Kubo-Mori local equilibrium; tau(eps); an energy-conserving magnon-magnon channel with a
   self-consistent magnon temperature), `laplacian` and `heat_balance` (self-consistent lattice temperature of a
   heated membrane, GMRES). CLI table `[heater]` (both domains; even and odd parts; harmonics per ring). Tests:
@@ -182,7 +185,7 @@
   potential for the spin current; both checked against each other.
 * Temperatures in kelvin in the log when `[units] temperature = "K"`.
 * Continuous integration (GitHub Actions, Python 3.9 and 3.12).
-* `qktmag.literature` and `examples/reproductions/`: Fig. 5 of Kuwabara and Nasu (2026), Eqs. (89)-(91), and the
+* `qinetic.literature` and `examples/reproductions/`: Fig. 5 of Kuwabara and Nasu (2026), Eqs. (89)-(91), and the
   curve of Varshney et al. (2023) on the same bands; force drive option `ordering = "varshney"`.
 * `[torus]`: closed ribbon with a periodic temperature profile; zero net current, local coefficient (`j^W` at
   `tau = 0`, bulk as `(q l)^2 -> 0`).
@@ -198,7 +201,7 @@
 * Force drive: `relaxation = "same"` (default; every order relaxes at `1/tau`, as the temperature gradient) or
   `"adiabatic"` (order `n` at `n/tau`, Varshney *et al.*). Version 0.1.0 used the adiabatic convention only, which
   halves the second-order Drude term of the force.
-* `qktmag.analysis`: `kappa0` by sectors (`decompose`), second order at finite `tau` without expansion (`exact_tau`),
+* `qinetic.analysis`: `kappa0` by sectors (`decompose`), second order at finite `tau` without expansion (`exact_tau`),
   currents in W/m (`[units]`, temperatures in kelvin), equilibrium magnetization profile of ribbons, plateau
   temperature profile (`profile = "plateau"`), net spin current through a cut of a flake.
 * `examples/mnps3.toml`: `D2 = 0.01` meV and currents in W/m, as in the paper.

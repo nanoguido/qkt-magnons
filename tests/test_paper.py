@@ -1,8 +1,8 @@
 """Table IV of Saez, Qaiumzadeh & Troncoso (2026): bulk, per unit cell, k_BT = J1, D2 = 0.3 J1, K = -0.1 J1, N = 150."""
 import numpy as np
 import pytest
-from qktmag.engine import QKTGrid
-from qktmag import responses as R
+from qinetic.engine import QKTGrid
+from qinetic import responses as R
 from conftest import afm_model
 
 T = 1.0

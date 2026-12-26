@@ -3,9 +3,9 @@ collisions, the self-consistent heater and the heater harmonics."""
 import numpy as np
 import pytest
 
-from qktmag import config, noncollinear as NC, realspace as RS, heater as HT, analysis as AN, responses as R
-from qktmag.engine import QKTGrid
-from qktmag.lattice import preset
+from qinetic import config, noncollinear as NC, realspace as RS, heater as HT, analysis as AN, responses as R
+from qinetic.engine import QKTGrid
+from qinetic.lattice import preset
 
 
 def _cfg(Bz=0.0, aniso=None, relax="global"):

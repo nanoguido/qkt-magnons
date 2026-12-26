@@ -32,7 +32,7 @@ def metadata(inputs=None):
     slurm = {k: os.environ[k] for k in ("SLURM_JOB_ID", "SLURM_ARRAY_TASK_ID", "SLURM_JOB_PARTITION",
                                         "SLURM_JOB_NODELIST", "SLURM_CPUS_PER_TASK") if k in os.environ}
     return {
-        "qktmag_version": __import__("qktmag").__version__,
+        "qinetic_version": __import__("qinetic").__version__,
         "git_commit": _git("rev-parse", "HEAD"),
         # modified tracked files, except the results that the runs themselves write (benchmarks/*/results)
         "git_dirty": bool(_git("status", "--porcelain", "--untracked-files=no", "--", ":/",

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Virtual experiment 4 (qktmag.experiments.spin_seebeck): longitudinal spin Seebeck effect.  A magnet|Pt bilayer
+"""Virtual experiment 4 (qinetic.experiments.spin_seebeck): longitudinal spin Seebeck effect.  A magnet|Pt bilayer
 between a hot plate (below) and a cold sink (above): the temperature gradient across the film (orange) pumps magnons
 (blue) into the Pt, where the spin current turns into a transverse charge voltage (inverse spin Hall effect).
 Usage:  Blender -b -P setup_lsse.py -- out.png"""

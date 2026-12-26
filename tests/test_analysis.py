@@ -2,8 +2,8 @@
 import os
 import numpy as np
 import pytest
-from qktmag import analysis as AN, config as C, realspace as RS, responses as R
-from qktmag.engine import QKTGrid
+from qinetic import analysis as AN, config as C, realspace as RS, responses as R
+from qinetic.engine import QKTGrid
 from conftest import afm_model, EX
 
 T = 1.0

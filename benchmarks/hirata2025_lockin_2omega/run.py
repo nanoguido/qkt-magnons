@@ -1,5 +1,5 @@
 """
-Virtual 2-omega experiment (set-up 1, qktmag.experiments.lockin_2omega): the two-heater lock-in protocol of Hirata
+Virtual 2-omega experiment (set-up 1, qinetic.experiments.lockin_2omega): the two-heater lock-in protocol of Hirata
 et al. (arXiv:2507.03249) applied to a flake of a MnPS3-like antiferromagnet, with the thermal tensors of the engine.
 
 Geometry: a flake of width W = 5 um, thickness 20 nm, clamped between two heat sinks at its ends (sink = 'both'),
@@ -33,9 +33,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import common  # noqa: E402
 import reference as REF  # noqa: E402
-from qktmag import config as C, QKTGrid  # noqa: E402
-from qktmag.analysis.tools import MEV, KB  # noqa: E402
-from qktmag.experiments import lockin_2omega as X  # noqa: E402
+from qinetic import config as C, QKTGrid  # noqa: E402
+from qinetic.analysis.tools import MEV, KB  # noqa: E402
+from qinetic.experiments import lockin_2omega as X  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = C.load(os.path.join(HERE, "model.toml"))

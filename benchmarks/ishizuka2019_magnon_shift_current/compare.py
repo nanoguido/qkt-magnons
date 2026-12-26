@@ -80,7 +80,7 @@ checks.append(("edge limits of sigma_corrected vs Eqs. 28 (x -1), 29 (x +1)", ma
 fig, ax = plt.subplots(1, 2, figsize=(7.6, 3.2))
 blue = {0.04: "#9cc3e6", 0.02: "#4a8fcf", 0.01: "#0b3d7a"}
 for gm in gms:
-    ax[0].plot(w, pkg[gm][:, 0], color=blue[gm], lw=1.6, label=fr"qkt-magnons, $\gamma={gm}$")
+    ax[0].plot(w, pkg[gm][:, 0], color=blue[gm], lw=1.6, label=fr"Qinetic, $\gamma={gm}$")
 ax[0].plot(w[inband], ref[inband], "k--", lw=1.0, label=r"$4\pi\,\sigma$, Eq. (10), $J_{\alpha\beta}$ corrected")
 ax[0].plot(w[inband], d["ref_printed24"][inband], ":", color="0.45", lw=1.2, label=r"$4\pi\,\sigma$, Eq. (24) as printed")
 ax[0].axhline(0, color="0.8", lw=0.6)

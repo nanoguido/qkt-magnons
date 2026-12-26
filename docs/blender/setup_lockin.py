@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Virtual experiment 1 (qktmag.experiments.lockin_2omega): Hall bar with an AC heater, lock-in detection.
+Virtual experiment 1 (qinetic.experiments.lockin_2omega): Hall bar with an AC heater, lock-in detection.
 A magnetic bar on a substrate; a metal heater at one end driven at omega (Joule power at 2 omega in the bias-free
 protocol); the temperature falls along the bar (orange -> grey); two thermocouples across the middle read the
 transverse temperature difference Delta T_perp(2 omega), the nonlinear (second-order) thermal Hall signal.

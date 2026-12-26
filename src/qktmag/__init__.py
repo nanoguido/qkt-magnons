@@ -1,25 +1,32 @@
-"""qktmag: quantum kinetic theory of magnon heat, spin and light responses in collinear and non-collinear magnets.
+"""Deprecated alias: the package is now called ``qinetic``.
 
-Layout (one-way dependencies):  inputs -> models -> engines -> geometries / analysis -> exporters;  cli orchestrates.
-    models      builders that return a QuadraticModel (spins -> magnons; quadratic bosons and fermions next)
-    engines     the quantum kinetic equation (kinetic) and the physical coefficients (responses)
-    geometries  ribbons, tori, flakes and local heating
-    analysis    decompositions, edges, harmonics, units, other works
-    inputs      TOML input files
-    exporters   tables and figures
-The flat names of earlier versions (qktmag.engine, qktmag.realspace, qktmag.config, ...) still work.
-"""
-from .models import QuadraticModel, Species
-from .models.lattice import Lattice
-from .models.spins.collinear import Interaction, build_model, kane_mele_nu
-from .engines.kinetic import QKTGrid
-from .engines import responses
-from .geometries import realspace, heater
-from .inputs import config
-from . import analysis
-from .analysis import literature
-from .models.spins import noncollinear
+``import qktmag`` and ``import qktmag.<submodule>`` keep working (they return the ``qinetic`` modules) so that old
+scripts and cluster jobs run unchanged; new code should import ``qinetic``."""
+import importlib
+import importlib.abc
+import importlib.util
+import sys
+import warnings
 
-__version__ = "0.5.0"
-__all__ = ["Lattice", "QuadraticModel", "Species", "Interaction", "build_model", "kane_mele_nu", "QKTGrid", "responses",
-           "realspace", "heater", "config", "analysis", "literature", "noncollinear"]
+warnings.warn("the package 'qktmag' was renamed to 'qinetic'; please update your imports", DeprecationWarning, stacklevel=2)
+
+
+class _Alias(importlib.abc.MetaPathFinder, importlib.abc.Loader):
+    """Serve qktmag.X as qinetic.X (the very same module object)."""
+
+    def find_spec(self, name, path=None, target=None):
+        if name.startswith("qktmag."):
+            return importlib.util.spec_from_loader(name, self)
+        return None
+
+    def create_module(self, spec):
+        return importlib.import_module("qinetic" + spec.name[len("qktmag"):])
+
+    def exec_module(self, module):                  # already executed as qinetic.X
+        pass
+
+
+sys.meta_path.insert(0, _Alias())
+_q = importlib.import_module("qinetic")
+globals().update({k: v for k, v in vars(_q).items() if not k.startswith("__")})
+__path__ = []

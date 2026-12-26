@@ -2,10 +2,10 @@
 import os
 import numpy as np
 import pytest
-from qktmag import analysis as AN, config as C, responses as R
-from qktmag.cli import high_symmetry_points
-from qktmag.engine import QKTGrid
-from qktmag.lattice import preset
+from qinetic import analysis as AN, config as C, responses as R
+from qinetic.cli import high_symmetry_points
+from qinetic.engine import QKTGrid
+from qinetic.lattice import preset
 from conftest import EX
 
 
@@ -97,7 +97,7 @@ def breathing(d1, D=0.15):
 def test_breathing_dmi_signs_follow_triangles():
     """Down-triangle bonds (not nearest neighbours) get their DMI sign from their own equilateral triangle, with
     the same pattern as the regular kagome lattice (so d1 -> 1 is continuous)."""
-    from qktmag.lswt import kane_mele_nu
+    from qinetic.lswt import kane_mele_nu
     lat = C.lattice_from_config({"a1": [2.0, 0.0], "a2": [1.0, S3], "sites": [[0, 0], [0.9, 0], [0.45, 0.45 * S3]]})
     reg = preset("kagome")
     sign = lambda L, k: {(b[0], b[1]): kane_mele_nu(L, *b[:4]) for b in L.shell(k)}

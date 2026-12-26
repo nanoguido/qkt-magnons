@@ -1,6 +1,6 @@
 """
 Zyuzin and Kovalev (2016): bands, Berry curvature and spin Nernst coefficient of the J-D honeycomb antiferromagnet,
-qkt-magnons against the closed formulas of the paper (reference.py).
+Qinetic against the closed formulas of the paper (reference.py).
 
   1. bands and Berry curvature on a grid, D = 0.1 and 0.2 (their figures): the k map between frames is
      k_theirs = sqrt(3) R(150 deg) k_ours (lengths: their lattice constant 1 = our sqrt(3) nearest-neighbour
@@ -18,8 +18,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import common  # noqa: E402
 import reference as REF  # noqa: E402
-from qktmag import config as C, QKTGrid, responses as R  # noqa: E402
-from qktmag.engines.kinetic import band_curvature  # noqa: E402
+from qinetic import config as C, QKTGrid, responses as R  # noqa: E402
+from qinetic.engines.kinetic import band_curvature  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DS = (0.05, 0.1, 0.2)

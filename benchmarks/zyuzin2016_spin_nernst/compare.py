@@ -17,7 +17,7 @@ cols = {0.05: "#7fb3e0", 0.1: "#1f5fa8", 0.2: "#0b2e59"}
 checks = []
 for D in DS:
     o, r = d[f"ours_D{D}"], d[f"ref_D{D}"]
-    ax[0].plot(T, -o, color=cols[float(D)], lw=1.8, label=f"qkt-magnons, $D={D}J$")
+    ax[0].plot(T, -o, color=cols[float(D)], lw=1.8, label=f"Qinetic, $D={D}J$")
     ax[0].plot(T, -r / 2, "o", color=cols[float(D)], ms=3.5, mfc="none", label=f"Eq. (15)/2, $D={D}J$")
     ax[1].loglog(T, np.abs(o), color=cols[float(D)], lw=1.8)
     ax[1].loglog(T, np.abs(d[f"eq17_D{D}"]) / 2, "--", color=cols[float(D)], lw=0.9)

@@ -1,11 +1,11 @@
-"""Fast tests of qktmag.experiments.photocurrent_detection (seconds): field conversion, polarization selection
+"""Fast tests of qinetic.experiments.photocurrent_detection (seconds): field conversion, polarization selection
 rules from symmetry, linear scaling with intensity, the Pt detector and its limits, magnon transport to a contact,
 THz emission."""
 import numpy as np
 import pytest
 
-from qktmag import QKTGrid, config as C
-from qktmag.experiments import photocurrent_detection as PD
+from qinetic import QKTGrid, config as C
+from qinetic.experiments import photocurrent_detection as PD
 
 S3 = np.sqrt(3.0)
 

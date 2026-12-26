@@ -127,7 +127,7 @@ def build_model(lat: Lattice, spins, S, interactions, K=None, B=None, quantum_an
     K, B         : per-site single-ion anisotropy and field (arrays of length n), or None
     quantum_anisotropy : K (S^z)^2 -> -K (2S - 1) n  (True, exact for the quadratic order)
                          or -2 K S n (False, classical large-S form)
-    Returns the model dict used by qktmag.engine.QKTGrid.
+    Returns the model dict used by qinetic.engine.QKTGrid.
     """
     s = np.asarray(spins, int)
     if lat.n != len(s):

@@ -2,7 +2,7 @@
 # out-of-plane D selects the chirality and lifts the zero-energy flat band, the in-plane Dp cants the spins into
 # an umbrella, tan 2 eta = 2 Dp / (sqrt3 J + D) (Elhajal, Canals, Lacroix 2002), gaps the Goldstone mode and gives
 # a magnon thermal Hall effect odd in Dp.  The lattice keeps inversion: the second-order responses vanish.
-# Non-collinear order: rotated local frames and bosonic BdG (see src/qktmag/noncollinear.py).
+# Non-collinear order: rotated local frames and bosonic BdG (see src/qinetic/noncollinear.py).
 
 [model]
 name = "kagome AFM, jarosite DMI"

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Benchmarks of qkt-magnons on iffslurm: one array task per case.
+# Benchmarks of Qinetic on iffslurm: one array task per case.
 #   cd ~/magnon_qkt/qkt-magnons
 #   sbatch --array=0-1%4 benchmarks/cluster/bench.sbatch zyuzin2016_spin_nernst cheng2016_spin_nernst
 # Each task runs  benchmarks/<case>/run.py  and then  compare.py  (figure + report.json).

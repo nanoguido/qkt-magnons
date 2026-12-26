@@ -2,9 +2,9 @@
 Virtual experiments 1 and 3 on MnPS3 (examples/mnps3.toml), with the coefficients of the engine:
 
   1. Hall bar with an AC heater and lock-in detection: Delta T_perp at omega and 2 omega vs heater current, bar
-     orientation and temperature (qktmag.experiments.lockin_2omega);
+     orientation and temperature (qinetic.experiments.lockin_2omega);
   3. edge spin accumulation from the magnon spin Nernst effect, open edges and side Pt contacts: S^z(y) profile and
-     ISHE voltage (qktmag.experiments.edge_accumulation).
+     ISHE voltage (qinetic.experiments.edge_accumulation).
 
     python examples/experiments/experiment_2omega_edge.py        (about 20 s)
 
@@ -15,10 +15,10 @@ import os
 
 import numpy as np
 
-from qktmag import config as C, QKTGrid
-from qktmag.analysis.tools import MEV, KB, HBAR
-from qktmag.experiments import lockin_2omega as X
-from qktmag.experiments import edge_accumulation as E
+from qinetic import config as C, QKTGrid
+from qinetic.analysis.tools import MEV, KB, HBAR
+from qinetic.experiments import lockin_2omega as X
+from qinetic.experiments import edge_accumulation as E
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 cfg = C.load(os.path.join(HERE, "..", "mnps3.toml"))

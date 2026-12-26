@@ -2,7 +2,7 @@
 Symmetry analysis: the magnetic point group of a model (group.py) and Neumann's principle for its response tensors,
 order by order in the relaxation time (neumann.py).
 
-    from qktmag import config, symmetry
+    from qinetic import config, symmetry
     model = config.model_from_config(cfg)          # spins (BdG), phonons or a quadratic model
     ops = symmetry.magnetic_point_group(model)
     print(symmetry.report(ops))

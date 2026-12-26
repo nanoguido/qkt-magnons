@@ -7,9 +7,9 @@ import os
 import numpy as np
 import pytest
 
-from qktmag import analysis as AN, config as C, QKTGrid
-from qktmag.config import kitaev_axes
-from qktmag.engines.kinetic import band_curvature, linear_MM
+from qinetic import analysis as AN, config as C, QKTGrid
+from qinetic.config import kitaev_axes
+from qinetic.engines.kinetic import band_curvature, linear_MM
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SET1 = (-1.0, 0.2, -0.02)

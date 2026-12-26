@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Virtual experiment 6 (qktmag.experiments.photocurrent_detection): a THz (or GHz) wave (green) drives a dc magnon
+"""Virtual experiment 6 (qinetic.experiments.photocurrent_detection): a THz (or GHz) wave (green) drives a dc magnon
 spin current in the magnet (blue arrows); the spin current enters an adjacent Pt strip and is read as an inverse
 spin Hall voltage; a transient current also radiates THz (outgoing wave).
 Usage:  Blender -b -P setup_photo.py -- out.png"""

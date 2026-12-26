@@ -5,10 +5,10 @@ import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from qktmag import config as C, QKTGrid
-from qktmag.analysis.tools import MEV, KB, HBAR
-from qktmag.experiments import lockin_2omega as X
-from qktmag.experiments import edge_accumulation as E
+from qinetic import config as C, QKTGrid
+from qinetic.analysis.tools import MEV, KB, HBAR
+from qinetic.experiments import lockin_2omega as X
+from qinetic.experiments import edge_accumulation as E
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 cfg = C.load(os.path.join(HERE, "..", "mnps3.toml"))

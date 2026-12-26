@@ -10,7 +10,7 @@ of each bond, H' = Σ E_x Π_{x,i} S_i·S_{i+1} (their Eq. 29), and creates magn
 
 ## How light couples, here and in the paper
 
-| | qkt-magnons default (`[light]`) | Fujiwara et al. |
+| | Qinetic default (`[light]`) | Fujiwara et al. |
 |---|---|---|
 | field | in-plane E, Aharonov–Casher phase | in-plane E |
 | vertex | K(k + A), A = λ E × ẑ (relativistic, λ = gμ_B/ħc²) | Π_k: a second exchange-like Bloch matrix, bonds Π_e, Π_o |

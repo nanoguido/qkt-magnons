@@ -17,8 +17,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from qktmag import config as C, QKTGrid
-from qktmag.experiments import nonlocal_pt as NL, spin_seebeck as SS
+from qinetic import config as C, QKTGrid
+from qinetic.experiments import nonlocal_pt as NL, spin_seebeck as SS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODEL = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "fm_honeycomb.toml")

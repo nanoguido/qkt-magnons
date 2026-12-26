@@ -14,7 +14,7 @@ warnings.simplefilter("ignore")
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, ".."))
 import common  # noqa: E402
-from qktmag import config as C, QKTGrid  # noqa: E402
+from qinetic import config as C, QKTGrid  # noqa: E402
 
 QUICK = bool(os.environ.get("BENCH_QUICK"))
 BASE = C.load(os.path.join(HERE, "model.toml"))

@@ -1,6 +1,6 @@
 # Virtual edge-accumulation experiment: magnon spin Nernst effect with spin diffusion (Zhang and Cheng 2021), MnPS3
 
-Set-up 3 of `docs/experiments_roadmap.md`, module `qktmag.experiments.edge_accumulation`.
+Set-up 3 of `docs/experiments_roadmap.md`, module `qinetic.experiments.edge_accumulation`.
 
 **References** (`bib.txt`).
 - H. Zhang and R. Cheng, *Spin Nernst effect of antiferromagnetic magnons in the presence of spin diffusion*,

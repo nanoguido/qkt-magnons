@@ -145,7 +145,7 @@ for a, name, title in zip(ax[:2], ("fig2b", "fig4a"), ("FM K+U, $J_\\perp=0.2J$ 
         a.text(u, k, lab.split(" ")[0], ha="center", va="center", fontsize=8)
     a.set_xlabel("$U/JS$"); a.set_ylabel("$K/J$"); a.set_title(title, fontsize=8)
 for tag, c in zip(RUN.KAPPA_POINTS, ("#e08a2c", "#f2b872", "#9c5a12")):
-    ax[2].plot(T, d[f"kxy_pkg_N{Np}_{tag}"], color=c, lw=1.6, label=f"qkt-magnons {tag}")
+    ax[2].plot(T, d[f"kxy_pkg_N{Np}_{tag}"], color=c, lw=1.6, label=f"Qinetic {tag}")
     ax[2].plot(T, d[f"kxy_ref_sigma3_N{Nr}_{tag}"], "o", color=c, ms=3.5, mfc="none")
 ax[2].set_xscale("log"); ax[2].set_xlabel("$k_BT/JS$"); ax[2].set_ylabel("$\\kappa_{xy}$ per area ($k_B^2/\\hbar$)")
 ax[2].set_title("circles: Eq. (6) on the paper's matrix", fontsize=8); ax[2].legend(fontsize=6, frameon=False)

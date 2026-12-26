@@ -78,7 +78,7 @@ observable = "critical fields (Eqs. 5, 6, Table I), topological transitions (FHS
 engine = "linear, heat; non-collinear (spin flop); field sweep"
 status = "running (critical fields agree with Table I to 1e-3 meV)"
 
-# ------------------------------------------------------------------ virtual experiments (qktmag.experiments)
+# ------------------------------------------------------------------ virtual experiments (qinetic.experiments)
 
 [[case]]
 id = "hirata2025_lockin_2omega"

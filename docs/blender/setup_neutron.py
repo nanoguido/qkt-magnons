@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Virtual experiment 7 (qktmag.experiments.neutron): inelastic neutron scattering.  An incident beam (k_i) hits the
+"""Virtual experiment 7 (qinetic.experiments.neutron): inelastic neutron scattering.  An incident beam (k_i) hits the
 crystal and is scattered (k_f) into a detector bank; the momentum and energy transfer (Q, hbar omega) create a magnon.
 Usage:  Blender -b -P setup_neutron.py -- out.png"""
 import sys, os, math

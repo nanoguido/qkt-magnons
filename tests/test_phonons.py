@@ -3,7 +3,7 @@ second-order heat response (time reversal forbids the tau^2 and tau^0 terms; C3 
 import numpy as np
 import pytest
 
-from qktmag import config, QKTGrid, responses as R
+from qinetic import config, QKTGrid, responses as R
 
 
 def _square(**force):

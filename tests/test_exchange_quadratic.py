@@ -2,8 +2,8 @@
 import numpy as np
 import pytest
 
-from qktmag import config, responses as R, QKTGrid
-from qktmag.inputs.config import kitaev_axes, ConfigError
+from qinetic import config, responses as R, QKTGrid
+from qinetic.inputs.config import kitaev_axes, ConfigError
 
 HC = {"type": "honeycomb", "spins": [1, -1]}
 
@@ -45,7 +45,7 @@ def test_xxz_and_components():
 
 def test_explicit_tensor_reproduces_dmi():
     """The antisymmetric part of an explicit tensor is the DMI: D.(S_i x S_j) = S_i^T [D]_x S_j."""
-    from qktmag.models.spins.noncollinear import dmi_matrix
+    from qinetic.models.spins.noncollinear import dmi_matrix
     lat = config.lattice_from_config(HC)
     rows = []
     for (i, j, n1, n2, d) in lat.shell(2):
@@ -72,7 +72,7 @@ def test_kitaev_ferromagnet_in_111_field_is_topological():
     """Polarized Kitaev magnet with the field along c = [111]: C3-symmetric bands and magnon Chern numbers -+1
     (P. A. McClarty et al., Phys. Rev. B 98, 060404 (2018)); a Gamma term drives a topological transition
     (Chern numbers 0 at Gamma = 0.5 K)."""
-    from qktmag import analysis as AN
+    from qinetic import analysis as AN
 
     def model(G):
         return config.model_from_config(

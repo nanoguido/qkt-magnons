@@ -5,7 +5,7 @@ the magnon chemical potential in a magnetic insulator*, PRB **94**, 014412 (2016
 Fit function: L. J. Cornelissen *et al.*, Nat. Phys. **11**, 1022 (2015). Thermal sign-change trend: J. Shan *et al.*,
 PRB **94**, 174437 (2016). Equation and table numbers: arXiv v1.
 
-**Set-up** (`qktmag/experiments/nonlocal_pt.py`): Pt injector and detector strips on a magnetic film. The injector
+**Set-up** (`qinetic/experiments/nonlocal_pt.py`): Pt injector and detector strips on a magnetic film. The injector
 makes a spin accumulation by the spin Hall effect (first harmonic) or heats the film (second harmonic). The magnon
 chemical potential diffuses and relaxes over l_m and leaks into the detector through g_s, where the inverse spin Hall
 effect turns it into a voltage. Two solvers: the exact 1D Pt|magnet|Pt network (CPBDW Sec. III A) and a

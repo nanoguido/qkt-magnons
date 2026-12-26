@@ -1,5 +1,5 @@
 """
-Square-lattice Heisenberg AFM, LSWT neutron scattering: qkt-magnons (experiments/neutron.py, BdG with local frames)
+Square-lattice Heisenberg AFM, LSWT neutron scattering: Qinetic (experiments/neutron.py, BdG with local frames)
 against the closed LSWT formulas (reference.py).
 
   1. energies, transverse weights S^xx = S^yy and first moments at 4000 random q (extended zone), T = 0;
@@ -20,8 +20,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import common  # noqa: E402
 import reference as REF  # noqa: E402
-from qktmag import config as C  # noqa: E402
-from qktmag.experiments import neutron as NE  # noqa: E402
+from qinetic import config as C  # noqa: E402
+from qinetic.experiments import neutron as NE  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NS = np.array([50, 100, 200, 400])

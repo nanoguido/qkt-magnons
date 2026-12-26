@@ -1,6 +1,6 @@
 """
 Owerre (2016): bands, Berry curvature, Chern numbers and thermal Hall conductivity of the honeycomb ferromagnet with
-NNN exchange and NNN DMI, qkt-magnons against the closed formulas of the paper (reference.py).
+NNN exchange and NNN DMI, Qinetic against the closed formulas of the paper (reference.py).
 
   1. bands (Eq. 4) and Berry curvature (Eqs. 3 + 7) on a grid, Fig. 2 parameters: the k map is the identity
      (same cell, same orientation) and D_pkg = +D, both found by matching to machine precision;
@@ -28,9 +28,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import common  # noqa: E402
 import reference as REF  # noqa: E402
-from qktmag import config as C, QKTGrid, responses as R, analysis as AN  # noqa: E402
-from qktmag.engines import responses as ER  # noqa: E402
-from qktmag.engines.kinetic import band_curvature, linear_MM  # noqa: E402
+from qinetic import config as C, QKTGrid, responses as R, analysis as AN  # noqa: E402
+from qinetic.engines import responses as ER  # noqa: E402
+from qinetic.engines.kinetic import band_curvature, linear_MM  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TS = np.geomspace(0.02, 10.0, 30)

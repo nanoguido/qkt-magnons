@@ -3,7 +3,7 @@ requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "qkt-magnons"
+name = "qinetic"
 version = "0.5.0"
 description = "Quantum kinetic theory of heat, spin and light responses of magnons, phonons and other bosonic quasiparticles: bulk, ribbons, flakes and symmetry analysis from a plain-text input file"
 readme = "README.md"
@@ -16,7 +16,8 @@ dependencies = ["numpy>=1.22", "scipy>=1.8", "matplotlib>=3.5", "tomli>=1.1; pyt
 test = ["pytest>=7"]
 
 [project.scripts]
-qkt = "qktmag.cli:main"
+qinetic = "qinetic.cli:main"
+qkt = "qinetic.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

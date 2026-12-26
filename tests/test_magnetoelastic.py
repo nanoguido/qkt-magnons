@@ -4,8 +4,8 @@ import os
 
 import numpy as np
 
-from qktmag import config as C, QKTGrid, responses as R
-from qktmag.engines.diagonalize import colpa_grid
+from qinetic import config as C, QKTGrid, responses as R
+from qinetic.engines.diagonalize import colpa_grid
 
 EX = os.path.join(os.path.dirname(__file__), "..", "examples", "square_fm_magnon_polarons.toml")
 

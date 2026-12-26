@@ -69,7 +69,7 @@ checks.append(("low-T exponent of the local term (before removing the magnetizat
 
 # figure
 fig, ax = plt.subplots(1, 2, figsize=(7.4, 3.2))
-ax[0].plot(T, d["hall_mm"], color="#c8641e", lw=1.8, label="qkt-magnons (linear_MM)")
+ax[0].plot(T, d["hall_mm"], color="#c8641e", lw=1.8, label="Qinetic (linear_MM)")
 ax[0].plot(T, d["hall_api"], ":", color="#7a3a0e", lw=1.2, label="responses.linear")
 ax[0].plot(T, ref, "o", color="#c8641e", ms=3.2, mfc="none", label="Eq. (12)")
 ax[0].axhline(d["kinf_eq13"], color="0.5", lw=0.8, ls="--", label="Eq. (13)")

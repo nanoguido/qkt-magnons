@@ -2,7 +2,7 @@
 
 Each set-up takes the coefficients of the engine and a geometry, and returns the measured signal in laboratory
 units (K, V, A/m, T). Each one is validated against published experiments or calculations (`benchmarks/`).
-Module: `qktmag/experiments/`, one file per set-up.
+Module: `qinetic/experiments/`, one file per set-up.
 
 | # | set-up | signal | engine input | new physics/code | status |
 |---|---|---|---|---|---|

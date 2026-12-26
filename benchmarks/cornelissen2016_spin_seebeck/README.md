@@ -6,7 +6,7 @@ quantitatively: Uchida *et al.*, APL **97**, 172505 (2010) (LSSE, odd in M); Rez
 (2014) (magnon-accumulation theory of the LSSE); Seki *et al.*, PRL **115**, 266601 (2015) (Cr2O3); Wu *et al.*,
 PRL **116**, 097204 (2016) (MnF2); Rezende, Rodríguez-Suárez and Azevedo, PRB **93**, 014425 (2016) (AFM theory).
 
-**Set-up** (`qktmag/experiments/spin_seebeck.py`): substrate | magnet (thickness d) | Pt, with a linear phonon
+**Set-up** (`qinetic/experiments/spin_seebeck.py`): substrate | magnet (thickness d) | Pt, with a linear phonon
 temperature across the magnet and T_m = T_p. The bulk current J = −sigma_m ∇mu − (L/T)∇T vanishes at the
 substrate and equals g_s-limited leakage into the Pt at the top. The exact 1D solution keeps the finite-thickness
 factors of the Pt film. The inverse spin Hall field is E = theta <J>/sigma_e and sigma_SSE = d E/ΔT (Eq. 29).

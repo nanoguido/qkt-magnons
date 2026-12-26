@@ -19,8 +19,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from qktmag import config as C, QKTGrid
-from qktmag.experiments import photocurrent_detection as PD
+from qinetic import config as C, QKTGrid
+from qinetic.experiments import photocurrent_detection as PD
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "results"); os.makedirs(OUT, exist_ok=True)

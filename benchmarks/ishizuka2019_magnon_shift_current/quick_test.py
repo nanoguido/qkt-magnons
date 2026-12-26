@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import reference as REF  # noqa: E402
 import run  # noqa: E402
-from qktmag import QKTGrid  # noqa: E402
+from qinetic import QKTGrid  # noqa: E402
 
 OM = np.array([0.6, 1.5, 3.0, 3.6])
 

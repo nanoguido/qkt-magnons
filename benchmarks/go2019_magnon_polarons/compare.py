@@ -37,7 +37,7 @@ for (x, y, t) in ((7.0, 4.2, "C=0"), (1.0, 2.75, "C=2"), (4.0, 1.0, "C=1")):
     ax.text(x, y, t, color="r", fontsize=9, weight="bold")
 ax.set_xlim(0.5, 10.5); ax.set_ylim(0.5, 6.5); ax.set_xlabel(r"$H_{\rm eff}$ (meV)"); ax.set_ylabel(r"$J$ (meV)")
 ax.legend(fontsize=5.5, loc="upper right", framealpha=0.9)
-ax.set_title("qkt-magnons: |C| of the lower magnon-polaron band", fontsize=8)
+ax.set_title("Qinetic: |C| of the lower magnon-polaron band", fontsize=8)
 fig.tight_layout()
 folder = common.results(__file__)
 fig.savefig(os.path.join(folder, "go2019_fig1b.pdf")); fig.savefig(os.path.join(folder, "go2019_fig1b.png"), dpi=160)

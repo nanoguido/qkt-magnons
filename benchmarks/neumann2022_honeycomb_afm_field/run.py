@@ -21,8 +21,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, ".."))
 import common  # noqa: E402
 import reference as REF  # noqa: E402
-from qktmag import config as C, QKTGrid, responses as R  # noqa: E402
-from qktmag.models.spins import noncollinear as NC  # noqa: E402
+from qinetic import config as C, QKTGrid, responses as R  # noqa: E402
+from qinetic.models.spins import noncollinear as NC  # noqa: E402
 
 # Classical ground state: the package's global search with fixed seeds only (Neel, a spin-flop guess and the
 # uniform states), no random starts: deterministic, and much faster near the transitions.

@@ -5,8 +5,8 @@ import os
 import numpy as np
 import pytest
 
-from qktmag import config as C
-from qktmag.experiments import neutron as NE
+from qinetic import config as C
+from qinetic.experiments import neutron as NE
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 

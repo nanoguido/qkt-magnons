@@ -1,6 +1,6 @@
 """
 Chern, Zhang and Kim, PRL 126, 147201 (2021): K-Gamma-Gamma' honeycomb magnet polarized by an in-plane field.
-Computes, with qkt-magnons and with the independent reference (reference.py):
+Computes, with Qinetic and with the independent reference (reference.py):
 
   1. the frame: cubic axes of frame = "kitaev", theta_z = 180, against their a = [11-2], b = [-110], c = [111];
   2. bands and Berry curvature, point by point, against their Eq. (S3) (physical phases), for fields along
@@ -28,10 +28,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import common  # noqa: E402
 import reference as REF  # noqa: E402
-from qktmag import config as C, QKTGrid, responses as R  # noqa: E402
-from qktmag.config import kitaev_axes, check_stability  # noqa: E402
-from qktmag.engines.kinetic import band_curvature  # noqa: E402
-from qktmag.analysis import chern_numbers  # noqa: E402
+from qinetic import config as C, QKTGrid, responses as R  # noqa: E402
+from qinetic.config import kitaev_axes, check_stability  # noqa: E402
+from qinetic.engines.kinetic import band_curvature  # noqa: E402
+from qinetic.analysis import chern_numbers  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 S = 0.5

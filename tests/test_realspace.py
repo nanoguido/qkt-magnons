@@ -1,8 +1,8 @@
 """Finite geometries: exact continuity in the flake and convergence of the ribbon centre to the bulk."""
 import numpy as np
 import pytest
-from qktmag import realspace as RS, responses as R
-from qktmag.engine import QKTGrid
+from qinetic import realspace as RS, responses as R
+from qinetic.engine import QKTGrid
 from conftest import afm_model
 
 
@@ -35,7 +35,7 @@ def _net_per_width(m, Nys, order, tau=2.0, **kw):
 
 
 def _honeycomb(name, sites):
-    from qktmag import config as C
+    from qinetic import config as C
     import copy, os
     from conftest import EX
     cfg = copy.deepcopy(C.load(os.path.join(EX, name))); cfg["lattice"]["sites"] = sites
@@ -63,8 +63,8 @@ def test_edge_decomposition_of_the_net_current():
     previous order.  First order (thermal Hall): the edge currents are equilibrium ones, -M(T): the same for every
     edge and equal to interior + dM/dT.  Second order: the edge currents of order one are non-equilibrium, so the
     limit depends on the edge; the net current at finite width approaches it as 1/W."""
-    from qktmag import analysis as AN, responses as R
-    from qktmag.engine import QKTGrid
+    from qinetic import analysis as AN, responses as R
+    from qinetic.engine import QKTGrid
     s3 = np.sqrt(3.0)
     fm0 = _honeycomb("fm_honeycomb.toml", [[0, 0], [0, -1]])
     lim = [AN.ribbon_edge_decomposition(RS.Ribbon(m, 60, **kw), 1.0, 2.0, order=1, Nkx=40)["limit"]
@@ -90,7 +90,7 @@ def test_flake_temperature_profile(afm_cfg):
     reproduces the default gradient; a local heater conserves energy, and the three-fold (cos 3 phi) part of the heat
     delivered to the lattice changes sign with the Neel domain."""
     import copy
-    from qktmag import config as C
+    from qinetic import config as C
     m = afm_model(afm_cfg)
     fl = RS.Flake(m, 8, 8)
     a = RS.flake_steady(fl, 1.0, 2.0, axis=1)
@@ -116,8 +116,8 @@ def test_finite_q_edge_coefficient(afm_cfg):
     in phase with it is the bulk conduction (with its exact k^2 correction); the heat in quadrature next to the edge
     gives the edge coefficient eps, equal to the edge current of the uniform ribbon up to corrections of order
     (lattice spacing / mean free path) (15 % at tau = 2, 3 % at tau = 4)."""
-    from qktmag import analysis as AN
-    from qktmag.engine import QKTGrid
+    from qinetic import analysis as AN
+    from qinetic.engine import QKTGrid
     m = afm_model(afm_cfg); A = m["lattice"].cell_area; tau = 2.0
     g = QKTGrid(m, N=96)
     ge = AN.gradient_expansion(g, 1.0, tau, comp=(0, 0)); gy = AN.gradient_expansion(g, 1.0, tau, comp=(1, 1))

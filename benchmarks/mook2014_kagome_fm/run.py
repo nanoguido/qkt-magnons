@@ -1,5 +1,5 @@
 """
-Mook, Henk and Mertig (2014): kagome ferromagnet with J_N, J_NN and NN DMI.  qkt-magnons against the closed
+Mook, Henk and Mertig (2014): kagome ferromagnet with J_N, J_NN and NN DMI.  Qinetic against the closed
 formulas of the paper (reference.py) and the numbers given in its text.  Units: meV, K, W/K (one kagome layer).
 
   1. structure: bands (Eqs. 18-22 plus the dropped constant 4 (J_N + J_NN) s) and Berry curvature to machine
@@ -24,8 +24,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import common  # noqa: E402
 import reference as REF  # noqa: E402
-from qktmag import config as C, QKTGrid, responses as R, analysis as AN  # noqa: E402
-from qktmag.engines.kinetic import band_curvature, linear_MM  # noqa: E402
+from qinetic import config as C, QKTGrid, responses as R, analysis as AN  # noqa: E402
+from qinetic.engines.kinetic import band_curvature, linear_MM  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 JN = 4.0

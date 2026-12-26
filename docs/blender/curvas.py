@@ -6,8 +6,8 @@ neutrons; honeycomb FM for nonlocal, LSSE and NV; breathing kagome FM for the ph
 cluster (docs/blender/curvas.sbatch)."""
 import json, os, sys
 import numpy as np
-from qktmag import config as C, QKTGrid
-from qktmag.experiments import runners as R
+from qinetic import config as C, QKTGrid
+from qinetic.experiments import runners as R
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 EX = os.path.join(ROOT, "examples")
@@ -53,7 +53,7 @@ def nonlocal_():
 
 
 def lsse():
-    from qktmag.experiments import nonlocal_pt as NL, spin_seebeck as SS
+    from qinetic.experiments import nonlocal_pt as NL, spin_seebeck as SS
     m, cfg = fm(); g = QKTGrid(m, N=90, shift=0.5)
     pt = NL.PtContact(width=300e-9, thickness=7e-9, g_s=9.6e12)
     t = np.geomspace(0.05e-6, 20e-6, 16); V = []
@@ -65,7 +65,7 @@ def lsse():
 
 
 def nv():
-    from qktmag.experiments import nv_relaxometry as NV
+    from qinetic.experiments import nv_relaxometry as NV
     B = 0.05; fms = NV.nv_frequencies(B)
     cfg = C.load(os.path.join(EX, "fm_honeycomb.toml")); cfg["model"]["bdg"] = True; cfg["model"]["S"] = 1.5
     cfg["interaction"][0]["J"] = -1.0; cfg["interaction"][1]["D"] = 0.05
@@ -80,7 +80,7 @@ def nv():
 
 
 def photo():
-    from qktmag.experiments import photocurrent_detection as PD
+    from qinetic.experiments import photocurrent_detection as PD
     cfg = C.load(os.path.join(EX, "kagome_breathing_fm.toml")); g = QKTGrid(C.model_from_config(cfg), N=40, shift=0.0)
     cp = PD.Coupling("ac"); T, gam = 0.5, 0.1
     w = np.linspace(0.5, 7.5, 15)

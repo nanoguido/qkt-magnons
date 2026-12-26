@@ -101,9 +101,9 @@ add("documented discrepancy: set 2, physical kappa/T(+a) < 0 for 4 K < T < 9 K (
 fig, ax = plt.subplots(1, 3, figsize=(11.0, 3.3))
 for j, s in enumerate((1, 2)):
     a = ax[j]
-    a.plot(TK, d[f"kT_set{s}_+a"], color="#1f5fa8", lw=1.8, label="qkt-magnons, +a")
-    a.plot(TK, d[f"kT_set{s}_-a"], color="#c03a2b", lw=1.8, label="qkt-magnons, -a")
-    a.plot(TK, d[f"kT_set{s}_b"], color="0.4", lw=1.2, label="qkt-magnons, b")
+    a.plot(TK, d[f"kT_set{s}_+a"], color="#1f5fa8", lw=1.8, label="Qinetic, +a")
+    a.plot(TK, d[f"kT_set{s}_-a"], color="#c03a2b", lw=1.8, label="Qinetic, -a")
+    a.plot(TK, d[f"kT_set{s}_b"], color="0.4", lw=1.2, label="Qinetic, b")
     a.plot(TK, d[f"ref_bond_set{s}"], "o", color="#1f5fa8", ms=3, mfc="none", label="Eq. (S3), physical phases")
     a.plot(TK, d[f"ref_literal_set{s}"], "--", color="#2a9d3a", lw=1.2, label="Eq. (S3) as printed")
     TF, VF = (REF.FIG2A_T, REF.FIG2A) if s == 1 else (REF.FIG2B_T, REF.FIG2B)

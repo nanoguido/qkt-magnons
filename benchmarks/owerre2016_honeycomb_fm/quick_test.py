@@ -5,9 +5,9 @@ import os
 import numpy as np
 import pytest
 
-from qktmag import analysis as AN, config as C, QKTGrid
-from qktmag.engines import responses as ER
-from qktmag.engines.kinetic import band_curvature, linear_MM
+from qinetic import analysis as AN, config as C, QKTGrid
+from qinetic.engines import responses as ER
+from qinetic.engines.kinetic import band_curvature, linear_MM
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 

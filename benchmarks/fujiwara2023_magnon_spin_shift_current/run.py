@@ -1,7 +1,7 @@
 """
 Fujiwara, Kitamura and Morimoto (2023), PRB 107, 064403: magnon spin shift current of the alternating Neel chain
 under linearly polarized light (E along the chain) coupled through the exchange-striction polarization, computed
-with the light engine of qkt-magnons (optics.photocurrent) and compared with the formulas of the paper
+with the light engine of Qinetic (optics.photocurrent) and compared with the formulas of the paper
 (reference.py).
 
 The vertex H' = E_x sum_i Pi_{x,i} S_i . S_{i+1} has the form of the exchange: its Bloch table is built by the
@@ -32,8 +32,8 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
 import common  # noqa: E402
 import reference as REF  # noqa: E402
-from qktmag import config as C, QKTGrid  # noqa: E402
-from qktmag.engines import optics  # noqa: E402
+from qinetic import config as C, QKTGrid  # noqa: E402
+from qinetic.engines import optics  # noqa: E402
 
 T = 1e-6
 GAMMAS = (0.02, 0.01, 0.005)

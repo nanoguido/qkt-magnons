@@ -1,5 +1,5 @@
 """
-Brillouin-zone maps of the papers' figures (bands and Berry curvature), recomputed with qkt-magnons and drawn in the
+Brillouin-zone maps of the papers' figures (bands and Berry curvature), recomputed with Qinetic and drawn in the
 paper's own k frame: k_paper = MAP k_package (the frame maps of the benchmark cases).  Cheng et al. Fig. 2,
 Chern-Zhang-Kim Fig. 3.  Output: report/ours/<paper>_map*.png/pdf.
 """
@@ -17,8 +17,8 @@ warnings.simplefilter("ignore")
 B = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ours")
 sys.path.insert(0, os.path.join(B, "..", "src"))
-from qktmag import config as C, QKTGrid  # noqa: E402
-from qktmag.engines.kinetic import band_curvature  # noqa: E402
+from qinetic import config as C, QKTGrid  # noqa: E402
+from qinetic.engines.kinetic import band_curvature  # noqa: E402
 
 
 def rot(deg):
@@ -73,7 +73,7 @@ def cheng_fig2():
         a.set_xticks([-np.pi, 0, np.pi]); a.set_xticklabels([r"$-\pi$", "0", r"$\pi$"])
         a.set_yticks([-np.pi, 0, np.pi]); a.set_yticklabels([r"$-\pi$", "0", r"$\pi$"]); a.set_aspect("equal")
         fig.colorbar(im, ax=a, shrink=0.85, label=lab)
-    ax[0].set_title("Cheng Fig. 2, dispersion (qkt-magnons)", fontsize=8); ax[1].set_title("Berry curvature (lattice-constant units)", fontsize=8)
+    ax[0].set_title("Cheng Fig. 2, dispersion (Qinetic)", fontsize=8); ax[1].set_title("Berry curvature (lattice-constant units)", fontsize=8)
     save(fig, "cheng2016_fig2_map")
 
 

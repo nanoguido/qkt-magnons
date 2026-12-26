@@ -1,5 +1,5 @@
 """
-Reproduces Fig. 5 of A. Kuwabara and J. Nasu, Phys. Rev. B 114, 105107 (2026), with qkt-magnons, and adds the
+Reproduces Fig. 5 of A. Kuwabara and J. Nasu, Phys. Rev. B 114, 105107 (2026), with Qinetic, and adds the
 result of this package for the same model.
 
   (a) kappa_{y;xx}: their theory, Eqs. (89)-(91) ("Present work" in their figure), and the quantum kinetic theory of
@@ -18,8 +18,8 @@ import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from qktmag import config as C, literature as LIT
-from qktmag.engine import QKTGrid
+from qinetic import config as C, literature as LIT
+from qinetic.engine import QKTGrid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 Y_SIGN = -1.0

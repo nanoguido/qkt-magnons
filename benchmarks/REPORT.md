@@ -1,4 +1,4 @@
-# Verification report: qkt-magnons against published magnon responses
+# Verification report: Qinetic against published magnon responses
 
 Status as of 2026-12-25. Converged runs are pending on the cluster; the numbers below come from exact checks and
 small grids. Every case folder has its full README, reference implementation and acceptance criteria.
@@ -19,7 +19,7 @@ small grids. Every case folder has its full README, reference implementation and
 
 ## Conventions: theirs and ours
 
-| quantity | qkt-magnons | differences found in the papers |
+| quantity | Qinetic | differences found in the papers |
 |---|---|---|
 | exchange | H = Σ_pairs J S_i·S_j, each bond once, J > 0 AFM | FM papers use −J (Owerre, Mook): J_ours = −J. Cheng: "factor 2 converted" relative to Wildes; taken as each bond once |
 | DMI | D ν_ij ẑ·(S_i × S_j), Kane–Mele ν_ij = sign[(d1 × d2)_z] | orientation not stated in most papers. We fix it by matching the Berry curvature to the paper's closed formula (Owerre: D_ours = +D; Mook: −D). Otherwise we compare only quantities that do not depend on the sign of D |

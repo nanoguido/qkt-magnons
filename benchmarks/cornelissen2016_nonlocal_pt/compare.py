@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import common  # noqa: E402
 import reference as REF  # noqa: E402
-from qktmag.experiments import nonlocal_pt as NL  # noqa: E402
+from qinetic.experiments import nonlocal_pt as NL  # noqa: E402
 
 d = common.load(__file__)
 checks = []

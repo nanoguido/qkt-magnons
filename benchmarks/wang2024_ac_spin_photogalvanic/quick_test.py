@@ -8,8 +8,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import reference as REF  # noqa: E402
 import run  # noqa: E402
-from qktmag import QKTGrid  # noqa: E402
-from qktmag.experiments import photocurrent_detection as PD  # noqa: E402
+from qinetic import QKTGrid  # noqa: E402
+from qinetic.experiments import photocurrent_detection as PD  # noqa: E402
 
 
 def test_bands_and_critical_point():

@@ -72,8 +72,8 @@ checks.append(("Fig. 3(b), delta = 0.1: position of the minimum of Eq. 23 broade
 fig, ax = plt.subplots(1, 2, figsize=(7.6, 3.2))
 blue = {gms[0]: "#9cc3e6", gms[1]: "#4a8fcf", gms[2]: "#0b3d7a"}
 for gm in gms:
-    ax[0].plot(w, pkg[gm][:, 0], color=blue[gm], lw=1.6, label=fr"qkt-magnons, $\gamma={gm}$")
-ax[0].plot(w, J0, color="#0b3d7a", lw=1.0, ls="--", label=r"qkt-magnons, $\gamma\to 0$")
+    ax[0].plot(w, pkg[gm][:, 0], color=blue[gm], lw=1.6, label=fr"Qinetic, $\gamma={gm}$")
+ax[0].plot(w, J0, color="#0b3d7a", lw=1.0, ls="--", label=r"Qinetic, $\gamma\to 0$")
 ax[0].plot(w[w < wmax], ref[w < wmax], "k-", lw=0.9, label="Eq. (33)")
 ax[0].plot(w, e23, ":", color="0.4", lw=1.2, label=r"Eq. (23), Lorentzian $\delta=0.1$ (Fig. 3b)")
 ax[0].set_ylim(-0.03, 0.005); ax[0].axvline(wmax, color="0.85", lw=0.6)

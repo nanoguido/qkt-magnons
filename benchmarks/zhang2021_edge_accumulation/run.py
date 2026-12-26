@@ -1,5 +1,5 @@
 """
-Virtual edge-accumulation experiment (set-up 3, qktmag.experiments.edge_accumulation) against Zhang and Cheng,
+Virtual edge-accumulation experiment (set-up 3, qinetic.experiments.edge_accumulation) against Zhang and Cheng,
 Phys. Rev. Applied 16, 034035 (2021), and a prediction for MnPS3 with the coefficients of the engine.
 
   1. ISHE voltage with identical metal contacts on both edges, vs w/lambda_m and d/lambda_e (their Fig. 2, eta_m =
@@ -28,9 +28,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import common  # noqa: E402
 import reference as REF  # noqa: E402
-from qktmag import config as C, QKTGrid  # noqa: E402
-from qktmag.analysis.tools import MEV, KB, HBAR  # noqa: E402
-from qktmag.experiments import edge_accumulation as E  # noqa: E402
+from qinetic import config as C, QKTGrid  # noqa: E402
+from qinetic.analysis.tools import MEV, KB, HBAR  # noqa: E402
+from qinetic.experiments import edge_accumulation as E  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = C.load(os.path.join(HERE, "model.toml"))

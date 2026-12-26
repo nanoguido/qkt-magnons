@@ -5,8 +5,8 @@ relaxation='adiabatic' : order n relaxes at n/tau (Varshney et al.); the Drude t
 """
 import numpy as np
 import pytest
-from qktmag import responses as R
-from qktmag.engine import QKTGrid
+from qinetic import responses as R
+from qinetic.engine import QKTGrid
 from conftest import afm_model
 
 T = 1.0

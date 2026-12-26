@@ -1,7 +1,7 @@
 """The QuadraticModel contract: builders return it, the engines read it, earlier dict-style access still works."""
 import numpy as np
 
-from qktmag import config, QuadraticModel, Species, QKTGrid, responses
+from qinetic import config, QuadraticModel, Species, QKTGrid, responses
 
 
 AFM = {"model": {"S": 1.0}, "lattice": {"type": "honeycomb", "spins": [1, -1]},

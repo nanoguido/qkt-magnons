@@ -1,7 +1,7 @@
 """The spin-wave generator against the closed form of the honeycomb Neel antiferromagnet (Saez & Troncoso 2026)."""
 import numpy as np
-from qktmag.lattice import Lattice
-from qktmag.lswt import Interaction, build_model, kane_mele_nu
+from qinetic.lattice import Lattice
+from qinetic.lswt import Interaction, build_model, kane_mele_nu
 
 S3 = np.sqrt(3)
 DELTA = np.array([[0.0, 1.0], [S3 / 2, -0.5], [-S3 / 2, -0.5]])

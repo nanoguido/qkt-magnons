@@ -3,8 +3,8 @@ import copy
 import numpy as np
 import pytest
 
-from qktmag import config, symmetry as S, QKTGrid, responses as R, analysis as AN
-from qktmag.models.strain import strain_tensor, deform
+from qinetic import config, symmetry as S, QKTGrid, responses as R, analysis as AN
+from qinetic.models.strain import strain_tensor, deform
 
 
 def _afm(eps=None):
