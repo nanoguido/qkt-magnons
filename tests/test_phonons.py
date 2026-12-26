@@ -66,4 +66,4 @@ def test_second_order_heat_symmetry(m2, strain, k1_open):
         # slowly (about 1/N) on the shifted grid, which is not C3 symmetric
         g2 = QKTGrid(m, N=96, shift=config.grid_shift(m))
         a48, a96 = (np.abs(R.drude_magnetization_dT(x, 0.5)).max() for x in (g, g2))
-        assert a96 < 0.85 * a48 and a96 < 1e-3
+        assert a96 < 1e-3 and (a48 < 1e-10 or a96 < 0.85 * a48)        # exactly 0 with inversion

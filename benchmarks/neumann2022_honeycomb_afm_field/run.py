@@ -93,14 +93,16 @@ def model_at(B, A=0.0):
     the moments (the Ja terms of the three bonds add up to sum cos(theta + 2 phi) = 0), but the magnon bands and
     their Chern numbers depend on it; the paper's transitions (Table I) are reproduced with the moments along x
     (PHI = 0), so the state is relaxed from a spin flop at that angle."""
-    if phase(B, A) != "SF":
-        return C.model_from_config(cfg(B, A))
+    m0 = C.model_from_config(cfg(B, A))                      # global classical state
+    n = np.asarray(m0["directions"], float)
+    if np.hypot(n[:, 0], n[:, 1]).max() <= 1e-4:              # AFM or polarized: no in-plane angle
+        return m0
+    rot = PHI - np.arctan2(n[0, 1], n[0, 0])                    # rotate the moments about z to phi_A = PHI:
+    c_, s_ = np.cos(rot), np.sin(rot)                           # degenerate in energy, so still stationary
+    n = n @ np.array([[c_, -s_, 0.0], [s_, c_, 0.0], [0.0, 0.0, 1.0]]).T
     c = cfg(B, A)
-    th = np.radians(80.0)
-    nA = [np.sin(th) * np.cos(PHI), np.sin(th) * np.sin(PHI), -np.cos(th)]
-    nB = [-np.sin(th) * np.cos(PHI), -np.sin(th) * np.sin(PHI), -np.cos(th)]
     c["lattice"] = dict(c["lattice"]); c["lattice"].pop("spins", None)
-    c["lattice"]["directions"] = [nA, nB]; c["lattice"]["relax"] = True
+    c["lattice"]["directions"] = n.tolist(); c["lattice"]["relax"] = False      # stationary (build_model checks)
     return C.model_from_config(c)
 
 
