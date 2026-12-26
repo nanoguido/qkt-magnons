@@ -128,6 +128,18 @@ ranges, scales and colour bars of the published figures.
 ![owerre2016_fig3.png](figures/owerre2016_fig3.png)
 ![zyuzin2016_fig2.png](figures/zyuzin2016_fig2.png)
 
+## Virtual experiments: the set-ups
+
+Schematics rendered in Blender (`docs/blender/setup_*.py`), with the colour code of the package: heat orange, spin
+blue, light green, hot/cold red/blue.
+
+| | |
+|---|---|
+| ![lock-in](figures/setup_lockin.png) **Hall bar, lock-in at 2ω** (`lockin_2omega`) | ![edge](figures/setup_edge.png) **Spin Nernst edge accumulation** (`edge_accumulation`) |
+| ![nonlocal](figures/setup_nonlocal.png) **Nonlocal transport between Pt strips** (`nonlocal_pt`) | ![lsse](figures/setup_lsse.png) **Longitudinal spin Seebeck** (`spin_seebeck`) |
+| ![nv](figures/setup_nv.png) **NV relaxometry** (`nv_relaxometry`) | ![neutron](figures/setup_neutron.png) **Inelastic neutron scattering** (`neutron`) |
+| ![photo](figures/setup_photo.png) **Detection of light-driven magnon currents** (`photocurrent_detection`) | |
+
 ## Virtual experiments: examples
 
 `examples/experiments/` (MnPS3, honeycomb and kagome models).
