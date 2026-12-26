@@ -24,9 +24,7 @@ from ..geometries import realspace
 XY = "xy"
 
 # physical constants (SI)
-MEV = 1.602176634e-22          # J
-HBAR = 1.054571817e-34         # J s
-KB = 1.380649e-23              # J / K
+from ..units import MEV, HBAR, KB  # noqa: E402  (one source for the constants)
 
 
 # ------------------------------------------------------------------ intrinsic coefficient by sectors
@@ -420,7 +418,7 @@ def physical_currents(kappa2, kappa1, kappa0, kappa_lin, T, cell_area, energy_me
 
 def temperature_to_code(T_K, energy_meV):
     """Temperature in kelvin -> code energy units."""
-    return T_K * KB / (energy_meV * MEV)
+    return T_K * KB / (energy_meV * MEV)          # (also qinetic.units.temperature_to_code)
 
 
 # ------------------------------------------------------------------ finite samples

@@ -17,9 +17,7 @@ import numpy as np
 from ..engines.kinetic import QKTGrid
 from ..inputs import config as C
 
-MEV = 1.602176634e-22
-KB = 1.380649e-23
-HBAR = 1.054571817e-34
+from ..units import MEV, KB, HBAR  # noqa: E402
 
 
 def _units(cfg):

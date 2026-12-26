@@ -55,7 +55,7 @@ import numpy as np
 
 from ..analysis.tools import MEV, HBAR, KB
 
-E_CHARGE = 1.602176634e-19       # C
+from ..units import E_CHARGE      # noqa: E402  C
 
 
 # ------------------------------------------------------------------ inputs

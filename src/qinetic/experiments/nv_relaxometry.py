@@ -45,10 +45,8 @@ from ..models.spins.noncollinear import local_frame
 from . import neutron as NE
 
 MU0 = 1.25663706212e-6          # T m / A
-MU_B = 9.2740100783e-24         # J / T
-HBAR = 1.054571817e-34          # J s
-K_B = 1.380649e-23              # J / K
-E_CHARGE = 1.602176634e-19      # J / eV
+from ..units import MU_B, HBAR, E_CHARGE   # noqa: E402
+from ..units import KB as K_B              # noqa: E402
 MEV = 1e-3 * E_CHARGE           # J
 G_NV = 2.0028                   # NV electron g factor
 GAMMA_NV = G_NV * MU_B / HBAR   # rad / (s T)

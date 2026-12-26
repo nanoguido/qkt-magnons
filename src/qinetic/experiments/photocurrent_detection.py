@@ -60,16 +60,11 @@ import warnings
 import numpy as np
 
 # ------------------------------------------------------------------ constants (SI, CODATA 2018)
-HBAR = 1.054571817e-34          # J s
+from ..units import HBAR, E_CHARGE, C_LIGHT, MU_B, MEV, KB   # noqa: E402
 H_PLANCK = 2 * np.pi * HBAR     # J s
-E_CHARGE = 1.602176634e-19      # C
-C_LIGHT = 2.99792458e8          # m/s
 EPS0 = 8.8541878128e-12         # F/m
 MU0 = 1.25663706212e-6          # H/m
 Z0 = MU0 * C_LIGHT              # vacuum impedance, Ohm (376.73)
-MU_B = 9.2740100783e-24         # J/T
-MEV = 1.602176634e-22           # J
-KB = 1.380649e-23               # J/K
 
 
 # ================================================================== 1. the light field
