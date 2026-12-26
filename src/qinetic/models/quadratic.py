@@ -17,7 +17,7 @@ import numpy as np
 
 from .lattice import Lattice
 from .model import QuadraticModel, Species
-from .spins.noncollinear import _bloch
+from .bdg import accumulate, assemble, check_hermitian
 
 
 def build_quadratic(lat: Lattice, onsite=(), hoppings=(), pairings=(), charges=None, statistics="bose",
@@ -35,10 +35,7 @@ def build_quadratic(lat: Lattice, onsite=(), hoppings=(), pairings=(), charges=N
     data = dict(onsite=onsite, hoppings=hoppings, pairings=pairings)
     M, P = {}, {}
 
-    def acc(D, R, i, j, v):
-        if R not in D:
-            D[R] = np.zeros((n, n), complex)
-        D[R][i, j] += v
+    acc = lambda D, R, i, j, v: accumulate(D, n, R, i, j, v)
     for i, eps in onsite:
         acc(M, (0, 0), int(i), int(i), float(eps))
     for i, j, n1, n2, t in hoppings:
@@ -51,16 +48,13 @@ def build_quadratic(lat: Lattice, onsite=(), hoppings=(), pairings=(), charges=N
         M[(0, 0)] = np.zeros((n, n), complex)
     charges = {k: np.broadcast_to(np.asarray(v, float), (n,)) for k, v in (charges or {}).items()}
     if P:                                                     # BdG
-        Rs, mats, _ = _bloch(M, P, n, lat)
+        Rs, mats, _ = assemble(M, P, n, lat)
         metric = np.diag(np.r_[np.ones(n), -np.ones(n)])
         ch = {k: np.diag(np.r_[q, q]) for k, q in charges.items()}
         species = Species(statistics, metric, ch, nambu=0.5)
         return QuadraticModel(lattice=lat, hoppings=dict(zip(Rs, mats)), positions=np.vstack([lat.sites, lat.sites]),
                               species=species, name=name, bdg=True, extra=dict(quadratic=data))
-    for R, X in M.items():                                    # number conserving: Hermiticity H(R)^dag = H(-R)
-        mR = (-R[0], -R[1])
-        if mR not in M or not np.allclose(X.conj().T, M[mR], atol=1e-12):
-            raise RuntimeError("quadratic model is not Hermitian (internal error)")
+    check_hermitian(M, "quadratic model")                    # number conserving
     species = Species(statistics, np.eye(n), {k: np.diag(q) for k, q in charges.items()}, nambu=1.0)
     return QuadraticModel(lattice=lat, hoppings=M, positions=lat.sites.copy(), species=species, name=name, bdg=False,
                           extra=dict(quadratic=data))

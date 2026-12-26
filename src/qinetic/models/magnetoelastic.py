@@ -26,7 +26,8 @@ ferromagnet, kappa (S^x S^z + S^z S^x) d_x u_z + (y)), discretized on the bonds 
 import numpy as np
 
 from .model import QuadraticModel, Species
-from .spins.noncollinear import _bloch, spherical
+from .bdg import accumulate, assemble
+from .spins.noncollinear import spherical
 
 
 def _blocks(model):
@@ -60,13 +61,9 @@ def couple(mag: QuadraticModel, ph: QuadraticModel, couplings, name="magnon-phon
     comp = ["xyz".index(c) for c in ph.extra["displacements"]]
     nd = len(comp)
     n = nm + npn
-    Z = np.zeros((n, n), complex)
     M, P = {}, {}
 
-    def acc(D, R, i, j, v):
-        if R not in D:
-            D[R] = Z.copy()
-        D[R][i, j] += v
+    acc = lambda D, R, i, j, v: accumulate(D, n, R, i, j, v)
     for R, X in Mm.items():
         acc(M, R, slice(0, nm), slice(0, nm), X)
     for R, X in Pm.items():
@@ -86,7 +83,7 @@ def couple(mag: QuadraticModel, ph: QuadraticModel, couplings, name="magnon-phon
             acc(M, R, i, col, c)                                       # a^dag_i b_{j alpha}(R)
             acc(M, mR, col, i, np.conj(c))                             # its Hermitian conjugate
             acc(P, R, i, col, 2.0 * c)                                 # a^dag_i b^dag_{j alpha}(R) (P symmetrized)
-    Rs, mats, _ = _bloch(M, P, n, lat)
+    Rs, mats, _ = assemble(M, P, n, lat)
     eta = np.diag(np.r_[np.ones(n), -np.ones(n)])
     sz_m = np.real(np.diag(mag.species.charges["spin"]))[:nm]
     sz = np.r_[sz_m, np.zeros(npn)]

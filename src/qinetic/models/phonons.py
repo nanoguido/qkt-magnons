@@ -21,7 +21,7 @@ import numpy as np
 
 from .lattice import Lattice
 from .model import QuadraticModel, Species
-from .spins.noncollinear import _bloch
+from .bdg import assemble
 
 _IDX = {"x": 0, "y": 1, "z": 2}
 
@@ -71,7 +71,7 @@ def build_phonons(lat: Lattice, masses, blocks, directions="xyz", w0=1.0, name="
     I = np.eye(dim) * w0 / 2
     M[(0, 0)] = M.get((0, 0), np.zeros((dim, dim), complex)) + I
     P[(0, 0)] = P.get((0, 0), np.zeros((dim, dim), complex)) - I
-    Rs, mats, _ = _bloch(M, P, dim, lat)
+    Rs, mats, _ = assemble(M, P, dim, lat)
     pos = np.repeat(lat.sites, nd, axis=0)
     metric = np.diag(np.r_[np.ones(dim), -np.ones(dim)])
     species = Species("bose", metric, {}, nambu=0.5)

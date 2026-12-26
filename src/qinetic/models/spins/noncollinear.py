@@ -42,6 +42,7 @@ current is that of this component, see `spin_axis`).
 """
 import numpy as np
 
+from ..bdg import accumulate, assemble
 from ..lattice import Lattice
 from ..model import QuadraticModel, Species
 
@@ -142,10 +143,6 @@ def stationarity(lat, dirs, bonds, S, K=None, axes=None, B=None):
 
 
 # ------------------------------------------------------------------ BdG assembly
-def _acc(D, n, R, i, j, v):
-    if R not in D:
-        D[R] = np.zeros((n, n), complex)
-    D[R][i, j] += v
 
 
 def _add_bonds(M, P, n, nv, S, bonds, tensor):
@@ -157,34 +154,14 @@ def _add_bonds(M, P, n, nv, S, bonds, tensor):
         w = 0.5                                             # ordered bond: each physical bond twice
         cJ = np.array([[nv[b.i][a] @ X @ nv[b.j][c] for c in range(3)] for a in range(3)])   # calJ^{ab}
         mR = (-b.R[0], -b.R[1])
-        _acc(M, n, b.R, b.i, b.j, w * S * cJ[1, 0])        # S~^2_i S~^1_j -> S a^dag_i a_j
-        _acc(M, n, mR, b.j, b.i, w * S * cJ[0, 1])         # S~^1_i S~^2_j -> S a^dag_j a_i
-        _acc(M, n, o, b.i, b.i, -w * S * cJ[2, 2])         # S~^3 S~^3 -> -S (n_i + n_j)
-        _acc(M, n, o, b.j, b.j, -w * S * cJ[2, 2])
-        _acc(P, n, b.R, b.i, b.j, 2 * w * S * cJ[1, 1])    # S~^2_i S~^2_j -> S a^dag_i a^dag_j = (1/2) a^dag P a^dag
+        accumulate(M, n, b.R, b.i, b.j, w * S * cJ[1, 0])        # S~^2_i S~^1_j -> S a^dag_i a_j
+        accumulate(M, n, mR, b.j, b.i, w * S * cJ[0, 1])         # S~^1_i S~^2_j -> S a^dag_j a_i
+        accumulate(M, n, o, b.i, b.i, -w * S * cJ[2, 2])         # S~^3 S~^3 -> -S (n_i + n_j)
+        accumulate(M, n, o, b.j, b.j, -w * S * cJ[2, 2])
+        accumulate(P, n, b.R, b.i, b.j, 2 * w * S * cJ[1, 1])    # S~^2_i S~^2_j -> S a^dag_i a^dag_j = (1/2) a^dag P a^dag
 
 
-def _bloch(M, P, n, lat):
-    """BdG blocks H(R) = [[M(R), P(R)], [P(-R)^dag, M(-R)^T]] (pairing symmetrized, P(k) = P(-k)^T), and H(k)."""
-    Rs = set(M) | set(P) | {(-R[0], -R[1]) for R in list(M) + list(P)}
-    Z = np.zeros((n, n), complex)
-    Ps = {R: 0.5 * (P.get(R, Z) + P.get((-R[0], -R[1]), Z).T) for R in Rs}
-    Hb = {}
-    for R in Rs:
-        mR = (-R[0], -R[1])
-        Hb[R] = np.block([[M.get(R, Z), Ps[R]], [Ps[mR].conj().T, M.get(mR, Z).T]])
-    for R in Rs:                                            # hermiticity: H(R)^dag = H(-R)
-        if not np.allclose(Hb[R].conj().T, Hb[(-R[0], -R[1])], atol=1e-12):
-            raise RuntimeError("BdG Hamiltonian is not Hermitian (internal error)")
-    Rs = sorted(Rs)
-    nvec = np.array(Rs, float)
-    mats = np.array([Hb[R] for R in Rs])
-    Rcart = nvec[:, :1] * lat.a1 + nvec[:, 1:] * lat.a2
-
-    def H(k):
-        ph = np.exp(1j * np.einsum("...i,ri->...r", k, Rcart))
-        return np.einsum("...r,rab->...ab", ph, mats)
-    return Rs, mats, H
+_bloch = assemble                                           # compat name
 
 
 # ------------------------------------------------------------------ light: Aharonov-Casher (Meier-Loss) vertices
@@ -213,12 +190,12 @@ def _light_vertices(lat, n, nv, S, bonds, dirs):
     for bb in (0, 1):
         M, P = {}, {}
         _add_bonds(M, P, n, nv, S, bonds, lambda b: dv[id(b)][bb] * T1(b.Jt))
-        Rs, mats, f = _bloch(M, P, n, lat)
+        Rs, mats, f = assemble(M, P, n, lat)
         H1.append(f); H1h.append(dict(zip(Rs, mats)))
         for cc in (0, 1):
             M, P = {}, {}
             _add_bonds(M, P, n, nv, S, bonds, lambda b: dv[id(b)][bb] * dv[id(b)][cc] * T2(b.Jt))
-            Rs, mats, f = _bloch(M, P, n, lat)
+            Rs, mats, f = assemble(M, P, n, lat)
             H2[bb][cc] = f; H2h[bb][cc] = dict(zip(Rs, mats))
     lin = np.zeros((2, n, 3))
     for bb in (0, 1):
@@ -262,12 +239,12 @@ def build_model(lat: Lattice, dirs, S, bonds, K=None, axes=None, B=None, quantum
     for Kt, ut in terms:
         for i in range(n):
             c = nv[i] @ ut[i]                               # c_a = u . n^a
-            _acc(M, n, o, i, i, Kt[i] * q_d * (abs(c[0]) ** 2 - abs(c[2]) ** 2))
-            _acc(P, n, o, i, i, 2 * Kt[i] * q_off * c[1] ** 2)
+            accumulate(M, n, o, i, i, Kt[i] * q_d * (abs(c[0]) ** 2 - abs(c[2]) ** 2))
+            accumulate(P, n, o, i, i, 2 * Kt[i] * q_off * c[1] ** 2)
     if B is not None:
         for i in range(n):
-            _acc(M, n, o, i, i, B[i] @ dirs[i])
-    Rs, mats, H = _bloch(M, P, n, lat)
+            accumulate(M, n, o, i, i, B[i] @ dirs[i])
+    Rs, mats, H = assemble(M, P, n, lat)
     light = _light_vertices(lat, n, nv, S, bonds, dirs)
 
     eta = np.diag(np.r_[np.ones(n), -np.ones(n)])
