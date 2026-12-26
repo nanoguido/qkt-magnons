@@ -1,0 +1,31 @@
+# Tutorial 17: the same model from Python. The input file only describes the magnet; api.py does the rest.
+# Owerre, J. Appl. Phys. 120, 043903 (2016), Fig. 2 parameters.
+
+[model]
+name = "Owerre honeycomb ferromagnet"
+S = 0.5
+
+[lattice]
+a1 = [1.7320508075688772, 0.0]      # primitive vectors (nearest-neighbour distance 1)
+a2 = [-0.8660254037844386, 1.5]
+sites = [[0.0, 0.0], [0.0, -1.0]]   # the two sublattices, A and B
+names = ["A", "B"]
+spins = [1, 1]                      # both spins up: a ferromagnet
+
+[[interaction]]                     # nearest neighbours, ferromagnetic
+type = "heisenberg"
+J = -1.0
+shell = 1
+
+[[interaction]]                     # next-nearest neighbours
+type = "heisenberg"
+J = -0.1
+shell = 2
+
+[[interaction]]                     # DMI on the next-nearest-neighbour bonds: opens the gap at K
+type = "dmi"
+D = 0.1
+shell = 2
+
+[field]
+Bz = 0.1                            # Zeeman energy: the gap at Gamma
