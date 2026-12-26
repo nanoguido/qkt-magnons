@@ -103,8 +103,9 @@ class QKTGrid:
             self.V = [np.einsum("ij,...jk->...ik", self.eta, self.bloch_D(self._hop, (a,))) for a in (0, 1)]
         else:
             self.V = [self.Dk(self.K, a) for a in (0, 1)]
-        Sz = model.get("Sz")                                           # no spin charge (e.g. phonons): Q = 0
-        self.Q = np.einsum("ij,jk->ik", self.eta, np.zeros_like(self.eta) if Sz is None else np.asarray(Sz, float))
+        Sz = model.get("Sz")                                           # no spin charge (e.g. phonons): asking for
+        self.has_spin = Sz is not None                                 # a spin observable raises (see Q)
+        self._Q = np.einsum("ij,jk->ik", self.eta, np.zeros_like(self.eta) if Sz is None else np.asarray(Sz, float))
         self.nambu = model.get("nambu", 1.0)
         self.min_gap = np.min(np.where(self.offmask, np.abs(self.Lqp), np.inf))
         n_deg = np.sum(~self.offmask) - np.prod(self.k.shape[:-1]) * self.d
@@ -185,6 +186,15 @@ class QKTGrid:
         elif form != "luttinger":
             raise ValueError("form must be 'luttinger', 'varshney' or 'zeeman'")
         return out
+
+    @property
+    def Q(self):
+        """Spin charge Q = eta S^z.  Raises for models without a spin charge (phonons, quadratic models without a
+        'spin' charge) instead of silently giving zero spin currents."""
+        if not self.has_spin:
+            raise ValueError("this model has no spin charge (e.g. phonons, or a quadratic model without a 'spin' "
+                             "charge): spin observables are not defined; use observable 'heat'")
+        return self._Q
 
     def current(self, X, a, kind="heat"):
         """nambu * sum_k Tr[j_a X]  (heat: j=(1/2){K,V},  spin: j=(1/2){Q,V})."""
@@ -365,7 +375,7 @@ def linear_MM(g, T):
     s = np.sign(g.L)
     r = bose(np.abs(g.L), T)
     kxy = -T * np.sum(s * _c2(r) * Om) * g.meas * g.nambu
-    qn = np.real(np.diagonal(g.to_qp(np.broadcast_to(g.Q, g.K.shape)), axis1=-2, axis2=-1))
+    qn = np.real(np.diagonal(g.to_qp(np.broadcast_to(g._Q, g.K.shape)), axis1=-2, axis2=-1))   # 0 if no spin
     asn = np.sum(qn * s * s * _c1(r) * Om) * g.meas * g.nambu
     return float(kxy), float(asn)
 

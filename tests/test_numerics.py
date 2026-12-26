@@ -20,3 +20,12 @@ def test_kuwabara_nasu_finite_at_low_T():
     g = QKTGrid(config.model_from_config(config.load(os.path.join(EX, "fm_honeycomb.toml"))), N=24)
     for T in (0.5, 1e-3):
         assert all(np.isfinite(v).all() for v in Lit.kuwabara_nasu(g, T).values())
+
+
+def test_spin_observable_of_phonons_raises():
+    import pytest
+    from qinetic import responses as R
+    g = QKTGrid(config.model_from_config(config.load(os.path.join(EX, "phonons_hbn.toml"))), N=12, shift=0.5)
+    R.linear(g, 0.5, "heat")                            # heat is fine
+    with pytest.raises(ValueError, match="no spin charge"):
+        R.linear(g, 0.5, "spin")

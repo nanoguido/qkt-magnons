@@ -22,7 +22,7 @@ def run_bulk(model, cfg, Ts, folder):
     b = cfg["bulk"]
     N = b.get("N", 150)
     N = tuple(int(x) for x in N) if isinstance(N, (list, tuple)) else int(N)          # [N1, N2]
-    obs = b.get("observables", ["heat", "spin"])
+    obs = b.get("observables", ["heat", "spin"] if model.get("Sz") is not None else ["heat"])   # no spin: phonons
     drives = b.get("drives", ["gradient"])
     orders = b.get("orders", [1, 2])
     transport = bool(b.get("transport", True))
