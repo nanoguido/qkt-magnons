@@ -14,5 +14,5 @@ The Q is a Kubo response bubble: a stimulus (wavy line, left) enters the quasipa
 | `qinetic_icon_small_*.svg/png` | simplified icon (thicker strokes, no loop arrows) for 16–32 px favicons |
 
 Colours: green `#22c08a`; dark `#0e1014` / white `#ffffff`; light-theme ink `#14171c`.
-Typeface: Exo 2 Medium Italic (SIL Open Font License); all text is converted to paths.
+Typeface: Exo 2 Medium Italic (SIL Open Font License, `fonts/OFL.txt`); all text is converted to paths. Needs `fontTools`.
 Regenerate with `python ../final.py`.

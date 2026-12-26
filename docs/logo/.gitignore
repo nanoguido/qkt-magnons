@@ -4,3 +4,4 @@
 *.py
 !final.py
 __pycache__/
+!fonts/*.ttf

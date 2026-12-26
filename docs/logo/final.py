@@ -13,13 +13,19 @@ from matplotlib.patches import PathPatch, Circle, Polygon
 from matplotlib.transforms import Affine2D
 
 plt.rcParams["svg.fonttype"] = "path"
-FD = os.environ.get("CLAUDE_JOB_DIR", "/tmp") + "/tmp/fonts"
-EXO = FontProperties(fname=f"{FD}/Exo2-500-it.ttf")
+import tempfile
+from fontTools.ttLib import TTFont
+from fontTools.varLib import instancer
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_TTF = os.path.join(tempfile.gettempdir(), "exo2_medium_italic_qinetic.ttf")       # Medium (500) instance of the OFL variable font
+if not os.path.exists(_TTF):
+    instancer.instantiateVariableFont(TTFont(os.path.join(_HERE, "fonts", "Exo2-Italic-VF.ttf")), {"wght": 500}).save(_TTF)
+EXO = FontProperties(fname=_TTF)
 GREEN = "#22c08a"
 TAG = "Quasiparticle responses — clear, comparable, open."
 TEMAS = {"dark": dict(fg="#ffffff", tag="#b9c0cc", bg="#0e1014"), "light": dict(fg="#14171c", tag="#5a6170", bg="#ffffff")}
 SL = np.tan(np.radians(12)); A_OUT = np.radians(-45)
-OUT = "final"
+OUT = os.path.join(_HERE, "final")
 
 
 def sk(P, c):
@@ -121,4 +127,4 @@ for name in ("qinetic_icon_dark", "qinetic_icon_small_dark", "qinetic_icon_light
     x += 30
 canvas.save(f"{OUT}/_sizes.png")
 a = fig.add_axes([0.03, 0.03, 0.94, 0.12]); a.imshow(mpimg.imread(f"{OUT}/_sizes.png")); a.axis("off")
-fig.savefig("preview_final.png", dpi=110, facecolor=fig.get_facecolor()); print(sorted(os.listdir(OUT)))
+fig.savefig(os.path.join(_HERE, "preview_final.png"), dpi=110, facecolor=fig.get_facecolor()); print(sorted(os.listdir(OUT)))
