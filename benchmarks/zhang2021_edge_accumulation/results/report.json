@@ -1,0 +1,132 @@
+{
+ "passed": true,
+ "checks": [
+  {
+   "check": "ISHE voltage vs Eq. (5), eta_m = 16, eta_e = 16 (w and d scans)",
+   "value": 6.050715484207103e-14,
+   "criterion": "< 1e-9",
+   "passed": true
+  },
+  {
+   "check": "ballistic limit at w = 0.01 lambda_m, eta_m = 16",
+   "value": 0.0018645744782995743,
+   "criterion": "< 3 eta_m w/lambda = 0.48",
+   "passed": true
+  },
+  {
+   "check": "diffusive limit Eq. (6), eta_m = 16",
+   "value": 0.0,
+   "criterion": "< 1e-6",
+   "passed": true
+  },
+  {
+   "check": "ISHE voltage vs Eq. (5), eta_m = 1, eta_e = 1 (w and d scans)",
+   "value": 5.562217353372034e-14,
+   "criterion": "< 1e-9",
+   "passed": true
+  },
+  {
+   "check": "ballistic limit at w = 0.01 lambda_m, eta_m = 1",
+   "value": 0.0013853146739092326,
+   "criterion": "< 3 eta_m w/lambda = 0.03",
+   "passed": true
+  },
+  {
+   "check": "diffusive limit Eq. (6), eta_m = 1",
+   "value": 5.551115123125783e-16,
+   "criterion": "< 1e-6",
+   "passed": true
+  },
+  {
+   "check": "ISHE voltage vs Eq. (5), eta_m = 16, eta_e = 0.5 (w and d scans)",
+   "value": 1.7763568394002505e-15,
+   "criterion": "< 1e-9",
+   "passed": true
+  },
+  {
+   "check": "ballistic limit at w = 0.01 lambda_m, eta_m = 16",
+   "value": 0.03343813240784044,
+   "criterion": "< 3 eta_m w/lambda = 0.48",
+   "passed": true
+  },
+  {
+   "check": "diffusive limit Eq. (6), eta_m = 16",
+   "value": 1.1102230246251565e-16,
+   "criterion": "< 1e-6",
+   "passed": true
+  },
+  {
+   "check": "ISHE voltage vs Eq. (5), eta_m = 0.3, eta_e = 8 (w and d scans)",
+   "value": 1.021849271864994e-12,
+   "criterion": "< 1e-9",
+   "passed": true
+  },
+  {
+   "check": "ballistic limit at w = 0.01 lambda_m, eta_m = 0.3",
+   "value": 7.648275582206043e-05,
+   "criterion": "< 3 eta_m w/lambda = 0.009",
+   "passed": true
+  },
+  {
+   "check": "diffusive limit Eq. (6), eta_m = 0.3",
+   "value": 3.552713678800501e-15,
+   "criterion": "< 1e-6",
+   "passed": true
+  },
+  {
+   "check": "position of the maximum of V(d), eta_m = eta_e = 16, w = 5 lambda_m (d/lambda_e)",
+   "value": 1.349282847673563,
+   "criterion": "reported (Fig. 2: maximum at d ~ lambda_e)",
+   "passed": true
+  },
+  {
+   "check": "open-edge profile vs Eq. (8), w = 5 lambda_m",
+   "value": 1.1102230246251565e-16,
+   "criterion": "< 1e-12",
+   "passed": true
+  },
+  {
+   "check": "edge spin density per layer, d_xT = 0.1 and 1 K/um (hbar/m^2)",
+   "value": [
+    6546016960360.321,
+    65460169603603.21
+   ],
+   "criterion": "overlaps 1e13 ... 1e14 (text)",
+   "passed": true
+  },
+  {
+   "check": "same, against the formula of reference.py",
+   "value": 1.1102230246251565e-16,
+   "criterion": "< 1e-12",
+   "passed": true
+  },
+  {
+   "check": "MnPS3, D2 = 0.21 meV: sign change of alpha^s_xy and V_ISHE (K)",
+   "value": [
+    33.04379561535614
+   ],
+   "criterion": "reported; Shiomi et al.: sign change of the Pt signal between ~15 and ~30 K",
+   "passed": true
+  },
+  {
+   "check": "MnPS3, D2 = 0.21 meV: max |V_ISHE| (V), 1 K/mm, side Pt 55 nm x 4 mm",
+   "value": 1.2792208796700545e-11,
+   "criterion": "reported (Shiomi et al.: at most several tens of nV, top contacts)",
+   "passed": true
+  },
+  {
+   "check": "MnPS3, D2 = 0.3 meV: sign change of alpha^s_xy and V_ISHE (K)",
+   "value": [
+    27.517008858655906
+   ],
+   "criterion": "reported; Shiomi et al.: sign change of the Pt signal between ~15 and ~30 K",
+   "passed": true
+  },
+  {
+   "check": "MnPS3, D2 = 0.3 meV: max |V_ISHE| (V), 1 K/mm, side Pt 55 nm x 4 mm",
+   "value": 2.036145667062893e-11,
+   "criterion": "reported (Shiomi et al.: at most several tens of nV, top contacts)",
+   "passed": true
+  }
+ ]
+}

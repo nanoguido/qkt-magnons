@@ -1,0 +1,41 @@
+{
+ "passed": true,
+ "checks": [
+  {
+   "check": "FM: max |Gamma / closed form - 1|",
+   "value": 0.010338109512047833,
+   "criterion": "< 0.02",
+   "passed": true
+  },
+  {
+   "check": "FM: spread of Gamma / [w coth(w/2T) e^{-2 q_w d}] (Eq. 16 form)",
+   "value": 0.011300730589772767,
+   "criterion": "< 0.02",
+   "passed": true
+  },
+  {
+   "check": "FM: NV axis z, Gamma(+) = Gamma(-)",
+   "value": 0.0,
+   "criterion": "< 1e-10",
+   "passed": true
+  },
+  {
+   "check": "FM: qubit rate / Eq. (16) / (4 pi n_s a^2)",
+   "value": 0.010338109512048277,
+   "criterion": "< 0.02 (convention factor, README)",
+   "passed": true
+  },
+  {
+   "check": "AFM (q_w d >= 0.3, f <= 40 GHz): max |Gamma / closed - 1|",
+   "value": 0.026731555646662075,
+   "criterion": "< 0.03",
+   "passed": true
+  },
+  {
+   "check": "AFM: spread of Gamma / [w^4 coth(w/2T) e^{-2 q_w d}]",
+   "value": 0.027701954527702743,
+   "criterion": "< 0.04",
+   "passed": true
+  }
+ ]
+}

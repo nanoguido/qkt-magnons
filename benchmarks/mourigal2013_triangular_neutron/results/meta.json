@@ -1,0 +1,95 @@
+{
+ "qktmag_version": "0.5.0",
+ "git_commit": "e83133dc6265b01a691e9a23e4c39f74c23eab37",
+ "git_dirty": false,
+ "python": "3.12.16",
+ "numpy": "2.3.5",
+ "scipy": "1.18.1",
+ "host": "iffcluster0807",
+ "slurm": {
+  "SLURM_JOB_ID": "804970",
+  "SLURM_ARRAY_TASK_ID": "7",
+  "SLURM_JOB_PARTITION": "viti",
+  "SLURM_JOB_NODELIST": "iffcluster0807",
+  "SLURM_CPUS_PER_TASK": "12"
+ },
+ "date": "2026-12-25T18:38:47",
+ "inputs": {
+  "model": {
+   "model": {
+    "name": "triangular Heisenberg AFM, 120-degree order",
+    "S": 0.5
+   },
+   "lattice": {
+    "a1": [
+     1.5,
+     0.8660254037844386
+    ],
+    "a2": [
+     0.0,
+     1.7320508075688772
+    ],
+    "sites": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      1.0,
+      0.0
+     ],
+     [
+      0.5,
+      0.8660254037844386
+     ]
+    ],
+    "angles": [
+     [
+      90,
+      0
+     ],
+     [
+      90,
+      240
+     ],
+     [
+      90,
+      120
+     ]
+    ]
+   },
+   "interaction": [
+    {
+     "type": "heisenberg",
+     "J": 1.0,
+     "shell": 1
+    }
+   ]
+  },
+  "N": [
+   30,
+   60,
+   120,
+   240
+  ],
+  "path": [
+   [
+    0.001,
+    0.001
+   ],
+   [
+    4.189790204786391,
+    0.001
+   ],
+   [
+    3.141592653589793,
+    1.8137993642342178
+   ],
+   [
+    0.001,
+    0.001
+   ]
+  ],
+  "fwhm": 0.05
+ }
+}

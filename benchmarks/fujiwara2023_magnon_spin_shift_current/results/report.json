@@ -1,0 +1,113 @@
+{
+ "passed": false,
+ "checks": [
+  {
+   "check": "same k points: max |J_pkg / Eq.19 - 1|, gamma = 0.02",
+   "value": 8.322231792590173e-13,
+   "criterion": "< 1e-9",
+   "passed": true
+  },
+  {
+   "check": "fine 1D reference: max |J_pkg / Eq.19 - 1|, gamma = 0.02, N = 1600, w < w_max - 0.1",
+   "value": 5.259779196509218e-05,
+   "criterion": "< 5e-3",
+   "passed": true
+  },
+  {
+   "check": "same k points: max |J_pkg / Eq.19 - 1|, gamma = 0.01",
+   "value": 5.828448834677147e-12,
+   "criterion": "< 1e-9",
+   "passed": true
+  },
+  {
+   "check": "fine 1D reference: max |J_pkg / Eq.19 - 1|, gamma = 0.01, N = 1600, w < w_max - 0.1",
+   "value": 5.403465773978766e-05,
+   "criterion": "< 5e-3",
+   "passed": true
+  },
+  {
+   "check": "same k points: max |J_pkg / Eq.19 - 1|, gamma = 0.005",
+   "value": 4.8438364430580805e-11,
+   "criterion": "< 1e-9",
+   "passed": true
+  },
+  {
+   "check": "fine 1D reference: max |J_pkg / Eq.19 - 1|, gamma = 0.005, N = 1600, w < w_max - 0.1",
+   "value": 0.0002886090997764601,
+   "criterion": "< 5e-3",
+   "passed": true
+  },
+  {
+   "check": "max |J_pkg(gamma -> 0) / Eq.33 - 1|, 0.2 < w < w_max - 0.15",
+   "value": 0.03945140492219701,
+   "criterion": "< 2e-2",
+   "passed": false
+  },
+  {
+   "check": "sign of J_pkg equals the sign of Eq. 33 (same current convention, Eq. 17)",
+   "value": 1.0,
+   "criterion": "1",
+   "passed": true
+  },
+  {
+   "check": "max |J_injection| / max |J|",
+   "value": 2.6168997879349227e-12,
+   "criterion": "< 1e-9",
+   "passed": true
+  },
+  {
+   "check": "max |J_y| / max |J_x|",
+   "value": 0.0,
+   "criterion": "< 1e-12",
+   "passed": true
+  },
+  {
+   "check": "max |J(N=1200) / J(N=1600) - 1|, gamma = 0.005",
+   "value": 0.0023573190170740332,
+   "criterion": "< 5e-3",
+   "passed": true
+  },
+  {
+   "check": "selection rule: odd under (dJ, dPi) -> -(dJ, dPi)",
+   "value": 1.7001688521081162e-13,
+   "criterion": "< 1e-9",
+   "passed": true
+  },
+  {
+   "check": "selection rule: zero for dJ = dPi = 0 (centrosymmetric)",
+   "value": 1.0459285526918772e-16,
+   "criterion": "< 1e-9",
+   "passed": true
+  },
+  {
+   "check": "selection rule: zero for Pi proportional to J",
+   "value": 5.216854351676534e-16,
+   "criterion": "< 1e-9",
+   "passed": true
+  },
+  {
+   "check": "selection rule: zero for E along y",
+   "value": 0.0,
+   "criterion": "< 1e-9",
+   "passed": true
+  },
+  {
+   "check": "Fig. 3(b), delta = 0.1, 0.2 < w < 1.5: |Eq.23 broadened / Eq.33 - 1| (the figure: close to delta = 0)",
+   "value": 0.4439751885271108,
+   "criterion": "< 0.4",
+   "passed": false
+  },
+  {
+   "check": "same for Eq. 19 as printed (delta2 = 2 delta): not what the figure shows",
+   "value": 48.091943157400266,
+   "criterion": "> 1",
+   "passed": true
+  },
+  {
+   "check": "Fig. 3(b), delta = 0.1: position of the minimum of Eq. 23 broadened (figure: ~1.9)",
+   "value": 1.9,
+   "criterion": "1.8 - 1.96",
+   "passed": true
+  }
+ ]
+}

@@ -1,0 +1,51 @@
+{
+ "qktmag_version": "0.5.0",
+ "git_commit": "e83133dc6265b01a691e9a23e4c39f74c23eab37",
+ "git_dirty": false,
+ "python": "3.12.16",
+ "numpy": "2.3.5",
+ "scipy": "1.18.1",
+ "host": "iffcluster0803",
+ "slurm": {
+  "SLURM_JOB_ID": "804968",
+  "SLURM_ARRAY_TASK_ID": "5",
+  "SLURM_JOB_PARTITION": "viti",
+  "SLURM_JOB_NODELIST": "iffcluster0803",
+  "SLURM_CPUS_PER_TASK": "12"
+ },
+ "date": "2026-12-25T18:38:00",
+ "inputs": {
+  "parameters": {
+   "SIGMA_M": 500000.0,
+   "LAMBDA_M": 9.4e-06,
+   "G_S": 9600000000000.0,
+   "SIGMA_PT": 2000000.0,
+   "LAMBDA_S": 1.5e-09,
+   "THETA": 0.11,
+   "T0": 300.0
+  },
+  "geometry": {
+   "A": {
+    "width": 1.4e-07,
+    "thickness": 1.35e-08,
+    "t_yig": 2e-07,
+    "d": [
+     2e-07,
+     5e-06
+    ]
+   },
+   "B": {
+    "width": 3e-07,
+    "thickness": 7e-09,
+    "t_yig": 2.1e-07,
+    "d": [
+     2e-06,
+     4.25e-05
+    ]
+   }
+  },
+  "L_300K": 16470.520742519682,
+  "tau": 1e-13,
+  "grid": "lateral: nz = 16, hmin = min(w, t_YIG)/6, ratio 1.15; refined x2"
+ }
+}

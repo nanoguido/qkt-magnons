@@ -1,0 +1,53 @@
+{
+ "passed": true,
+ "checks": [
+  {
+   "check": "phase law: max |S(phi)/S(pi) - (-sin^2(phi/2) e^{i phi})|",
+   "value": 3.873204600750592e-08,
+   "criterion": "< 1e-3",
+   "passed": true
+  },
+  {
+   "check": "exponent of Delta T_perp(2w) vs Delta T_par(w)",
+   "value": 1.9999999999999996,
+   "criterion": "2 +- 1e-3",
+   "passed": true
+  },
+  {
+   "check": "exponent of Delta T_perp(2w)/Delta T_par(w)^2 vs l (W/l^2 law)",
+   "value": -2.0000042467970975,
+   "criterion": "-2 +- 0.05",
+   "passed": true
+  },
+  {
+   "check": "bar orientation: theta part / 3 theta part of Delta T_perp(2w)",
+   "value": 1.4047117914568895e-07,
+   "criterion": "< max(1e-3, 5 x grid anisotropy of K = 4.6e-08) (C3)",
+   "passed": true
+  },
+  {
+   "check": "linear Hall bar: Delta T_perp/Delta T_par vs (W/l) K_xy/K_yy",
+   "value": 9.117663957169952e-09,
+   "criterion": "< 1e-3",
+   "passed": true
+  },
+  {
+   "check": "quasi-static: omega L^2 c/K",
+   "value": 0.01940110035212736,
+   "criterion": "< 0.1",
+   "passed": true
+  },
+  {
+   "check": "quasi-static: |signal with heat capacity / without - 1|",
+   "value": 0.0015534396135276575,
+   "criterion": "< 0.05",
+   "passed": true
+  },
+  {
+   "check": "Delta T_perp(2w) for Delta T_par(w) = 1 K, l = 40 um, 30 K (K)",
+   "value": 8.742580302756157e-08,
+   "criterion": "reported (prediction)",
+   "passed": true
+  }
+ ]
+}

@@ -1,0 +1,101 @@
+{
+ "passed": true,
+ "checks": [
+  {
+   "check": "mu_s geometry B at 100 uA (uV)",
+   "value": 7.710749210291809,
+   "criterion": "7.7 uV (Sec. III B 2), within 1 %",
+   "passed": true
+  },
+  {
+   "check": "mu_s geometry A at 100 uA (uV)",
+   "value": 8.728004221689128,
+   "criterion": "9.6 uV quoted; Eq. 20 with Table III gives 8.7 (documented), within 15 %",
+   "passed": true
+  },
+  {
+   "check": "g_s / g_mix, Eq. 10 at 300 K",
+   "value": 0.0575186062824203,
+   "criterion": "0.06 (Sec. II C)",
+   "passed": true
+  },
+  {
+   "check": "SMR from Eq. 14 with g_mix = 1.6e14",
+   "value": 0.00026008663157357683,
+   "criterion": "2.6e-4 (Fig. 4), within 3 %",
+   "passed": true
+  },
+  {
+   "check": "eta_s saturation, Eq. 25 (d -> 0)",
+   "value": 0.0035742653980063315,
+   "criterion": "4e-3 (text, one digit), within 15 %",
+   "passed": true
+  },
+  {
+   "check": "1D: log-log slope for 1 < d < 3 um",
+   "value": -0.9556582657325535,
+   "criterion": "-1 (diffusive, Fig. 3), within 0.1 (interface: 2 sigma_m / g_s = 0.1 um)",
+   "passed": true
+  },
+  {
+   "check": "1D: decay length for d > 40 um (um)",
+   "value": 9.3998787289686,
+   "criterion": "l_m = 9.4 um, within 1 %",
+   "passed": true
+  },
+  {
+   "check": "1D: eta(f = 1) / eta(f = 1/2), median",
+   "value": 0.5001634355078804,
+   "criterion": "~ 1/2: mu_s ~ 1/f (factor-2 reading of the Pt spin conductance, README)",
+   "passed": true
+  },
+  {
+   "check": "lateral B: Nat. Phys. fit decay length (um)",
+   "value": 9.478343687110108,
+   "criterion": "9.4 um input, within 3 %",
+   "passed": true
+  },
+  {
+   "check": "lateral A: log-log slope d = 1.5 - 5 um",
+   "value": -0.9578297214193728,
+   "criterion": "~ -1 (1/d fit of Fig. 7a), within 0.15",
+   "passed": true
+  },
+  {
+   "check": "lateral A: grid refinement x2, max change",
+   "value": 0.012242559450057255,
+   "criterion": "< 2 %",
+   "passed": true
+  },
+  {
+   "check": "Onsager R(A->B) / R(B->A) - 1",
+   "value": 3.070876886113183e-13,
+   "criterion": "< 1e-9",
+   "passed": true
+  },
+  {
+   "check": "thermal sign-change distance vs t_YIG (g_heater = 1e11)",
+   "value": [
+    0.31369488593333394,
+    0.5142983789113414,
+    1.514632012338943,
+    3.206657746720233,
+    5.579327563367575
+   ],
+   "criterion": "grows with thickness (Shan et al. 2016, trend only)",
+   "passed": true
+  },
+  {
+   "check": "thermal sign change with the CPBDW g_s (9.6e12)",
+   "value": [
+    NaN,
+    NaN,
+    NaN,
+    NaN,
+    NaN
+   ],
+   "criterion": "reported (none = nan): see README, open question",
+   "passed": true
+  }
+ ]
+}

@@ -1,0 +1,70 @@
+{
+ "qktmag_version": "0.5.0",
+ "git_commit": "e83133dc6265b01a691e9a23e4c39f74c23eab37",
+ "git_dirty": false,
+ "python": "3.12.16",
+ "numpy": "2.3.5",
+ "scipy": "1.18.1",
+ "host": "iffcluster0807",
+ "slurm": {
+  "SLURM_JOB_ID": "804971",
+  "SLURM_ARRAY_TASK_ID": "8",
+  "SLURM_JOB_PARTITION": "viti",
+  "SLURM_JOB_NODELIST": "iffcluster0807",
+  "SLURM_CPUS_PER_TASK": "12"
+ },
+ "date": "2026-12-25T18:39:37",
+ "inputs": {
+  "model": {
+   "model": {
+    "name": "honeycomb FM below a spin qubit",
+    "S": 0.5,
+    "bdg": true
+   },
+   "lattice": {
+    "type": "honeycomb",
+    "a": 4.0,
+    "spins": [
+     1,
+     1
+    ]
+   },
+   "interaction": [
+    {
+     "type": "heisenberg",
+     "J": -1.0,
+     "shell": 1
+    }
+   ]
+  },
+  "f_fm": [
+   1000000000.0,
+   2000000000.0,
+   4000000000.0,
+   8000000000.0
+  ],
+  "f_afm": [
+   10000000000.0,
+   20000000000.0,
+   40000000000.0,
+   80000000000.0
+  ],
+  "h": [
+   1e-09,
+   2e-09,
+   4e-09,
+   8e-09
+  ],
+  "T_fm": [
+   0.1,
+   4.0,
+   300.0
+  ],
+  "T_afm": [
+   4.0,
+   300.0
+  ],
+  "linewidth": "0.005 h f (Lorentzian FWHM)",
+  "nv_axis": "z"
+ }
+}

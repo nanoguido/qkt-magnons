@@ -1,0 +1,51 @@
+{
+ "passed": false,
+ "checks": [
+  {
+   "check": "B1m, A = 0.0 meV (Table I: 0.416)",
+   "value": 0.41597290039062496,
+   "criterion": "|diff| < 2e-3 meV",
+   "passed": true
+  },
+  {
+   "check": "B2m, A = 0.0 meV (Table I: 23.107)",
+   "value": 23.10791015625,
+   "criterion": "|diff| < 2e-3 meV",
+   "passed": true
+  },
+  {
+   "check": "B1m, A = 0.1 meV (Table I: 2.202)",
+   "value": 2.202923583984375,
+   "criterion": "|diff| < 2e-3 meV",
+   "passed": true
+  },
+  {
+   "check": "B2m, A = 0.1 meV (Table I: 22.86)",
+   "value": 22.85986328125,
+   "criterion": "|diff| < 2e-3 meV",
+   "passed": true
+  },
+  {
+   "check": "topological transition B2t (Table I: 1.901)",
+   "value": 2.41249625,
+   "criterion": "|diff| < 0.05 meV",
+   "passed": false
+  },
+  {
+   "check": "topological transition B3t (Table I: 13.368)",
+   "value": 13.336934384765627,
+   "criterion": "|diff| < 0.05 meV",
+   "passed": true
+  },
+  {
+   "check": "Chern numbers of the lower band, A = 0 (set)",
+   "value": [
+    -1.0,
+    0.0,
+    1.0
+   ],
+   "criterion": "subset of {-1, 0, +1} (text)",
+   "passed": true
+  }
+ ]
+}

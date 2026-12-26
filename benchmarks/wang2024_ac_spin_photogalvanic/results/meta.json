@@ -1,0 +1,130 @@
+{
+ "qktmag_version": "0.5.0",
+ "git_commit": "e83133dc6265b01a691e9a23e4c39f74c23eab37",
+ "git_dirty": false,
+ "python": "3.12.16",
+ "numpy": "2.3.5",
+ "scipy": "1.18.1",
+ "host": "iffcluster0806",
+ "slurm": {
+  "SLURM_JOB_ID": "804967",
+  "SLURM_ARRAY_TASK_ID": "4",
+  "SLURM_JOB_PARTITION": "viti",
+  "SLURM_JOB_NODELIST": "iffcluster0806",
+  "SLURM_CPUS_PER_TASK": "12"
+ },
+ "date": "2026-12-25T18:55:12",
+ "inputs": {
+  "model": {
+   "model": {
+    "name": "breathing kagome FM (Wang-Zhu-Su), delta = 0.03, eta = 2",
+    "S": 1.0
+   },
+   "lattice": {
+    "a1": [
+     2.0,
+     0.0
+    ],
+    "a2": [
+     1.0,
+     1.7320508075688772
+    ],
+    "sites": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      1.03,
+      0.0
+     ],
+     [
+      0.515,
+      0.8920061658979718
+     ]
+    ],
+    "spins": [
+     1,
+     1,
+     1
+    ]
+   },
+   "interaction": [
+    {
+     "type": "heisenberg",
+     "J": -0.8960769515458674,
+     "shell": 2
+    },
+    {
+     "type": "heisenberg",
+     "J": -1.1039230484541327,
+     "shell": 1
+    },
+    {
+     "type": "dmi",
+     "D": 0.2688230854637602,
+     "shell": 2
+    },
+    {
+     "type": "dmi",
+     "D": 0.3311769145362398,
+     "shell": 1
+    }
+   ]
+  },
+  "params": {
+   "J": 1.0,
+   "D": 0.3,
+   "eta": 2.0,
+   "hbar_omega": 0.15,
+   "T_K": 50.0,
+   "alpha": 0.01
+  },
+  "gammas": [
+   0.04,
+   0.02,
+   0.01
+  ],
+  "N_main": 600,
+  "N_conv": 900,
+  "deltas": [
+   0.0,
+   0.0025,
+   0.005,
+   0.0075,
+   0.01,
+   0.0125,
+   0.015,
+   0.0175,
+   0.02,
+   0.0225,
+   0.025,
+   0.0275,
+   0.03,
+   0.0325,
+   0.035,
+   0.0375,
+   0.04,
+   0.0425,
+   0.045,
+   0.0475,
+   0.05,
+   0.0525,
+   0.055,
+   0.0575,
+   0.06,
+   0.0625,
+   0.065,
+   0.0675,
+   0.07,
+   0.0725,
+   0.075,
+   0.0775,
+   0.08
+  ],
+  "coupling": "ac (default), E along x",
+  "columns": "total_x, inj_x, coh_x, vertex_x, total_y",
+  "pol_columns": "L0_x, L0_y, L2c_x, L2c_y, L2s_x, L2s_y, C_x, C_y",
+  "magnitude_columns": "amplitude, j2D (J/m), j3D (J/m^2), sigma (C^2/J)"
+ }
+}

@@ -1,0 +1,53 @@
+{
+ "passed": true,
+ "checks": [
+  {
+   "check": "energies vs 4JS sqrt(1-g^2)",
+   "value": 2.72629141484515e-14,
+   "criterion": "< 1e-12",
+   "passed": true
+  },
+  {
+   "check": "S^xx vs (S/2) sqrt((1-g)/(1+g)), relative",
+   "value": 8.189005029635155e-13,
+   "criterion": "< 1e-11",
+   "passed": true
+  },
+  {
+   "check": "S^yy vs (S/2) sqrt((1-g)/(1+g)), relative",
+   "value": 8.195666367782906e-13,
+   "criterion": "< 1e-11",
+   "passed": true
+  },
+  {
+   "check": "one-magnon S^zz",
+   "value": 0.0,
+   "criterion": "= 0",
+   "passed": true
+  },
+  {
+   "check": "first moment vs 2JS^2(1-g)",
+   "value": 4.440892098500626e-15,
+   "criterion": "< 1e-12",
+   "passed": true
+  },
+  {
+   "check": "Delta S extrapolated vs quadrature",
+   "value": 6.125873780460367e-09,
+   "criterion": "< 1e-5",
+   "passed": true
+  },
+  {
+   "check": "Delta S vs Anderson 0.197",
+   "value": 0.19660197096879903,
+   "criterion": "|. - 0.197| < 1e-3",
+   "passed": true
+  },
+  {
+   "check": "sum rule S(1+2<n>), T = 0, 0.5, 1",
+   "value": 6.838973831690964e-14,
+   "criterion": "< 1e-12",
+   "passed": true
+  }
+ ]
+}

@@ -1,0 +1,53 @@
+{
+ "passed": true,
+ "checks": [
+  {
+   "check": "PtDetector.pumping_voltage / Eq. (4), g_r = 1e16 ... 1e21 m^-2",
+   "value": 4.440892098500626e-16,
+   "criterion": "< 1e-12",
+   "passed": true
+  },
+  {
+   "check": "Eq. (4) inverted at V = 25 nV gives back g_r = 2.86e18",
+   "value": 2.220446049250313e-16,
+   "criterion": "< 1e-10",
+   "passed": true
+  },
+  {
+   "check": "lead distance implied by V = 25 nV and g_r = 2.86e18 (not printed in the main text), m",
+   "value": 0.00010084825595689455,
+   "criterion": "1e-5 ... 1e-2 (a sample-size length)",
+   "passed": true
+  },
+  {
+   "check": "H_A/H_E from their LL fields (0.82/47.05) vs the quoted 1.8 %",
+   "value": 0.01742826780021254,
+   "criterion": "0.017 - 0.019",
+   "passed": true
+  },
+  {
+   "check": "g_r per (001) cell area a^2 in e^2/h (quoted ~0.66)",
+   "value": 0.6791392894000001,
+   "criterion": "0.6 - 0.72",
+   "passed": true
+  },
+  {
+   "check": "back-flow parameter G_s r_N (Eq. 4 denominator ratio)",
+   "value": 0.08700999196280627,
+   "criterion": "recorded",
+   "passed": true
+  },
+  {
+   "check": "Fujiwara et al. estimate (E = 1e4 V/cm) / measured pumped spin current",
+   "value": 22.94413078820051,
+   "criterion": "recorded",
+   "passed": true
+  },
+  {
+   "check": "AC-phase photocurrent with the same microwave field / measured pumped current",
+   "value": 1.9521361361242874e-15,
+   "criterion": "< 1e-10",
+   "passed": true
+  }
+ ]
+}

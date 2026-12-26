@@ -1,0 +1,65 @@
+{
+ "passed": true,
+ "checks": [
+  {
+   "check": "max |ours / (Eq.15 / 2) - 1|, D = 0.05, T >= 0.03",
+   "value": 2.1683858044685422e-06,
+   "criterion": "< 1e-3",
+   "passed": true
+  },
+  {
+   "check": "low-T exponent, D = 0.05",
+   "value": 4.012223013896959,
+   "criterion": "4 +- 0.1 (Eq. 17)",
+   "passed": true
+  },
+  {
+   "check": "max |ours / (Eq.15 / 2) - 1|, D = 0.1, T >= 0.03",
+   "value": 4.078199274282213e-06,
+   "criterion": "< 1e-3",
+   "passed": true
+  },
+  {
+   "check": "low-T exponent, D = 0.1",
+   "value": 4.012310531768668,
+   "criterion": "4 +- 0.1 (Eq. 17)",
+   "passed": true
+  },
+  {
+   "check": "max |ours / (Eq.15 / 2) - 1|, D = 0.2, T >= 0.03",
+   "value": 8.548154866172553e-07,
+   "criterion": "< 1e-3",
+   "passed": true
+  },
+  {
+   "check": "low-T exponent, D = 0.2",
+   "value": 4.012417193392794,
+   "criterion": "4 +- 0.1 (Eq. 17)",
+   "passed": true
+  },
+  {
+   "check": "band error, D = 0.1",
+   "value": 8.978234822265563e-14,
+   "criterion": "< 1e-10",
+   "passed": true
+  },
+  {
+   "check": "Berry curvature error, D = 0.1",
+   "value": 8.158751452214119e-14,
+   "criterion": "< 1e-10",
+   "passed": true
+  },
+  {
+   "check": "band error, D = 0.2",
+   "value": 8.978234822265563e-14,
+   "criterion": "< 1e-10",
+   "passed": true
+  },
+  {
+   "check": "Berry curvature error, D = 0.2",
+   "value": 1.242200786677472e-13,
+   "criterion": "< 1e-10",
+   "passed": true
+  }
+ ]
+}

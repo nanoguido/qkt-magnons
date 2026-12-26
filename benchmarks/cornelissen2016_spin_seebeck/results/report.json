@@ -1,0 +1,155 @@
+{
+ "passed": true,
+ "checks": [
+  {
+   "check": "exact 1D vs Eq. 30 (x tanh(t/2l_s) of the finite Pt film), max rel. dev.",
+   "value": 2.570028634352184e-10,
+   "criterion": "< 1e-3 (remaining: tanh(t/l_s) in G_N)",
+   "passed": true
+  },
+  {
+   "check": "saturation sigma_SSE (uV/K)",
+   "value": 0.44926282055710476,
+   "criterion": "0.1 - 1 uV/K (text)",
+   "passed": true
+  },
+  {
+   "check": "Eq. 32 transparent saturation (uV/K)",
+   "value": 0.45293932097434064,
+   "criterion": "equals saturation within 2 % (g_s l_m >> sigma_m for Table II)",
+   "passed": true
+  },
+  {
+   "check": "d / l_m at half saturation",
+   "value": 1.3168556305867098,
+   "criterion": "order 1: saturation on the scale l_m (Fig. 11)",
+   "passed": true
+  },
+  {
+   "check": "opaque limit (g_s = 1e8): saturation / Eq. 31",
+   "value": 0.9981233783297481,
+   "criterion": "1 within 1 %",
+   "passed": true
+  },
+  {
+   "check": "thin film power law (d << l_m)",
+   "value": 1.9999357534732203,
+   "criterion": "2 (sigma_SSE ~ d^2)",
+   "passed": true
+  },
+  {
+   "check": "FM: sigma_SSE(-M) / sigma_SSE(+M)",
+   "value": 0.0,
+   "criterion": "-1 (odd in M), dev < 1e-10",
+   "passed": true
+  },
+  {
+   "check": "FM: sigma_SSE grows with T (30 -> 300 K)",
+   "value": 2.1660040524696633,
+   "criterion": "> 1",
+   "passed": true
+  },
+  {
+   "check": "AFM 10 K: L(B = 0) / max|L|",
+   "value": 3.805669198692856e-16,
+   "criterion": "0 (symmetry)",
+   "passed": true
+  },
+  {
+   "check": "AFM 10 K: |L| increases towards the spin-flop",
+   "value": 1.0,
+   "criterion": "1 (lower mode softens: gap = gap0 - B)",
+   "passed": true
+  },
+  {
+   "check": "AFM 10 K: gap0 - B in the collinear phase (meV)",
+   "value": 9.289791158550997e-14,
+   "criterion": "< 1e-6",
+   "passed": true
+  },
+  {
+   "check": "AFM 10 K: fields flagged as canted (spin not conserved)",
+   "value": [
+    0.7,
+    0.75,
+    0.8,
+    0.82,
+    0.84,
+    0.86,
+    0.9,
+    1.0,
+    1.2
+   ],
+   "criterion": "the fields above the spin-flop (reported)",
+   "passed": true
+  },
+  {
+   "check": "AFM 20 K: L(B = 0) / max|L|",
+   "value": 3.4743129838342913e-16,
+   "criterion": "0 (symmetry)",
+   "passed": true
+  },
+  {
+   "check": "AFM 20 K: |L| increases towards the spin-flop",
+   "value": 1.0,
+   "criterion": "1 (lower mode softens: gap = gap0 - B)",
+   "passed": true
+  },
+  {
+   "check": "AFM 20 K: gap0 - B in the collinear phase (meV)",
+   "value": 9.289791158550997e-14,
+   "criterion": "< 1e-6",
+   "passed": true
+  },
+  {
+   "check": "AFM 20 K: fields flagged as canted (spin not conserved)",
+   "value": [
+    0.7,
+    0.75,
+    0.8,
+    0.82,
+    0.84,
+    0.86,
+    0.9,
+    1.0,
+    1.2
+   ],
+   "criterion": "the fields above the spin-flop (reported)",
+   "passed": true
+  },
+  {
+   "check": "AFM 40 K: L(B = 0) / max|L|",
+   "value": 1.8344051616182846e-16,
+   "criterion": "0 (symmetry)",
+   "passed": true
+  },
+  {
+   "check": "AFM 40 K: |L| increases towards the spin-flop",
+   "value": 1.0,
+   "criterion": "1 (lower mode softens: gap = gap0 - B)",
+   "passed": true
+  },
+  {
+   "check": "AFM 40 K: gap0 - B in the collinear phase (meV)",
+   "value": 9.289791158550997e-14,
+   "criterion": "< 1e-6",
+   "passed": true
+  },
+  {
+   "check": "AFM 40 K: fields flagged as canted (spin not conserved)",
+   "value": [
+    0.7,
+    0.75,
+    0.8,
+    0.82,
+    0.84,
+    0.86,
+    0.9,
+    1.0,
+    1.2
+   ],
+   "criterion": "the fields above the spin-flop (reported)",
+   "passed": true
+  }
+ ]
+}

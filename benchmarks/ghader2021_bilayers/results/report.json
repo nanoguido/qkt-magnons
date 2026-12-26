@@ -1,0 +1,365 @@
+{
+ "passed": true,
+ "checks": [
+  {
+   "check": "bands: max |pkg - paper matrix| over 9 parameter sets ([layers] or explicit)",
+   "value": 5.3290705182007514e-14,
+   "criterion": "< 1e-10",
+   "passed": true
+  },
+  {
+   "check": "bands: max |explicit-bond model - paper matrix|",
+   "value": 5.3290705182007514e-14,
+   "criterion": "< 1e-10",
+   "passed": true
+  },
+  {
+   "check": "bands with D_pkg = +D (wrong sign), cases with D and U",
+   "value": 0.2282597459461706,
+   "criterion": "> 0.05 (the DMI sign is fixed by the spectra)",
+   "passed": true
+  },
+  {
+   "check": "Berry curvature: max relative |pkg - Kubo on paper matrix|",
+   "value": 5.0330736044167374e-11,
+   "criterion": "< 1e-7",
+   "passed": true
+  },
+  {
+   "check": "paper matrices are sigma3-pseudo-Hermitian (FM, LAFM AB)",
+   "value": 0.0,
+   "criterion": "< 1e-14",
+   "passed": true
+  },
+  {
+   "check": "FM AB, corrected interlayer blocks: Goldstone mode at A = U = K = D = 0",
+   "value": 4.245031021338502e-16,
+   "criterion": "< 1e-10",
+   "passed": true
+  },
+  {
+   "check": "FM AB, interlayer blocks as printed: lowest band at Gamma (no Goldstone mode)",
+   "value": 0.014962686336267602,
+   "criterion": "> 1e-3 (printed F12/F21 swapped, README)",
+   "passed": true
+  },
+  {
+   "check": "Fig. 2a: bands at Gamma, K, M vs values read from the plot",
+   "value": 0.06611067135608018,
+   "criterion": "< 0.1 (reading)",
+   "passed": true
+  },
+  {
+   "check": "Fig. 3a: bands at Gamma, K, M vs values read from the plot",
+   "value": 0.04986739538563967,
+   "criterion": "< 0.1 (reading)",
+   "passed": true
+  },
+  {
+   "check": "Chern FM K model, K = 2J, Jp = 0.3J (Fig. 2a): package eigenvectors (FHS) and reference = paper [0, -2, 0, 2]",
+   "value": 6.661338147750939e-15,
+   "criterion": "< 0.05",
+   "passed": true
+  },
+  {
+   "check": "Chern FM D model, D = 0.1J, Jp = 0.3J: package eigenvectors (FHS) and reference = paper [0, -2, 0, 2]",
+   "value": 1.2878587085651816e-14,
+   "criterion": "< 0.05",
+   "passed": true
+  },
+  {
+   "check": "Chern FM K + D model, K = 2J, D = 0.1J, Jp = 0.3J: package eigenvectors (FHS) and reference = paper [0, -2, 0, 2]",
+   "value": 1.9095836023552692e-14,
+   "criterion": "< 0.05",
+   "passed": true
+  },
+  {
+   "check": "Chern Fig. 2b I: U = 0.02, K = 2.5: package eigenvectors (FHS) and reference = paper [0, -2, 0, 2]",
+   "value": 2.930988785010413e-14,
+   "criterion": "< 0.05",
+   "passed": true
+  },
+  {
+   "check": "Chern Fig. 2b II: U = 0.11, K = 2.5: package eigenvectors (FHS) and reference = paper [0, -2, 1, 1]",
+   "value": 3.175237850427948e-14,
+   "criterion": "< 0.05",
+   "passed": true
+  },
+  {
+   "check": "Chern Fig. 2b III: U = 0.22, K = 2.9: package eigenvectors (FHS) and reference = paper [-1, -1, 1, 1]",
+   "value": 2.0650148258027912e-14,
+   "criterion": "< 0.05",
+   "passed": true
+  },
+  {
+   "check": "Chern Fig. 2b IV: U = 0.4, K = 2.4: package eigenvectors (FHS) and reference = paper [-1, 1, -1, 1]",
+   "value": 2.708944180085382e-14,
+   "criterion": "< 0.05",
+   "passed": true
+  },
+  {
+   "check": "Chern Fig. 2b V: U = 0.2, K = 1.6: package eigenvectors (FHS) and reference = paper [0, 0, -1, 1]",
+   "value": 1.887379141862766e-14,
+   "criterion": "< 0.05",
+   "passed": true
+  },
+  {
+   "check": "Chern Fig. 2b VI: U = 0.3, K = 0.6: package eigenvectors (FHS) and reference = paper [0, 0, 0, 0]",
+   "value": 1.2904234568547889e-14,
+   "criterion": "< 0.05",
+   "passed": true
+  },
+  {
+   "check": "Chern Fig. 2b VI (Fig. 2c): U = 0.25, K = 0.58: package eigenvectors (FHS) and reference = paper [0, 0, 0, 0]",
+   "value": 1.0575244548425017e-14,
+   "criterion": "< 0.05",
+   "passed": true
+  },
+  {
+   "check": "Chern Fig. 2b VI (Fig. 2d): U = 0.25, K = 0.2: package eigenvectors (FHS) and reference = paper [0, 0, 0, 0]",
+   "value": 5.5922969040380105e-15,
+   "criterion": "< 0.05",
+   "passed": true
+  },
+  {
+   "check": "Chern Fig. 4a I: U = 0.03, K = 2.8: package eigenvectors (FHS) and reference = paper [-1, 1, 1, -1]",
+   "value": 1.7319479184152442e-14,
+   "criterion": "< 0.05",
+   "passed": true
+  },
+  {
+   "check": "Chern Fig. 4a II: U = 0.3, K = 2.9: package eigenvectors (FHS) and reference = paper [-1, 2, 0, -1]",
+   "value": 2.398081733190338e-14,
+   "criterion": "< 0.05",
+   "passed": true
+  },
+  {
+   "check": "Chern Fig. 4a III: U = 0.42, K = 2.3: package eigenvectors (FHS) and reference = paper [-1, -1, 3, -1]",
+   "value": 1.1546319456101628e-14,
+   "criterion": "< 0.05",
+   "passed": true
+  },
+  {
+   "check": "Chern Fig. 4a V: U = 0.4, K = 1.2: package eigenvectors (FHS) and reference = paper [0, -2, 2, 0]",
+   "value": 1.84297022087776e-14,
+   "criterion": "< 0.05",
+   "passed": true
+  },
+  {
+   "check": "Chern Fig. 4a VI: U = 0.22, K = 0.6: package eigenvectors (FHS) and reference = paper [0, 1, -1, 0]",
+   "value": 2.8199664825478976e-14,
+   "criterion": "< 0.05",
+   "passed": true
+  },
+  {
+   "check": "Chern Fig. 4a VII: U = 0.04, K = 0.35: package eigenvectors (FHS) and reference = paper [0, 0, 0, 0]",
+   "value": 5.835935102889417e-15,
+   "criterion": "< 0.05",
+   "passed": true
+  },
+  {
+   "check": "Chern Fig. 4b I: U = 0.1, K = 2.0: package eigenvectors (FHS) and reference = paper [-1, 1, 1, -1]",
+   "value": 1.9317880628477724e-14,
+   "criterion": "< 0.05",
+   "passed": true
+  },
+  {
+   "check": "Chern Fig. 4b II: U = 0.35, K = 1.0: package eigenvectors (FHS) and reference = paper [-1, 2, 0, -1]",
+   "value": 2.6867397195928788e-14,
+   "criterion": "< 0.05",
+   "passed": true
+  },
+  {
+   "check": "Chern Fig. 4a IV: U = 0.45, K = 1.747 (between green and pink): package eigenvectors (FHS) and reference = paper [0, -2, 3, -1]",
+   "value": 2.1760371282653068e-14,
+   "criterion": "< 0.05",
+   "passed": true
+  },
+  {
+   "check": "Chern Fig. 3c I: U = 0.45, D = 0.27: package eigenvectors (FHS) and reference = paper [-1, 1, 1, -1]",
+   "value": 1.0547118733938987e-14,
+   "criterion": "< 0.05",
+   "passed": true
+  },
+  {
+   "check": "Chern Fig. 3c III: U = 0.05, D = 0.015: package eigenvectors (FHS) and reference = paper [0, 0, 0, 0]",
+   "value": 8.743696074537917e-15,
+   "criterion": "< 0.05",
+   "passed": true
+  },
+  {
+   "check": "Chern (package Kubo sum, N = 400) = paper, the 15 points with min gap > 0.06",
+   "value": 6.878486747963208e-07,
+   "criterion": "< 0.1",
+   "passed": true
+  },
+  {
+   "check": "Fig. 2e: u of the 5 phase boundaries along the path vs dotted lines",
+   "value": 0.019089650269472624,
+   "criterion": "5 closings, each within 0.03",
+   "passed": true
+  },
+  {
+   "check": "Fig. 2e: phase sequence VI, V, IV, III, II, I along the path (Chern vectors between closings)",
+   "value": 3.3639757646142243e-14,
+   "criterion": "< 0.05",
+   "passed": true
+  },
+  {
+   "check": "scan fig2b: fraction of gapped grid points carrying one of the paper's Chern vectors",
+   "value": 0.9833333333333333,
+   "criterion": ">= 0.9",
+   "passed": true
+  },
+  {
+   "check": "scan fig2b: number of the paper's phases not found on the grid",
+   "value": 0.0,
+   "criterion": "0",
+   "passed": true
+  },
+  {
+   "check": "scan fig4a: fraction of gapped grid points carrying one of the paper's Chern vectors",
+   "value": 0.9894179894179894,
+   "criterion": ">= 0.9",
+   "passed": true
+  },
+  {
+   "check": "scan fig4a: number of the paper's phases not found on the grid",
+   "value": 0.0,
+   "criterion": "0",
+   "passed": true
+  },
+  {
+   "check": "scan fig4b: fraction of gapped grid points carrying one of the paper's Chern vectors",
+   "value": 1.0,
+   "criterion": ">= 0.9",
+   "passed": true
+  },
+  {
+   "check": "scan fig4b: number of the paper's phases not found on the grid",
+   "value": 0.0,
+   "criterion": "0 (no trivial phase: Fig. 4b)",
+   "passed": true
+  },
+  {
+   "check": "LAFM U model (Fig. 3a): gap eps3 - eps2 at +-K",
+   "value": 0.6013891569106846,
+   "criterion": "> 0.1 (gapped at +-K)",
+   "passed": true
+  },
+  {
+   "check": "Fig. 3a: crossings eps2 = eps3 on K-Gamma and M-K (the arrows)",
+   "value": 5.007737780005073e-09,
+   "criterion": "< 1e-6",
+   "passed": true
+  },
+  {
+   "check": "Fig. 3a: crossing loop inside the disk |p - K| < 0.7/a",
+   "value": 0.42996073516854033,
+   "criterion": "< 0.7",
+   "passed": true
+  },
+  {
+   "check": "documented discrepancy: eps2 = eps3 on a closed loop around K (72 directions), not at isolated UNPs",
+   "value": 5.0077382240942825e-09,
+   "criterion": "< 1e-6 (README: opposite S^z sectors cross)",
+   "passed": true
+  },
+  {
+   "check": "eps2 and eps3 inside the loop belong to opposite S^z sectors (weight on the layer-1 sector)",
+   "value": 8.535045242357605e-37,
+   "criterion": "< 1e-6",
+   "passed": true
+  },
+  {
+   "check": "with K = 0.3J (S^z broken) the loop is gapped: min gap along the 72 rays",
+   "value": 0.00029034158543650435,
+   "criterion": "> 1e-5",
+   "passed": true
+  },
+  {
+   "check": "Fig. 3b: end of the gapped region at |Jp| = 0.4J",
+   "value": 0.19,
+   "criterion": "|U_c - 0.177| < 0.03 (reading)",
+   "passed": true
+  },
+  {
+   "check": "Fig. 3c line green/pink (eps1=eps2 and eps3=eps4 at +K), U=0.5: D",
+   "value": 0.045093650962422724,
+   "criterion": "|D - 0.045| < 0.005 (reading)",
+   "passed": true
+  },
+  {
+   "check": "Fig. 3c line red (eps2=eps3 at +K), U=0.5: D",
+   "value": 0.14131869508607428,
+   "criterion": "|D - 0.14| < 0.005 (reading)",
+   "passed": true
+  },
+  {
+   "check": "Fig. 3c line orange (eps2=eps3 at -K), U=0.5: D",
+   "value": 0.051131394293002,
+   "criterion": "|D - 0.05| < 0.005 (reading)",
+   "passed": true
+  },
+  {
+   "check": "Fig. 3c line lower red (eps2=eps3 at +K), U=0.1: D",
+   "value": 0.02584864177107447,
+   "criterion": "|D - 0.027| < 0.005 (reading)",
+   "passed": true
+  },
+  {
+   "check": "documented discrepancy: Fig. 4a +K manifolds (pink, green) lie higher in K than computed",
+   "value": 0.0988975384437491,
+   "criterion": "0.05 < mean offset < 0.15 (README)",
+   "passed": true
+  },
+  {
+   "check": "kappa_xy(T) Fig2c: max |package (N = 400) - Eq. (6) on reference curvature (N = 800)| / max |kappa|",
+   "value": 0.00020389229571775714,
+   "criterion": "< 5e-3",
+   "passed": true
+  },
+  {
+   "check": "kappa_xy(T) Fig2d: max |package (N = 400) - Eq. (6) on reference curvature (N = 800)| / max |kappa|",
+   "value": 0.00016057859750197816,
+   "criterion": "< 5e-3",
+   "passed": true
+  },
+  {
+   "check": "kappa_xy(T) phaseI_u=pi/2: max |package (N = 400) - Eq. (6) on reference curvature (N = 800)| / max |kappa|",
+   "value": 2.908455502336129e-05,
+   "criterion": "< 5e-3",
+   "passed": true
+  },
+  {
+   "check": "trivial phase VI (Fig. 2c parameters, all C = 0): kappa_xy at the highest T",
+   "value": -0.03062000043656165,
+   "criterion": "< -1e-3 (finite, negative as in Fig. 2e)",
+   "passed": true
+  },
+  {
+   "check": "phase I (U = 0, K = 2.8J, end of the path): kappa_xy at the highest T",
+   "value": -0.5415013245967193,
+   "criterion": "< 0 (Fig. 2e)",
+   "passed": true
+  },
+  {
+   "check": "documented discrepancy: Fig. 2d parameters (K = 0.2J), kappa_xy / kappa_xy(Fig. 2c)",
+   "value": 0.12406782641970504,
+   "criterion": "> 0.05: finite, not zero as stated (README)",
+   "passed": true
+  },
+  {
+   "check": "Fig. 2c: curvature of eps4 at +K and -K of opposite sign, unequal (|ratio| - 1)",
+   "value": 0.6130163531289583,
+   "criterion": "opposite signs, | |ratio| - 1 | > 0.3",
+   "passed": true
+  },
+  {
+   "check": "Fig. 2d: curvature of eps4 at +K and -K of opposite sign, nearly equal (|ratio| - 1)",
+   "value": 0.06356940602294925,
+   "criterion": "opposite signs, | |ratio| - 1 | < 0.1",
+   "passed": true
+  }
+ ]
+}

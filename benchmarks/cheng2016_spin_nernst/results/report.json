@@ -1,0 +1,59 @@
+{
+ "passed": true,
+ "checks": [
+  {
+   "check": "spectrum vs Eq. (6) (meV)",
+   "value": 1.6930901125533637e-13,
+   "criterion": "< 1e-10",
+   "passed": true
+  },
+  {
+   "check": "A: low-T lobe extremum T (K)",
+   "value": 21.544346900318832,
+   "criterion": "~ 23 K (text); T grid step ~ 12 %",
+   "passed": true
+  },
+  {
+   "check": "A: low-T lobe extremum D2 (meV)",
+   "value": 0.22,
+   "criterion": "~ 0.21 meV (text)",
+   "passed": true
+  },
+  {
+   "check": "A: fraction of D2 rows with a sign reversal in T",
+   "value": 1.0,
+   "criterion": "1 (text: 'persists throughout')",
+   "passed": true
+  },
+  {
+   "check": "B: low-T lobe extremum T (K)",
+   "value": 21.544346900318832,
+   "criterion": "~ 23 K (text); T grid step ~ 12 %",
+   "passed": true
+  },
+  {
+   "check": "B: low-T lobe extremum D2 (meV)",
+   "value": 0.2,
+   "criterion": "~ 0.21 meV (text)",
+   "passed": true
+  },
+  {
+   "check": "B: fraction of D2 rows with a sign reversal in T",
+   "value": 1.0,
+   "criterion": "1 (text: 'persists throughout')",
+   "passed": true
+  },
+  {
+   "check": "C (J1 only): fraction of D2 rows with a sign reversal",
+   "value": 0.0,
+   "criterion": "0: the reversal needs J2, J3 (documented finding)",
+   "passed": true
+  },
+  {
+   "check": "grid convergence N 300 -> 450 (relative)",
+   "value": 2.775576997439221e-13,
+   "criterion": "< 1e-3",
+   "passed": true
+  }
+ ]
+}

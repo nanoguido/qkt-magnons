@@ -1,0 +1,149 @@
+{
+ "passed": true,
+ "checks": [
+  {
+   "check": "band error, J1 S = 0.5",
+   "value": 7.93809462606987e-15,
+   "criterion": "< 1e-10",
+   "passed": true
+  },
+  {
+   "check": "Berry curvature error, J1 S = 0.5",
+   "value": 7.815970093361102e-14,
+   "criterion": "< 1e-10",
+   "passed": true
+  },
+  {
+   "check": "band error, J1 S = 1.5",
+   "value": 1.659783421814609e-14,
+   "criterion": "< 1e-10",
+   "passed": true
+  },
+  {
+   "check": "Berry curvature error, J1 S = 1.5",
+   "value": 1.34781075189494e-13,
+   "criterion": "< 1e-10",
+   "passed": true
+  },
+  {
+   "check": "max |C_trans / C_Eq10 - 1| over J1 (same k grid)",
+   "value": 7.72715225139109e-14,
+   "criterion": "< 1e-8",
+   "passed": true
+  },
+  {
+   "check": "k-grid convergence max |C(N) - C(2N/3)| / max |C|",
+   "value": 3.051115098927577e-15,
+   "criterion": "< 1e-4",
+   "passed": true
+  },
+  {
+   "check": "Eq. (10) literal (extended BCD by differences) vs by parts",
+   "value": 1.1191333813217549e-10,
+   "criterion": "< 1e-6",
+   "passed": true
+  },
+  {
+   "check": "C3 zero at J1 = J2, |C_trans| / max",
+   "value": 3.711045862546657e-18,
+   "criterion": "< 1e-6",
+   "passed": true
+  },
+  {
+   "check": "Fig. 3 minimum value (read by eye: -0.18)",
+   "value": -0.18193725713844489,
+   "criterion": "-0.18 +- 0.01",
+   "passed": true
+  },
+  {
+   "check": "Fig. 3 minimum position J1 S (read by eye: ~0.1)",
+   "value": 0.08,
+   "criterion": "0.05 ... 0.15",
+   "passed": true
+  },
+  {
+   "check": "Fig. 3 value at J1 S = 1.5 (read by eye: +0.03)",
+   "value": 0.03292488425472642,
+   "criterion": "0.03 +- 0.005",
+   "passed": true
+  },
+  {
+   "check": "raw coefficient changes sign only at J1 = J2",
+   "value": 1.0,
+   "criterion": "1 (true)",
+   "passed": true
+  },
+  {
+   "check": "raw coefficient C3 zero at J1 = J2, |C_raw| / max",
+   "value": 1.3909183637021698e-17,
+   "criterion": "< 1e-6",
+   "passed": true
+  },
+  {
+   "check": "BCD vector structure: y;yy, x;xx, x;xy + y;xx/2 (/ max)",
+   "value": 8.398881096497419e-17,
+   "criterion": "< 1e-6",
+   "passed": true
+  },
+  {
+   "check": "Drude and intrinsic spin terms (/ max tau^1)",
+   "value": 4.031627425775057e-15,
+   "criterion": "< 1e-10",
+   "passed": true
+  },
+  {
+   "check": "Lambda rotates by 120 deg, strong bond oblique+",
+   "value": 0.0,
+   "criterion": "< 1e-3 deg",
+   "passed": true
+  },
+  {
+   "check": "|Lambda| unchanged, strong bond oblique+",
+   "value": 2.220446049250313e-16,
+   "criterion": "< 1e-6",
+   "passed": true
+  },
+  {
+   "check": "Lambda rotates by 120 deg, strong bond oblique-",
+   "value": 0.0,
+   "criterion": "< 1e-3 deg",
+   "passed": true
+  },
+  {
+   "check": "|Lambda| unchanged, strong bond oblique-",
+   "value": 6.661338147750939e-16,
+   "criterion": "< 1e-6",
+   "passed": true
+  },
+  {
+   "check": "odd under Neel reversal",
+   "value": 7.260456768687851e-18,
+   "criterion": "< 1e-10",
+   "passed": true
+  },
+  {
+   "check": "max |I2_ours / I2_Eq18 - 1| (MnPS3-like, 10-100 K)",
+   "value": 3.042011087472929e-14,
+   "criterion": "< 1e-8",
+   "passed": true
+  },
+  {
+   "check": "Fig. 5(b) I2 at 20 K (read by eye: 0.165)",
+   "value": 0.16658490190662126,
+   "criterion": "0.165 +- 0.005",
+   "passed": true
+  },
+  {
+   "check": "Fig. 5(b) I2 at 100 K (read by eye: 0.056)",
+   "value": 0.05627962817782982,
+   "criterion": "0.056 +- 0.003",
+   "passed": true
+  },
+  {
+   "check": "Fig. 5(b): I2 decreases with T",
+   "value": 1.0,
+   "criterion": "1 (true)",
+   "passed": true
+  }
+ ]
+}

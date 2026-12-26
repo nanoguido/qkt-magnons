@@ -1,0 +1,287 @@
+{
+ "passed": false,
+ "checks": [
+  {
+   "check": "frame: kitaev_axes(180) maps a, b, c to x, y, z",
+   "value": 7.216449660063518e-16,
+   "criterion": "< 1e-12",
+   "passed": true
+  },
+  {
+   "check": "bands vs Eq. (S3), max error",
+   "value": 4.440892098500626e-15,
+   "criterion": "< 1e-10",
+   "passed": true
+  },
+  {
+   "check": "Berry curvature vs Eq. (S3) (physical phases), max error",
+   "value": 1.8195769335704881e-09,
+   "criterion": "< 1e-6",
+   "passed": true
+  },
+  {
+   "check": "kappa/T(+a) vs reference (physical phases), set 1",
+   "value": 0.00034815574474760083,
+   "criterion": "max |diff| / max |ref| < 5e-3",
+   "passed": true
+  },
+  {
+   "check": "k-grid convergence of kappa/T(+a) (main vs check grid), set 1",
+   "value": 4.45626749031744e-16,
+   "criterion": "< 0.001",
+   "passed": true
+  },
+  {
+   "check": "kappa/T(+a) vs reference (physical phases), set 2",
+   "value": 0.02087922783050786,
+   "criterion": "max |diff| / max |ref| < 5e-3",
+   "passed": false
+  },
+  {
+   "check": "k-grid convergence of kappa/T(+a) (main vs check grid), set 2",
+   "value": 4.508509330718983e-07,
+   "criterion": "< 0.005",
+   "passed": true
+  },
+  {
+   "check": "kappa/T independent of the unit cell (package, two cells)",
+   "value": 0.0,
+   "criterion": "< 1e-10",
+   "passed": true
+  },
+  {
+   "check": "package = reference with physical phases (T = 10 K)",
+   "value": 0.0003522702352134477,
+   "criterion": "< 5e-3",
+   "passed": true
+  },
+  {
+   "check": "cell phases of Eq. (S3) depend on the cell: cell / cell_x - 1",
+   "value": 0.2714004187597827,
+   "criterion": "> 0.05 (a choice, not physics)",
+   "passed": true
+  },
+  {
+   "check": "relaxed partially polarized state vs PRB 103, 174402 Table I",
+   "value": 4.5000047355081563e-07,
+   "criterion": "< 2e-6 (6 printed digits)",
+   "passed": true
+  },
+  {
+   "check": "relaxed partially polarized state vs PRB 103, 174402 Table II",
+   "value": 4.7650018297762387e-07,
+   "criterion": "< 2e-6 (6 printed digits)",
+   "passed": true
+  },
+  {
+   "check": "Chern numbers (lower, upper), field +a, set 1",
+   "value": [
+    -1.0000000000000007,
+    1.0000000000000016
+   ],
+   "criterion": "(-1, +1) +- 0.02",
+   "passed": true
+  },
+  {
+   "check": "Chern numbers, reference (plaquette fluxes), field +a, set 1",
+   "value": [
+    -0.999999999999997,
+    1.0000000000000024
+   ],
+   "criterion": "(-1, +1)",
+   "passed": true
+  },
+  {
+   "check": "Chern numbers (lower, upper), field -a, set 1",
+   "value": [
+    1.0000000000000002,
+    -1.0000000000000007
+   ],
+   "criterion": "(+1, -1) +- 0.02",
+   "passed": true
+  },
+  {
+   "check": "Chern numbers, reference (plaquette fluxes), field -a, set 1",
+   "value": [
+    0.9999999999999983,
+    -1.000000000000005
+   ],
+   "criterion": "(+1, -1)",
+   "passed": true
+  },
+  {
+   "check": "band touching for the field along b, set 1: minimum gap",
+   "value": 7.771561172376096e-16,
+   "criterion": "< 1e-8 (Chern numbers undefined; paper: 'zero')",
+   "passed": true
+  },
+  {
+   "check": "Theorem 1: kappa(-a) = -kappa(+a), set 1",
+   "value": 4.45626749031744e-16,
+   "criterion": "< 1e-8",
+   "passed": true
+  },
+  {
+   "check": "Theorem 2: kappa(b) = 0, set 1",
+   "value": 8.699526646838214e-06,
+   "criterion": "max |kappa(b)| / max |kappa(a)| < 1e-3",
+   "passed": true
+  },
+  {
+   "check": "field reversal kappa(phi + 180) = -kappa(phi), all phi, set 1",
+   "value": 9.313135365135086e-15,
+   "criterion": "< 1e-8",
+   "passed": true
+  },
+  {
+   "check": "C3: kappa(phi + 120) = kappa(phi), set 1",
+   "value": 2.1424257246799393e-05,
+   "criterion": "< 0.002",
+   "passed": true
+  },
+  {
+   "check": "C2(b) x reversal: kappa(-phi) = kappa(phi), set 1",
+   "value": 2.1424257234925835e-05,
+   "criterion": "< 0.002",
+   "passed": true
+  },
+  {
+   "check": "zeros for fields along the bonds (phi = 30 + 60 n), set 1",
+   "value": 1.071212862941303e-05,
+   "criterion": "< 0.002",
+   "passed": true
+  },
+  {
+   "check": "k-grid convergence of the angle sweep (main vs check grid), set 1",
+   "value": 1.4974564748581539e-05,
+   "criterion": "< 5e-3",
+   "passed": true
+  },
+  {
+   "check": "polarized state stable at every angle (LSWT), set 1: min energy",
+   "value": 0.09241883687225295,
+   "criterion": "> 0",
+   "passed": true
+  },
+  {
+   "check": "Chern numbers (lower, upper), field +a, set 2",
+   "value": [
+    -1.000000016180057,
+    1.0000000161800244
+   ],
+   "criterion": "(-1, +1) +- 0.05",
+   "passed": true
+  },
+  {
+   "check": "Chern numbers, reference (plaquette fluxes), field +a, set 2",
+   "value": [
+    -1.0000000000000009,
+    0.999999999999998
+   ],
+   "criterion": "(-1, +1)",
+   "passed": true
+  },
+  {
+   "check": "Chern numbers (lower, upper), field -a, set 2",
+   "value": [
+    1.0000000161800557,
+    -1.0000000161800262
+   ],
+   "criterion": "(+1, -1) +- 0.05",
+   "passed": true
+  },
+  {
+   "check": "Chern numbers, reference (plaquette fluxes), field -a, set 2",
+   "value": [
+    1.0000000000000195,
+    -0.9999999999999996
+   ],
+   "criterion": "(+1, -1)",
+   "passed": true
+  },
+  {
+   "check": "band touching for the field along b, set 2: minimum gap",
+   "value": 2.220446049250313e-15,
+   "criterion": "< 1e-8 (Chern numbers undefined; paper: 'zero')",
+   "passed": true
+  },
+  {
+   "check": "Theorem 1: kappa(-a) = -kappa(+a), set 2",
+   "value": 3.921170810808411e-15,
+   "criterion": "< 1e-8",
+   "passed": true
+  },
+  {
+   "check": "Theorem 2: kappa(b) = 0, set 2",
+   "value": 5.146632100472465e-07,
+   "criterion": "max |kappa(b)| / max |kappa(a)| < 1e-3",
+   "passed": true
+  },
+  {
+   "check": "field reversal kappa(phi + 180) = -kappa(phi), all phi, set 2",
+   "value": 1.1073494740434334e-13,
+   "criterion": "< 1e-8",
+   "passed": true
+  },
+  {
+   "check": "C3: kappa(phi + 120) = kappa(phi), set 2",
+   "value": 0.0006704946803833107,
+   "criterion": "< 0.005",
+   "passed": true
+  },
+  {
+   "check": "C2(b) x reversal: kappa(-phi) = kappa(phi), set 2",
+   "value": 0.0006704946803748153,
+   "criterion": "< 0.005",
+   "passed": true
+  },
+  {
+   "check": "zeros for fields along the bonds (phi = 30 + 60 n), set 2",
+   "value": 6.062685598319458e-07,
+   "criterion": "< 0.005",
+   "passed": true
+  },
+  {
+   "check": "k-grid convergence of the angle sweep (main vs check grid), set 2",
+   "value": 0.004925123470439363,
+   "criterion": "< 5e-3",
+   "passed": true
+  },
+  {
+   "check": "polarized state stable at every angle (LSWT), set 2: min energy",
+   "value": 0.15853099850396668,
+   "criterion": "> 0",
+   "passed": true
+  },
+  {
+   "check": "sign: kappa(+a) > 0 for T >= 2 K, set 1 (Fig. 2a)",
+   "value": 0.00019727342560065157,
+   "criterion": "> 0",
+   "passed": true
+  },
+  {
+   "check": "sign: kappa(phi = 0) > 0 and kappa(phi = 60) < 0 at 5, 10, 15 K, set 1",
+   "value": 0.014370664720932038,
+   "criterion": "> 0",
+   "passed": true
+  },
+  {
+   "check": "Eq. (S3) as printed (cell phases, Zeeman entry h) vs Fig. 2(a), max |diff|",
+   "value": 0.0034748818233272458,
+   "criterion": "< 0.008 (digitizing error 0.003): explains Fig. 2(a)",
+   "passed": true
+  },
+  {
+   "check": "documented discrepancy: physical kappa/T / Fig. 2(a) on the plateau (T >= 12 K)",
+   "value": 0.7286142059578347,
+   "criterion": "0.73 +- 0.03 (README: gauge and Zeeman factor of Eq. S3)",
+   "passed": true
+  },
+  {
+   "check": "documented discrepancy: set 2, physical kappa/T(+a) < 0 for 4 K < T < 9 K (Fig. 2b: > 0)",
+   "value": -0.0006010372031600091,
+   "criterion": "< 0 (unexplained, README)",
+   "passed": true
+  }
+ ]
+}

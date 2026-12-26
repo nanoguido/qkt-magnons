@@ -1,0 +1,143 @@
+{
+ "passed": true,
+ "checks": [
+  {
+   "check": "max |J_pkg / (4 pi Eq.10 corrected) - 1|, gamma = 0.04, N = 1600",
+   "value": 6.907807659217724e-13,
+   "criterion": "< 2e-3",
+   "passed": true
+  },
+  {
+   "check": "same k points: max |J_pkg / (4 pi Eq.10 corrected) - 1|, gamma = 0.04",
+   "value": 6.921130335513226e-13,
+   "criterion": "< 1e-9",
+   "passed": true
+  },
+  {
+   "check": "max |J_pkg / (4 pi Eq.10 corrected) - 1|, gamma = 0.02, N = 1600",
+   "value": 2.1034192609903357e-08,
+   "criterion": "< 2e-3",
+   "passed": true
+  },
+  {
+   "check": "same k points: max |J_pkg / (4 pi Eq.10 corrected) - 1|, gamma = 0.02",
+   "value": 3.2688296514038484e-12,
+   "criterion": "< 1e-9",
+   "passed": true
+  },
+  {
+   "check": "max |J_pkg / (4 pi Eq.10 corrected) - 1|, gamma = 0.01, N = 1600",
+   "value": 0.0002027287978303427,
+   "criterion": "< 2e-3",
+   "passed": true
+  },
+  {
+   "check": "same k points: max |J_pkg / (4 pi Eq.10 corrected) - 1|, gamma = 0.01",
+   "value": 1.9491297464924173e-11,
+   "criterion": "< 1e-9",
+   "passed": true
+  },
+  {
+   "check": "max |J_pkg(gamma->0) / (4 pi sigma_corrected) - 1|, w_c1+0.2 < w < w_c2-0.2",
+   "value": 0.0027769223110203356,
+   "criterion": "< 5e-3",
+   "passed": true
+  },
+  {
+   "check": "max |J(gamma=0.04) / J(gamma=0.01) - 1| (band interior)",
+   "value": 0.03694722404228701,
+   "criterion": "< 0.06 (shift: tau^0)",
+   "passed": true
+  },
+  {
+   "check": "max |J_injection| / max |J|",
+   "value": 1.007631546111707e-12,
+   "criterion": "< 1e-9",
+   "passed": true
+  },
+  {
+   "check": "max |J_vertex| / max |J|",
+   "value": 0.0,
+   "criterion": "== 0 (on-site vertex)",
+   "passed": true
+  },
+  {
+   "check": "max |J_y| / max |J_x|",
+   "value": 0.0,
+   "criterion": "< 1e-10 (uncoupled chains)",
+   "passed": true
+  },
+  {
+   "check": "max |J(w >= w_c2 + 0.3)| / |J(0.6)|, gamma = 0.01",
+   "value": 0.00012977174025964266,
+   "criterion": "< 1e-3 (no two-magnon states)",
+   "passed": true
+  },
+  {
+   "check": "max |J(N=1200) / J(N=1600) - 1|, gamma = 0.01",
+   "value": 0.0015704803398239875,
+   "criterion": "< 3e-3 (grid error of N=1200: 1.6e-3)",
+   "passed": true
+  },
+  {
+   "check": "selection rule: odd in delta",
+   "value": 1.7110445484870272e-13,
+   "criterion": "< 1e-8",
+   "passed": true
+  },
+  {
+   "check": "selection rule: even in gA - gB",
+   "value": 1.6670348290013906e-15,
+   "criterion": "< 1e-8",
+   "passed": true
+  },
+  {
+   "check": "selection rule: zero for gA = gB",
+   "value": 3.6095690017822935e-31,
+   "criterion": "< 1e-8",
+   "passed": true
+  },
+  {
+   "check": "selection rule: zero for delta = 0",
+   "value": 2.272962780684218e-13,
+   "criterion": "< 1e-8",
+   "passed": true
+  },
+  {
+   "check": "selection rule: independent of h- (Ds = 0.05)",
+   "value": 1.0465644656470729e-13,
+   "criterion": "< 1e-8",
+   "passed": true
+  },
+  {
+   "check": "sign changes in the band: package / corrected Eq.10 (paper with Eq.24 as printed: 1)",
+   "value": 0.0,
+   "criterion": "0 and 0",
+   "passed": true
+  },
+  {
+   "check": "sign of J_pkg equals sign of 4 pi sigma_corrected (S^z current = -dH/dk)",
+   "value": 1.0,
+   "criterion": "1",
+   "passed": true
+  },
+  {
+   "check": "Eq. 25 (misprints fixed) = Eq. 10 with Eq. 24 as printed",
+   "value": 3.465984610387047e-13,
+   "criterion": "< 1e-10",
+   "passed": true
+  },
+  {
+   "check": "corrected J_ab = -T^dag dH/dk T (Eqs. 15, 18, 19)",
+   "value": 3.5280714359200355e-10,
+   "criterion": "< 1e-8",
+   "passed": true
+  },
+  {
+   "check": "edge limits of sigma_corrected vs Eqs. 28 (x -1), 29 (x +1)",
+   "value": 5.591060441179074e-05,
+   "criterion": "< 1e-3",
+   "passed": true
+  }
+ ]
+}

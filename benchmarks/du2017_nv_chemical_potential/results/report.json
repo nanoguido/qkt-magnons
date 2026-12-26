@@ -1,0 +1,35 @@
+{
+ "passed": true,
+ "checks": [
+  {
+   "check": "Eq. (2) at 300 K: max |mu_extracted - mu| / hbar omega",
+   "value": 3.2831090004799417e-09,
+   "criterion": "< 1e-6",
+   "passed": true
+  },
+  {
+   "check": "Eq. (1) at 300 K: spread of Gamma(mu) (hbar omega - mu)",
+   "value": 7.825525346988573e-09,
+   "criterion": "< 1e-6",
+   "passed": true
+  },
+  {
+   "check": "Eq. (2) with Bose rates = closed Bose expression, all T",
+   "value": 1.8088965417357274e-14,
+   "criterion": "< 1e-10",
+   "passed": true
+  },
+  {
+   "check": "Gamma_abs / Gamma_em = exp(-(hbar omega - mu)/kT)",
+   "value": 1.616529132775213e-11,
+   "criterion": "< 1e-6",
+   "passed": true
+  },
+  {
+   "check": "Eq. (2) at 0.1 K (Rayleigh-Jeans not valid): max |mu_ext/mu - 1|",
+   "value": 0.12551058861935438,
+   "criterion": "reported (> 0.01 expected)",
+   "passed": true
+  }
+ ]
+}

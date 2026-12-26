@@ -1,0 +1,43 @@
+{
+ "qktmag_version": "0.5.0",
+ "git_commit": "e83133dc6265b01a691e9a23e4c39f74c23eab37",
+ "git_dirty": false,
+ "python": "3.12.16",
+ "numpy": "2.3.5",
+ "scipy": "1.18.1",
+ "host": "iffcluster0807",
+ "slurm": {
+  "SLURM_JOB_ID": "804962",
+  "SLURM_ARRAY_TASK_ID": "10",
+  "SLURM_JOB_PARTITION": "viti",
+  "SLURM_JOB_NODELIST": "iffcluster0807",
+  "SLURM_CPUS_PER_TASK": "12"
+ },
+ "date": "2026-12-25T18:40:01",
+ "inputs": {
+  "parameters": {
+   "antiferromagnet": {
+    "H_E_T": 47.05,
+    "H_A_T": 0.82,
+    "H_A_over_H_E_quoted": 0.018,
+    "alpha": 0.0005,
+    "frequency_GHz": 240.0,
+    "a_A": 4.873,
+    "c_A": 3.31
+   },
+   "light": {
+    "B_perp_T": 2e-05
+   },
+   "platinum": {
+    "d_N": 4e-09,
+    "theta_SH": 0.08,
+    "lambda_N": 1.4e-09,
+    "sigma_N": 4000000.0
+   },
+   "measurement": {
+    "V_ISHE": 2.5e-08,
+    "g_r_extracted": 2.86e+18
+   }
+  }
+ }
+}

@@ -1,0 +1,71 @@
+{
+ "qktmag_version": "0.5.0",
+ "git_commit": "e83133dc6265b01a691e9a23e4c39f74c23eab37",
+ "git_dirty": false,
+ "python": "3.12.16",
+ "numpy": "2.3.5",
+ "scipy": "1.18.1",
+ "host": "iffcluster0807",
+ "slurm": {
+  "SLURM_JOB_ID": "804969",
+  "SLURM_ARRAY_TASK_ID": "6",
+  "SLURM_JOB_PARTITION": "viti",
+  "SLURM_JOB_NODELIST": "iffcluster0807",
+  "SLURM_CPUS_PER_TASK": "12"
+ },
+ "date": "2026-12-25T18:38:13",
+ "inputs": {
+  "model": {
+   "model": {
+    "name": "square-lattice Heisenberg AFM (LSWT neutron benchmark)",
+    "S": 0.5,
+    "bdg": true
+   },
+   "lattice": {
+    "type": "square_neel",
+    "spins": [
+     1,
+     -1
+    ]
+   },
+   "interaction": [
+    {
+     "type": "heisenberg",
+     "J": 1.0,
+     "shell": 1
+    }
+   ]
+  },
+  "N": [
+   50,
+   100,
+   200,
+   400
+  ],
+  "T": [
+   0.0,
+   0.5,
+   1.0
+  ],
+  "path": [
+   [
+    0.001,
+    0.001
+   ],
+   [
+    3.141592653589793,
+    0.0
+   ],
+   [
+    3.141592653589793,
+    3.141592653589793
+   ],
+   [
+    0.001,
+    0.001
+   ]
+  ],
+  "fwhm": 0.1,
+  "cut_energy": 1.5
+ }
+}

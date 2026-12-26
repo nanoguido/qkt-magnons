@@ -1,0 +1,124 @@
+{
+ "qktmag_version": "0.5.0",
+ "git_commit": "51f973dd89c62b7eb8992ec432c5d2b1cab23c55",
+ "git_dirty": true,
+ "python": "3.12.16",
+ "numpy": "2.3.5",
+ "scipy": "1.18.1",
+ "host": "iffcluster0806",
+ "slurm": {
+  "SLURM_JOB_ID": "804886",
+  "SLURM_ARRAY_TASK_ID": "0",
+  "SLURM_JOB_PARTITION": "viti",
+  "SLURM_JOB_NODELIST": "iffcluster0806",
+  "SLURM_CPUS_PER_TASK": "2"
+ },
+ "date": "2026-12-25T20:04:47",
+ "inputs": {
+  "model": {
+   "model": {
+    "name": "Neumann-Mook-Henk-Mertig honeycomb AFM, MnPS3",
+    "S": 2.5,
+    "quantum_anisotropy": false
+   },
+   "lattice": {
+    "a1": [
+     1.7320508075688772,
+     0.0
+    ],
+    "a2": [
+     0.8660254037844386,
+     1.5
+    ],
+    "sites": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      -1.0
+     ]
+    ],
+    "names": [
+     "A",
+     "B"
+    ],
+    "spins": [
+     1,
+     -1
+    ],
+    "relax": "global"
+   },
+   "interaction": [
+    {
+     "type": "exchange",
+     "bonds": [
+      [
+       0,
+       1,
+       0,
+       0,
+       1.56,
+       0,
+       0,
+       0,
+       1.52,
+       0,
+       0,
+       0,
+       1.541
+      ],
+      [
+       0,
+       1,
+       0,
+       1,
+       1.53,
+       -0.017320508076,
+       0,
+       -0.017320508076,
+       1.55,
+       0,
+       0,
+       0,
+       1.541
+      ],
+      [
+       0,
+       1,
+       -1,
+       1,
+       1.53,
+       0.017320508076,
+       0,
+       0.017320508076,
+       1.55,
+       0,
+       0,
+       0,
+       1.541
+      ]
+     ]
+    }
+   ],
+   "anisotropy": {
+    "K": [
+     0.0,
+     0.0
+    ]
+   },
+   "field": {
+    "Bz": 0.0
+   }
+  },
+  "TK": [
+   1.0,
+   4.2,
+   15.0,
+   30.0
+  ],
+  "N": 240,
+  "field_convention": "Bz_package = -g muB B (paper)"
+ }
+}

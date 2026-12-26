@@ -1,0 +1,116 @@
+{
+ "passed": false,
+ "checks": [
+  {
+   "check": "band error vs Eq. (4)",
+   "value": 3.552713678800501e-15,
+   "criterion": "< 1e-10",
+   "passed": true
+  },
+  {
+   "check": "Berry curvature error vs Eqs. (3)+(7)",
+   "value": 4.8405723873656825e-14,
+   "criterion": "< 1e-10",
+   "passed": true
+  },
+  {
+   "check": "Chern numbers (bottom, top), package",
+   "value": [
+    -0.9999999999999989,
+    0.9999999999999989
+   ],
+   "criterion": "integers, equal to the reference",
+   "passed": true
+  },
+  {
+   "check": "|C_-| (Fig. 2: C_- = +1, C_+ = -1 up to the D orientation)",
+   "value": 0.9999999999999989,
+   "criterion": "= 1",
+   "passed": true
+  },
+  {
+   "check": "gap at Gamma",
+   "value": 0.09999999999999898,
+   "criterion": "= h = 0.1",
+   "passed": true
+  },
+  {
+   "check": "gap at K",
+   "value": 0.5196152422706637,
+   "criterion": "= 6 sqrt3 DS = 0.519615",
+   "passed": true
+  },
+  {
+   "check": "max |linear_MM / Eq.(12) - 1|, 0.02 <= T <= 10",
+   "value": 1.1895817664253627e-11,
+   "criterion": "< 1e-6",
+   "passed": true
+  },
+  {
+   "check": "max |(local + dM/dT, step 1e-5 T) / Eq.(12) - 1|",
+   "value": 2.779010818132477e-07,
+   "criterion": "< 1e-5",
+   "passed": true
+  },
+  {
+   "check": "max |responses.linear hall / Eq.(12) - 1|, all T (dM/dT step 0.01 T)",
+   "value": 1.637557867084638e-09,
+   "criterion": "< 1e-3",
+   "passed": true
+  },
+  {
+   "check": "same, T >= 0.2",
+   "value": 2.7755575615628914e-15,
+   "criterion": "< 1e-3",
+   "passed": true
+  },
+  {
+   "check": "kappa(T -> inf) extrapolated / Eq.(13) - 1",
+   "value": 3.995402897416511e-09,
+   "criterion": "< 1e-5",
+   "passed": true
+  },
+  {
+   "check": "sign mismatches package vs Eq.(12) over the (J', D) and (h, T) scans",
+   "value": 0.0,
+   "criterion": "= 0",
+   "passed": true
+  },
+  {
+   "check": "max sign(kappa) sign(C_-) over the scans",
+   "value": -1.0,
+   "criterion": "= -1 (fixed sign, as the paper)",
+   "passed": true
+  },
+  {
+   "check": "max sign(kappa) sign(C_-), kappa(T) curve",
+   "value": -1.0,
+   "criterion": "= -1",
+   "passed": true
+  },
+  {
+   "check": "Eq.(12) / T^4 asymptote, extrapolated to T = 0",
+   "value": 0.9882043789533727,
+   "criterion": "1 +- 0.01",
+   "passed": false
+  },
+  {
+   "check": "max |package (step 1e-5 T) / Eq.(12) - 1|, h = 0, low T",
+   "value": 6.816656810126887e-07,
+   "criterion": "< 1e-4",
+   "passed": true
+  },
+  {
+   "check": "low-T exponent of kappa_xy (transport), h = 0, T <= 0.01",
+   "value": 4.033033125590087,
+   "criterion": "4 +- 0.1 (derived; the paper's Eq. 16 says 2 for kappa_E)",
+   "passed": true
+  },
+  {
+   "check": "low-T exponent of the local term (before removing the magnetization current), diagnostic",
+   "value": 2.023209754937035,
+   "criterion": "reported only (Eq. 16: 2)",
+   "passed": true
+  }
+ ]
+}

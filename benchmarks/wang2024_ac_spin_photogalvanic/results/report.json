@@ -1,0 +1,89 @@
+{
+ "passed": false,
+ "checks": [
+  {
+   "check": "bands at Gamma and K, delta = 0, vs Fig. 3(a)",
+   "value": 0.019615242270663025,
+   "criterion": "< 0.1 (read by eye)",
+   "passed": true
+  },
+  {
+   "check": "K-point gap at delta = 0.05 (delta_c, eta = 2)",
+   "value": 1.7763568394002505e-15,
+   "criterion": "< 1e-6",
+   "passed": true
+  },
+  {
+   "check": "crossing energy at K, delta_c, vs Fig. 3(a) ~2.9",
+   "value": 2.9099999999999984,
+   "criterion": "2.8 - 3.0",
+   "passed": true
+  },
+  {
+   "check": "the -K gap stays open at delta_c (valley-selective transition, non-reciprocal bands)",
+   "value": 2.078460969082653,
+   "criterion": "> 1",
+   "passed": true
+  },
+  {
+   "check": "J(delta = 0) / max J (kagome: inversion)",
+   "value": 7.855777639003248e-14,
+   "criterion": "< 1e-10",
+   "passed": true
+  },
+  {
+   "check": "C3 (pol_0.03): |polarization-independent| and |helicity-odd| / |trefoil|",
+   "value": 3.4856536639222393e-07,
+   "criterion": "< 2e-2 (grid)",
+   "passed": true
+  },
+  {
+   "check": "C3 (pol_0.05): |polarization-independent| and |helicity-odd| / |trefoil|",
+   "value": 0.0018717455306083038,
+   "criterion": "< 2e-2 (grid)",
+   "passed": true
+  },
+  {
+   "check": "J_x(delta) keeps one sign on (0, 0.08], gamma = 0.04 (paper total: one sign except a spike at delta_c)",
+   "value": 1.0,
+   "criterion": "1",
+   "passed": true
+  },
+  {
+   "check": "J_x(delta) keeps one sign on (0, 0.08], gamma = 0.02 (paper total: one sign except a spike at delta_c)",
+   "value": 1.0,
+   "criterion": "1",
+   "passed": true
+  },
+  {
+   "check": "J_x(delta) keeps one sign on (0, 0.08], gamma = 0.01 (paper total: one sign except a spike at delta_c)",
+   "value": 1.0,
+   "criterion": "1",
+   "passed": true
+  },
+  {
+   "check": "delta of the injection maximum, smallest gamma (paper: 0.049)",
+   "value": 0.06,
+   "criterion": "0.045 - 0.055",
+   "passed": false
+  },
+  {
+   "check": "J(0.075) / J(0.025): package (paper total ~ 9.7, Drude ~ 9.3): DIFFERS, see README",
+   "value": 2.845411100084609,
+   "criterion": "recorded",
+   "passed": true
+  },
+  {
+   "check": "N = 900 vs N = 600, gamma = 0.01",
+   "value": 0.0626359598521169,
+   "criterion": "< 2e-2",
+   "passed": false
+  },
+  {
+   "check": "sigma (C^2/J) at delta_c, Lu2V2O7 units: package / paper's 1e-2 e/V",
+   "value": 5.493195239201126e-13,
+   "criterion": "< 1e-8: the paper's estimate is >= 8 orders too large",
+   "passed": true
+  }
+ ]
+}

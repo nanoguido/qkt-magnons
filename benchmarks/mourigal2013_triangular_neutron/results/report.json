@@ -1,0 +1,53 @@
+{
+ "passed": true,
+ "checks": [
+  {
+   "check": "energies vs Eq. (11) at q, q+Q, q-Q",
+   "value": 1.9872992140790302e-14,
+   "criterion": "< 1e-12",
+   "passed": true
+  },
+  {
+   "check": "out-of-plane weight vs (S/2) sqrt((1-g)/(1+2g)), relative",
+   "value": 2.498001805406602e-13,
+   "criterion": "< 1e-10",
+   "passed": true
+  },
+  {
+   "check": "in-plane weight vs Eqs. (4), (5), (14), relative",
+   "value": 2.4158453015843406e-13,
+   "criterion": "< 1e-10",
+   "passed": true
+  },
+  {
+   "check": "Delta S extrapolated vs quadrature",
+   "value": 9.066661310619395e-09,
+   "criterion": "< 1e-4",
+   "passed": true
+  },
+  {
+   "check": "Delta S vs published 0.261",
+   "value": 0.26130327567995704,
+   "criterion": "|. - 0.261| < 1e-3",
+   "passed": true
+  },
+  {
+   "check": "sum rule S(1+2<n>), T = 0, 0.3",
+   "value": 1.3322676295501878e-15,
+   "criterion": "< 1e-12",
+   "passed": true
+  },
+  {
+   "check": "first-moment identity",
+   "value": 2.4424906541753444e-15,
+   "criterion": "< 1e-11",
+   "passed": true
+  },
+  {
+   "check": "detailed balance, relative to the largest weight at q",
+   "value": 6.915165742776518e-14,
+   "criterion": "< 1e-10",
+   "passed": true
+  }
+ ]
+}
