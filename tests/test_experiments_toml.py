@@ -20,6 +20,7 @@ def test_experiments_from_the_input_file(tmp_path):
     assert len(files) == 2 * len(cfg["experiment"]) and all(os.path.exists(f) for f in files)
     lock = json.load(open(next(f for f in files if f.endswith("lockin.json"))))
     a = np.asarray(lock["angles"]); v = np.asarray(lock["dT_perp_2w"])
+    assert len(lock["dT_perp_2w_imag"]) == len(v)                    # the quadrature (Y) is kept
     # C3 trefoil: the 2-omega transverse signal goes as sin 3 theta
     assert abs(v[a == 0.0][0]) < 1e-3 * np.abs(v).max() and np.sign(v[a == 30.0][0]) == -np.sign(v[a == 90.0][0])
     edge = json.load(open(next(f for f in files if f.endswith("edge.json"))))

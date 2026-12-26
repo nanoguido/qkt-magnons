@@ -232,9 +232,14 @@ def run_all(model, cfg, folder, log=print):
         log(f"[experiment] #{k} {typ}")
         data, fig = RUNNERS[typ](model, cfg, ex)
         base = os.path.join(folder, f"experiment_{k}_{typ}")
+        out = {}
+        for key, v in data.items():                     # complex signals (lock-in X + iY): real part under the key,
+            v = np.asarray(v)                           # imaginary part (quadrature) under key + "_imag"
+            out[key] = v.real.tolist()
+            if np.iscomplexobj(v):
+                out[key + "_imag"] = v.imag.tolist()
         with open(base + ".json", "w") as f:
-            json.dump({key: (np.asarray(v).real.tolist() if np.iscomplexobj(v) else np.asarray(v).tolist())
-                       for key, v in data.items()}, f, indent=1)
+            json.dump(out, f, indent=1)
         fig.tight_layout(); fig.savefig(base + ".png", dpi=150)
         files += [base + ".json", base + ".png"]
         log(f"  -> {base}.json, .png")
