@@ -606,25 +606,22 @@ def _model_from_config(cfg):
 
 
 def grid_shift(model, N=48, zero_tol=1e-8):
-    """Offset of the k grid: 0, or 0.5 (half a step, avoiding k = 0) for a BdG model with zero modes at k = 0
+    """Offset of the k grid: 0, or 0.5 (half a step, avoiding k = 0) when there are zero modes at k = 0
     (Goldstone modes), where the Bose occupation diverges."""
-    if not model.get("bdg", False):
-        return 0.0
     ev = np.linalg.eigvalsh(model["H"](np.zeros((1, 2))))
     return 0.5 if ev.min() < zero_tol else 0.0
 
 
 def check_stability(model, N=48, zero_tol=1e-8):
     """The classical order must be a local minimum: H(k) >= 0 on the whole zone.  Zero eigenvalues (Goldstone modes
-    of a continuous symmetry, within zero_tol) are allowed for BdG models; the k grids then need a shift."""
+    of a continuous symmetry, within zero_tol) are allowed; the k grids then need a shift."""
     lat = model["lattice"]
     u = np.arange(N) / N
     U, V = np.meshgrid(u, u, indexing="ij")
     k = U[..., None] * lat.b1 + V[..., None] * lat.b2
     ev = np.linalg.eigvalsh(model["H"](k))
     emin = float(ev.min())
-    ok = emin > -zero_tol if model.get("bdg", False) else emin > 0
-    if not ok:
+    if emin <= -zero_tol:
         raise ConfigError(f"the magnon Hamiltonian is not positive (min eigenvalue {emin:.3g}): the order given in "
                           "[lattice] is not stable for these interactions (add anisotropy or a field?)")
     return emin
