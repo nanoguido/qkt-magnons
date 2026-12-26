@@ -140,6 +140,20 @@ blue, light green, hot/cold red/blue.
 | ![nv](figures/setup_nv.png) **NV relaxometry** (`nv_relaxometry`) | ![neutron](figures/setup_neutron.png) **Inelastic neutron scattering** (`neutron`) |
 | ![photo](figures/setup_photo.png) **Detection of light-driven magnon currents** (`photocurrent_detection`) | |
 
+### Set-up and characteristic curve
+
+Each figure: (a) the set-up, (b) its characteristic curve computed with the package (`docs/blender/curvas.py`, run on
+the cluster with `curvas.sbatch`; composed by `compuestas.py`).  Models: MnPS3 monolayer (lock-in, edges, neutrons),
+honeycomb FM (nonlocal, spin Seebeck, NV), breathing kagome FM (photodetection).
+
+![](figures/compuesta_lockin.png)
+![](figures/compuesta_edge.png)
+![](figures/compuesta_nonlocal.png)
+![](figures/compuesta_lsse.png)
+![](figures/compuesta_nv.png)
+![](figures/compuesta_neutron.png)
+![](figures/compuesta_photo.png)
+
 ### Paper versions (sharp, labelled, computed streamlines)
 
 The currents are drawn as streamlines of the actual fields (`docs/blender/flujo.py`): diffusive magnon current from
