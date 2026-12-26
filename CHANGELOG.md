@@ -11,6 +11,9 @@
   `Statistics` objects (Bose, Fermi) with analytic derivatives instead of finite differences; any charge of the model
   is an observable (`"number"`, `"charge"`, ...); explicit grid cache. A Hamiltonian override (`model["H"] = f`) now
   drives the velocities too (they came from the stale Bloch table).
+* Magnon valley Hall and orbital Hall coefficients (`analysis.valley_hall`, `valley_labels`); tutorial 25
+  (ferroelectric switching in Ti2F3, Du et al., APL 128, 152901 (2026)): gap at K, valley Hall checked against the
+  paper's Eq. (2) with an independent Kubo curvature, switching of the valley and nonlinear Hall effects.
 * Polarization resolved by a conserved charge (`analysis.polarization_by_charge`, e.g. P_up and P_down): of the
   filled bands (in `topology.json` for every charge with several values) or of the lowest bands of every sector
   (`[polarization]` table, for spin bands that overlap in energy). Tutorials 23 (AFM Rice-Mele chain, Saez et al.,

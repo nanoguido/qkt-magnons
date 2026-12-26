@@ -141,3 +141,20 @@ def test_polarization_by_charge_refuses_a_mixing_charge():
     m._refresh()
     with pytest.raises(ValueError, match="not conserved"):
         AN.polarization_by_charge(QKTGrid(m, N=(40, 1)), "sz", per_sector=1)
+
+
+def test_valley_and_orbital_hall_under_sublattice_swap():
+    """Honeycomb ferromagnet with sublattice-dependent second neighbours (Du et al., APL 128, 152901 (2026)):
+    kappa_xy = 0 (time reversal); swapping J21 <-> J22 reverses the valley Hall and keeps the orbital Hall."""
+    def g(j21, j22):
+        m = C.model_from_config({
+            "model": {"S": 1.0}, "lattice": {"type": "honeycomb", "spins": [1, 1]},
+            "interaction": [{"type": "heisenberg", "J": -3.0, "shell": 1},
+                            {"type": "heisenberg", "J": j21, "shell": 2, "sites": [0]},
+                            {"type": "heisenberg", "J": j22, "shell": 2, "sites": [1]}]})
+        return QKTGrid(m, N=48, shift=0.37), (2 * m.lattice.b1 + m.lattice.b2) / 3
+    (a, K), (b, _) = g(-1.0, -0.5), g(-0.5, -1.0)
+    va, vb = AN.valley_hall(a, 2.0, K), AN.valley_hall(b, 2.0, K)
+    assert abs(va["total"]) < 1e-12 and abs(va["valley"]) > 1e-3 and abs(va["valley"] + vb["valley"]) < 1e-12
+    oa, ob = AN.valley_hall(a, 2.0, K, orbital=True), AN.valley_hall(b, 2.0, K, orbital=True)
+    assert abs(oa["total"]) > 1e-3 and abs(oa["total"] - ob["total"]) < 1e-10

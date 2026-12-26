@@ -195,6 +195,40 @@ def orbital_moments(g):
     return multiplet_average(g, Lmu)
 
 
+def valley_labels(g, valley):
+    """+1 for the k points closer to the valley K than to -K (modulo reciprocal vectors), -1 otherwise."""
+    K = np.asarray(valley, float)
+    B = np.array([g.b1, g.b2])
+    G = np.array([i * B[0] + j * B[1] for i in (-2, -1, 0, 1, 2) for j in (-2, -1, 0, 1, 2)])
+    k = g.k[..., None, :]
+    dp = np.min(np.linalg.norm(k - K - G, axis=-1), -1)
+    dm = np.min(np.linalg.norm(k + K - G, axis=-1), -1)
+    return np.where(dp < dm, 1.0, -1.0)
+
+
+def valley_hall(g, T, valley, orbital=False):
+    """
+    Magnon valley Hall coefficient (Xiao, Yao and Niu, PRL 99, 236809 (2007), for magnons: Du et al., Appl. Phys.
+    Lett. 128, 152901 (2026), Eq. (7)): the thermal Hall coefficient of the half of the zone around the valley K
+    minus that around -K,
+        kappa_v = -T sum_{n, k} s(k) c2(rho_n) Omega_n(k) / (N A),   s = +1 near K, -1 near -K,
+    same sign and units as the thermal Hall kappa_xy (k_B = hbar = 1, per unit cell area: multiply by the cell area
+    for the per-cell convention of the bulk tables).  With time reversal kappa_xy = 0 but kappa_v survives.
+    orbital=True: the magnon orbital Hall coefficient, Omega_n -> Omega_n L_n (orbital moment, orbital_moments),
+    Eq. (9); with time reversal it is even in k and needs no valley weight (s = 1).
+    Returns dict(valley=..., total=...) (total: the ordinary kappa_xy, or the orbital Hall coefficient)."""
+    from ..engines.kinetic import band_curvature, _c2
+    from ..engines.statistics import bose
+    Om = band_curvature(g)
+    s, r = np.sign(g.L), bose(np.abs(g.L), T)
+    w = -T * s * _c2(r) * Om
+    if orbital:
+        w = w * orbital_moments(g)
+    lab = valley_labels(g, valley)[..., None]
+    f = g.meas * g.nambu
+    return dict(valley=float(np.sum(lab * w)) * f, total=float(np.sum(w)) * f)
+
+
 def multiplet_average(g, X):
     """Replace a band-resolved quantity X[..., mu] by its average over each degenerate multiplet
     (bands with |eps_mu - eps_nu| < g.tol).  Leaves non-degenerate bands unchanged."""

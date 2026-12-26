@@ -1,0 +1,46 @@
+# Tutorial 25: ferroelectric switching of magnon valleys.  Q. Du, J. Lu, X. Wan, Z. Zhang and Z. Jiang, Appl. Phys.
+# Lett. 128, 152901 (2026): monolayer Ti2F3, a type-I multiferroic.  The Ti spins form a ferromagnetic honeycomb
+# lattice whose two sublattices sit in different F cages (tetrahedral Ti_t, octahedral Ti_o), so the second-neighbour
+# exchange differs between them, J21 (Ti_t-Ti_t) != J22 (Ti_o-Ti_o).  This breaks inversion without spin-orbit
+# coupling: the magnons get a gap at K and opposite Berry curvatures at K and K' (time reversal survives: no thermal
+# Hall effect), a magnon valley Hall effect and, under uniaxial strain, a nonlinear Hall effect.  Reversing the
+# ferroelectric polarization swaps the cages, J21 <-> J22, and reverses the valley and nonlinear Hall responses.
+# Eq. (1), Table I: J1 = -30 meV, J21 = -10 meV, J22 = -5 meV (ferromagnetic), S = 1.  Energies in meV.
+
+[model]
+name = "Ti2F3, FE-up"
+S = 1.0
+
+[lattice]
+type = "honeycomb"                  # site 0: Ti_t, site 1: Ti_o
+spins = [1, 1]
+
+[[interaction]]                     # J1, Ti_t - Ti_o
+type = "heisenberg"
+J = -30.0
+shell = 1
+strain_exponent = 3.0               # under strain: J(d) = J (d0/d)^3 (an assumption; the paper does not give it)
+
+[[interaction]]                     # J21, Ti_t - Ti_t
+type = "heisenberg"
+J = -10.0
+shell = 2
+sites = [0]
+
+[[interaction]]                     # J22, Ti_o - Ti_o   (FE-dn: swap the two values)
+type = "heisenberg"
+J = -5.0
+shell = 2
+sites = [1]
+
+[calculation]
+temperatures = [7.5, 15.0, 22.5, 30.0]   # T / J1 = 0.25 ... 1 (k_B = 1, meV)
+
+[bulk]
+N = 120
+observables = ["heat"]
+drives = ["gradient"]
+orders = [1, 2]
+
+[output]
+folder = "results/tutorial_25"
