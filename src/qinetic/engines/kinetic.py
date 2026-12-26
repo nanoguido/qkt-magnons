@@ -378,7 +378,8 @@ def semiclassical_bcd(g, T, a, c):
     v = [np.real(np.diagonal(Vt[i], axis1=-2, axis2=-1)) for i in (0, 1)]
     L = g.L
     x = L / T
-    drho = -np.exp(x) / np.expm1(x) ** 2 / T          # d w / dL (same for both signs of L)
+    with np.errstate(over="ignore"):                   # e^x/(e^x-1)^2 = 1/(4 sinh^2(x/2)): no inf/inf at large L/T
+        drho = -0.25 / np.sinh(0.5 * x) ** 2 / T       # d w / dL (same for both signs of L)
     Lam = np.array([np.sum(L ** 3 * drho * v[b] * Om) for b in (0, 1)]) * g.meas * g.nambu
     E = np.eye(2)[c]
     Exz = np.array([E[1], -E[0]])

@@ -14,14 +14,15 @@ Number-conserving magnets only (ferromagnets: every band has eta = +1).
 """
 import itertools
 import numpy as np
-from scipy.special import spence
+from ..engines.kinetic import _c2
 
 from ..engines import responses as R
 
 
 def c2(n):
-    """c_2[n] = (1 + n) ln^2((1 + n)/n) - ln^2 n - 2 Li_2(-n)  (Li_2(-n) = spence(1 + n) in scipy)."""
-    return (1 + n) * np.log((1 + n) / n) ** 2 - np.log(n) ** 2 - 2 * spence(1 + n)
+    """c_2[n] = (1 + n) ln^2((1 + n)/n) - ln^2 n - 2 Li_2(-n)  (Li_2(-n) = spence(1 + n) in scipy); -> 0 as n -> 0
+    (the engine's own implementation, which handles n = 0 when E/T exceeds the float range)."""
+    return _c2(n)
 
 
 def _band_geometry(g):
@@ -45,8 +46,8 @@ def kuwabara_nasu(g, T):
     """Eqs. (89)-(91) of Kuwabara and Nasu: dict TBCP, QM, disp, total, each an array [i, j, l] per unit area."""
     L, G, Gt = _band_geometry(g)
     x = L / T; nb = 1 / np.expm1(x)
-    n1 = -np.exp(x) * nb ** 2 / T                                     # d n_B / d eps
-    n2 = np.exp(x) * nb ** 2 * (2 * np.exp(x) * nb - 1) / T ** 2      # d^2 n_B / d eps^2
+    n1 = -nb * (nb + 1) / T                                           # d n_B / d eps  (e^x n_B = n_B + 1:
+    n2 = nb * (nb + 1) * (2 * nb + 1) / T ** 2                        # d^2 n_B / d eps^2   finite at large x)
     C2 = c2(nb)
     mean = lambda X: float(np.sum(X)) * g.meas                        # (1/V) sum_k = int d^2k/(2 pi)^2
     out = {k: np.zeros((2, 2, 2)) for k in ("TBCP", "QM", "disp")}

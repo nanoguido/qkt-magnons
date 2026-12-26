@@ -1,0 +1,22 @@
+"""Numerical robustness: Bose-derivative weights stay finite deep below the gap (no inf/inf -> nan)."""
+import os
+
+import numpy as np
+
+from conftest import afm_model, EX
+from qinetic import QKTGrid, config
+from qinetic.engines import kinetic as K
+from qinetic.analysis import literature as Lit
+
+
+def test_bcd_finite_deep_below_the_gap(afm_cfg):
+    g = QKTGrid(afm_model(afm_cfg, Bz=0.05, u=0.05), N=24)
+    assert np.isfinite(K.semiclassical_bcd(g, 0.5, 0, 1))
+    cold = K.semiclassical_bcd(g, 1e-3, 0, 1)          # E/T ~ 10^3: used to give nan
+    assert np.isfinite(cold) and abs(cold) < 1e-100
+
+
+def test_kuwabara_nasu_finite_at_low_T():
+    g = QKTGrid(config.model_from_config(config.load(os.path.join(EX, "fm_honeycomb.toml"))), N=24)
+    for T in (0.5, 1e-3):
+        assert all(np.isfinite(v).all() for v in Lit.kuwabara_nasu(g, T).values())
