@@ -43,8 +43,8 @@ sliding = [0.0, 0.3]      # extra in-plane shift of the top layer
 
 `qkt symmetry` on this file: the group drops to {E, P, C2x′, Mx′}. C3 is gone, so κ_xx ≠ κ_yy and κ_xy ≠ −κ_yx
 are allowed; P survives, so the second order still vanishes. In `examples/afm_bilayer_sliding.toml` (Néel layers with
-antiparallel Néel vectors, zero net moment) the Hall coefficient at T = 1 moves from −0.0276 to −0.0267 per cell
-with the same sliding.
+antiparallel Néel vectors, zero net moment) the Hall coefficient at T = 1 is −0.032 per cell for AB stacking,
+vanishes at sliding (0, 1) (AA) and is +0.032 at (0, 2) (BA): the sign follows the stacking.
 
 ### Strain
 
