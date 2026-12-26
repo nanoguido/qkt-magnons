@@ -176,6 +176,35 @@ def cmd_run(cfg, folder):
              "the input file")
 
 
+def _provenance(a, cfg, folder):
+    """Copy the input file into the output folder and write meta.json (code version and commit, machine, date,
+    command, units and conventions of the numbers): every result can be traced back to what produced it."""
+    import shutil
+    from ..analysis import provenance
+    src, dst = os.path.abspath(a.input), os.path.abspath(os.path.join(folder, "input.toml"))
+    if src != dst:
+        shutil.copyfile(src, dst)
+    u = cfg.get("units", {})
+    conventions = {
+        "temperature": "kelvin in the log; code units (energy unit of the input, k_B = 1) in the tables"
+                       if u.get("temperature") == "K" else "energy unit of the input (k_B = 1)",
+        "energy": f"{u['energy_meV']} meV" if "energy_meV" in u else "energy unit of the input",
+        "length": f"{u['length_A']} Angstrom" if "length_A" in u else "length unit of the lattice vectors",
+        "normalisation": "thermal and spin coefficients per unit cell (k_B = hbar = 1, spin in units of hbar); "
+                         "light currents per unit area (field amplitude 1)",
+    }
+    return provenance.save(folder, inputs=cfg, extra={"command": f"qkt {a.command}", "input_file": a.input,
+                                                      "conventions": conventions, "finished": None})
+
+
+def _finish(meta, folder):
+    import datetime
+    import json
+    meta["finished"] = datetime.datetime.now().isoformat(timespec="seconds")
+    with open(os.path.join(folder, "meta.json"), "w") as f:
+        json.dump(meta, f, indent=1, default=lambda o: o.tolist() if hasattr(o, "tolist") else str(o))
+
+
 def main(argv=None):
     import matplotlib
     matplotlib.use("Agg")                    # files only; the library itself leaves the backend alone (Jupyter)
@@ -205,7 +234,9 @@ def main(argv=None):
             cmd_check(cfg)
         else:
             os.makedirs(folder, exist_ok=True)
+            meta = _provenance(a, cfg, folder)
             {"bands": cmd_bands, "symmetry": cmd_symmetry, "run": cmd_run}[a.command](cfg, folder)
+            _finish(meta, folder)
     except C.ConfigError as e:
         if a.debug:
             raise

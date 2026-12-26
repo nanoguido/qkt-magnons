@@ -76,3 +76,12 @@ def test_bands_writes_data(tmp_path):
     import numpy as np
     d = np.loadtxt(tmp_path / "bands.csv", delimiter=",")
     assert d.shape[1] == 3 + 2 and np.all(d[:, 3:] > 0)
+
+
+def test_output_folder_is_self_describing(tmp_path):
+    import json
+    assert main(["bands", os.path.join(EX, "afm_honeycomb.toml"), "-o", str(tmp_path)]) == 0
+    meta = json.load(open(tmp_path / "meta.json"))
+    assert meta["command"] == "qkt bands" and meta["finished"] and meta["qinetic_version"]
+    assert "normalisation" in meta["conventions"] and meta["inputs"]["model"]["S"] == 1.0
+    assert (tmp_path / "input.toml").read_text() == open(os.path.join(EX, "afm_honeycomb.toml")).read()
