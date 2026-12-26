@@ -232,13 +232,13 @@ Infinite crystal: linear and second-order responses.
 | `transport` | bool | `true` |  | remove magnetization currents (transport coefficients) |
 | `tau1_magnetization` | bool |  |  | remove the curl of the tau-linear magnetization (default: transport) |
 | `tau` | list | `[]` | time (`"ps"`) | also sum_n tau^n kappa^(n) at these relaxation times |
-| `relaxation` | str | `"same"` |  | force drive: relaxation. One of `same`, `adiabatic`. |
+| `force_relaxation` | str | `"same"` |  | force drive: every order relaxes at 1/tau (same) or n/tau (adiabatic). One of `same`, `adiabatic`. |
 | `ordering` | str | `"luttinger"` |  | force drive source term. One of `luttinger`, `varshney`. |
 | `decompose` | bool | `false` |  | split kappa^(0) by origin |
 | `exact_tau` | list |  | time (`"ps"`) | second order without the tau expansion |
 | `component` | str | `"x;yy"` |  | component of decompose |
 | `orbital` | bool | `false` |  | orbital angular momentum currents |
-| `heater` | bool | `false` |  | harmonics of the heat deposited around a spot |
+| `heater_harmonics` | bool | `false` |  | harmonics of the heat deposited around a spot |
 
 ## `[ribbon]`
 
@@ -251,7 +251,7 @@ Strip with edges, a temperature profile across it.
 | `tau` | list | `[5.0]` | time (`"ps"`) |  |
 | `observables` | list | `["heat"]` |  |  |
 | `drives` | list | `["gradient"]` |  |  |
-| `relaxation` | str | `"same"` |  |  |
+| `force_relaxation` | str | `"same"` |  | One of `same`, `adiabatic`. |
 | `direction` | str | `"along"` |  | One of `along`, `across`. |
 | `profile` | str | `"linear"` |  | One of `linear`, `plateau`. |
 | `fade` | number | `0.25` |  |  |
@@ -279,8 +279,8 @@ Finite flake with the temperature on every site.
 | `tau` | number | `5.0` | time (`"ps"`) |  |
 | `gradient_axis` | str | `"y"` |  | One of `x`, `y`. |
 | `alpha` | number | `0.0` |  |  |
-| `relaxed` | bool | `false` |  |  |
-| `radius` | number |  |  |  |
+| `relax_order` | bool | `false` |  | relax the classical order site by site (free edges) |
+| `radius` | number |  |  | cut a disk of this radius |
 
 ## `[heater]`
 
@@ -295,7 +295,7 @@ Disk heated by a laser spot, solved self-consistently.
 | `local_eq` | str | `"weyl"` |  | One of `weyl`, `kubo-mori`. |
 | `phonon_ratio` | number | `1.0` |  |  |
 | `tau_mm` | number |  | time (`"ps"`) |  |
-| `relaxed` | bool | `false` |  |  |
+| `relax_order` | bool | `false` |  | relax the classical order site by site (free edges) |
 | `Nx` | int |  |  |  |
 | `Ny` | int |  |  |  |
 

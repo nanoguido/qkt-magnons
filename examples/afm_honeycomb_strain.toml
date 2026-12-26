@@ -1,6 +1,6 @@
 # The Neel antiferromagnet of the paper under a real uniaxial strain: the lattice is deformed and every coupling
 # follows the new length of its bond.  Stretching along y breaks C3 (the mirror M_y and PT survive): the three-fold
-# trefoil around a heater acquires a dipolar cos(phi) harmonic, odd in the strain ([bulk] heater = true), and
+# trefoil around a heater acquires a dipolar cos(phi) harmonic, odd in the strain ([bulk] heater_harmonics = true), and
 # `qkt symmetry` shows the lowered group.
 # Bonds are selected on the undeformed lattice; strain_exponent b gives X(d) = X (d0/d)^b.
 
@@ -40,7 +40,7 @@ N = 90
 observables = ["heat", "spin"]
 drives = ["gradient"]
 orders = [1, 2]
-heater = true
+heater_harmonics = true
 
 [output]
 folder = "results/afm_honeycomb_strain"

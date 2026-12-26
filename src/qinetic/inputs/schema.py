@@ -168,18 +168,20 @@ TABLES = {
         "transport": _K(kind="bool", default=True, doc="remove magnetization currents (transport coefficients)"),
         "tau1_magnetization": _K(kind="bool", doc="remove the curl of the tau-linear magnetization (default: transport)"),
         "tau": _K(kind="list", default=[], unit=TIME, doc="also sum_n tau^n kappa^(n) at these relaxation times"),
-        "relaxation": _K(kind="str", default="same", choices=("same", "adiabatic"), doc="force drive: relaxation"),
+        "force_relaxation": _K(kind="str", default="same", choices=("same", "adiabatic"),
+                               doc="force drive: every order relaxes at 1/tau (same) or n/tau (adiabatic)"),
         "ordering": _K(kind="str", default="luttinger", choices=("luttinger", "varshney"), doc="force drive source term"),
         "decompose": _K(kind="bool", default=False, doc="split kappa^(0) by origin"),
         "exact_tau": _K(kind="list", unit=TIME, doc="second order without the tau expansion"),
         "component": _K(kind="str", default="x;yy", doc="component of decompose"),
         "orbital": _K(kind="bool", default=False, doc="orbital angular momentum currents"),
-        "heater": _K(kind="bool", default=False, doc="harmonics of the heat deposited around a spot"),
+        "heater_harmonics": _K(kind="bool", default=False, doc="harmonics of the heat deposited around a spot"),
     }),
     "ribbon": Table("Strip with edges, a temperature profile across it.", {
         "Ny": _K(kind="int", default=80, doc="cells across"), "Nkx": _K(kind="int", default=160),
         "tau": _K(kind="list", default=[5.0], unit=TIME), "observables": _K(kind="list", default=["heat"]),
-        "drives": _K(kind="list", default=["gradient"]), "relaxation": _K(kind="str", default="same"),
+        "drives": _K(kind="list", default=["gradient"]),
+        "force_relaxation": _K(kind="str", default="same", choices=("same", "adiabatic")),
         "direction": _K(kind="str", default="along", choices=("along", "across")),
         "profile": _K(kind="str", default="linear", choices=("linear", "plateau")),
         "fade": _K(kind="number", default=0.25), "magnetization_centre": _K(kind="any"),
@@ -191,14 +193,16 @@ TABLES = {
     "flake": Table("Finite flake with the temperature on every site.", {
         "Nx": _K(kind="int"), "Ny": _K(kind="int", default=20), "tau": _K(kind="number", default=5.0, unit=TIME),
         "gradient_axis": _K(kind="str", default="y", choices=("x", "y")), "alpha": _K(kind="number", default=0.0),
-        "relaxed": _K(kind="bool", default=False), "radius": _K(kind="number"),
+        "relax_order": _K(kind="bool", default=False, doc="relax the classical order site by site (free edges)"),
+        "radius": _K(kind="number", doc="cut a disk of this radius"),
     }),
     "heater": Table("Disk heated by a laser spot, solved self-consistently.", {
         "radius": _K(kind="number", default=20.0), "sigma": _K(kind="number"),
         "tau": _K(kind="number", default=1.0, unit=TIME), "alpha": _K(kind="number", default=0.0),
         "local_eq": _K(kind="str", default="weyl", choices=("weyl", "kubo-mori")),
         "phonon_ratio": _K(kind="number", default=1.0), "tau_mm": _K(kind="number", unit=TIME),
-        "relaxed": _K(kind="bool", default=False), "Nx": _K(kind="int"), "Ny": _K(kind="int"),
+        "relax_order": _K(kind="bool", default=False, doc="relax the classical order site by site (free edges)"),
+        "Nx": _K(kind="int"), "Ny": _K(kind="int"),
     }),
     "light": Table("DC photocurrents and absorption.", {
         "omega": _K(kind="span", unit=E, doc="photon energy: number, list or {start, stop, num}; e.g. \"1.2 THz\""),
@@ -255,7 +259,9 @@ PT_KEYS = {"theta_SH": Key(kind="number"), "thickness_nm": _S("length", 1e-9), "
 _EXP_TAU = {t: next((k for k in keys if k.startswith("tau_")), None) for t, keys in EXPERIMENTS.items()}
 
 # deprecated names: (table, old) -> new
-DEPRECATED = {}
+DEPRECATED = {("bulk", "relaxation"): "force_relaxation", ("ribbon", "relaxation"): "force_relaxation",
+              ("bulk", "heater"): "heater_harmonics",
+              ("flake", "relaxed"): "relax_order", ("heater", "relaxed"): "relax_order"}
 
 
 def suggest(key, known):

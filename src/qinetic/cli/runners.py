@@ -27,13 +27,13 @@ def run_bulk(model, cfg, Ts, folder):
     orders = b.get("orders", [1, 2])
     transport = bool(b.get("transport", True))
     taus = [float(t) for t in b.get("tau", [])]
-    relax = b.get("relaxation", "same")
+    relax = b.get("force_relaxation", "same")
     ordering = b.get("ordering", "luttinger")
     decompose = bool(b.get("decompose", False))
     exact_taus = [float(t) for t in b.get("exact_tau", [])]
     comp = parse_comp(b.get("component", "x;yy"))
     orbital = bool(b.get("orbital", False))
-    heater_h = bool(b.get("heater", False))
+    heater_h = bool(b.get("heater_harmonics", False))
     tau1_mag = b.get("tau1_magnetization", None)          # default: follows transport
     _log(f"[bulk] k grid {N if isinstance(N, tuple) else (N, N)}, T = {tlist(Ts)}" + (f", force relaxation '{relax}'" if "force" in drives else ""))
     sh = C.grid_shift(model)
@@ -178,7 +178,7 @@ def run_ribbon(model, cfg, Ts, folder):
     Ny, Nkx = int(r.get("Ny", 80)), int(r.get("Nkx", 160))
     taus = r.get("tau", [5.0]); taus = [float(t) for t in (taus if isinstance(taus, list) else [taus])]
     obs = r.get("observables", ["heat"]); drives = r.get("drives", ["gradient"])
-    relax = r.get("relaxation", "same")
+    relax = r.get("force_relaxation", "same")
     direction = r.get("direction", "along")
     if direction not in ("along", "across"):
         raise C.ConfigError("[ribbon] direction must be 'along' (current along x) or 'across' (along y)")
@@ -262,16 +262,16 @@ def run_flake(model, cfg, Ts, folder):
 
 
 def _make_flake(model, fcfg, Nx, Ny, dirs0=None):
-    """Flake (bulk order) or RelaxedFlake (relaxed = true: classical order relaxed site by site, free edges);
+    """Flake (bulk order) or RelaxedFlake (relax_order = true: classical order relaxed site by site, free edges);
     radius = R cuts a disk from the Nx x Ny patch."""
     keep = None
     if "radius" in fcfg:
         Rd = float(fcfg["radius"])
         keep = lambda rc: np.hypot(rc[:, 0], rc[:, 1]) < Rd
-    if bool(fcfg.get("relaxed", False)) or keep is not None:
+    if bool(fcfg.get("relax_order", False)) or keep is not None:
         if not model.get("bdg", False):
-            raise C.ConfigError("[flake]/[heater] relaxed or radius: needs a BdG model (set [model] bdg = true)")
-        return RS.RelaxedFlake(model, Nx, Ny, keep=keep, dirs0=dirs0, relax=bool(fcfg.get("relaxed", False)))
+            raise C.ConfigError("[flake]/[heater] relax_order or radius: needs a BdG model (set [model] bdg = true)")
+        return RS.RelaxedFlake(model, Nx, Ny, keep=keep, dirs0=dirs0, relax=bool(fcfg.get("relax_order", False)))
     return RS.Flake(model, Nx, Ny)
 
 
@@ -303,7 +303,7 @@ def run_heater(model, cfg, Ts, folder):
     mm = None if "tau_mm" not in h else dict(tau=float(h["tau_mm"]))
     lat = model["lattice"]
     Nx = int(h.get("Nx", np.ceil(2.4 * Rd / lat.a1[0]) + 4)); Ny = int(h.get("Ny", np.ceil(2.4 * Rd / lat.a2[1]) + 4))
-    fc = dict(radius=Rd, relaxed=bool(h.get("relaxed", False)))
+    fc = dict(radius=Rd, relax_order=bool(h.get("relax_order", False)))
     fp = _make_flake(model, fc, Nx, Ny)
     mrev = C.model_from_config(_reversed_config(cfg))
     fm = _make_flake(mrev, fc, Nx, Ny)

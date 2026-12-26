@@ -68,3 +68,13 @@ def test_wrong_unit_is_an_input_error():
 def test_plain_files_unchanged():
     raw = C.load_raw(os.path.join(EX, "mnps3.toml"))
     assert prepare(raw)[0] == raw
+
+
+def test_deprecated_names_still_work():
+    raw = C.load_raw(os.path.join(EX, "afm_honeycomb_heater.toml"))
+    raw["bulk"]["heater"] = raw["bulk"].pop("heater_harmonics")
+    raw["heater"]["relaxed"] = raw["heater"].pop("relax_order")
+    c, notes = prepare(raw)
+    assert c["bulk"]["heater_harmonics"] is True and c["heater"]["relax_order"] is True
+    assert any("'heater' is now called 'heater_harmonics'" in n for n in notes)
+    assert not any("unknown key" in n for n in notes)

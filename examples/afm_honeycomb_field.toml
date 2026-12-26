@@ -3,7 +3,7 @@
 # Goldstone mode of the canted phase.  relax = "global" takes the lowest classical state among several starts, so the
 # same file follows the order from the Neel state (Bz < B_sf) through the canted phase to saturation (Bz > B_sat):
 #   B_sf = S sqrt(2 dK (6J - 2 dK)) = 0.488,  B_sat = S (6J - 2 dK) = 5.96,  dK = K_x - K_z = 0.02.
-# [flake] relaxed = true relaxes the order site by site in a disk with free edges (the edges flop first).
+# [flake] relax_order = true relaxes the order site by site in a disk with free edges (the edges flop first).
 
 [model]
 name = "Neel AFM in a field, honeycomb"
@@ -49,7 +49,7 @@ orders = [1]
 Nx = 14
 Ny = 16
 radius = 8.0
-relaxed = true
+relax_order = true
 tau = 1.0
 
 [output]

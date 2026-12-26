@@ -1,5 +1,5 @@
 # Local laser heater on a lattice disk of the Neel antiferromagnet (model of Saez, Qaiumzadeh & Troncoso).
-# [bulk] heater = true prints the harmonics of the heat the second-order current deposits around a spot
+# [bulk] heater_harmonics = true prints the harmonics of the heat the second-order current deposits around a spot
 # (c3: three-fold trefoil; s3: its rotation; c1, s1: dipoles opened by strain).
 # [heater] solves the heat balance of the disk self-consistently on the lattice, g_ph L v - q[v] = p, for both
 # Neel domains: the part of the temperature odd in the domain is the three-fold pattern.
@@ -36,7 +36,7 @@ N = 90
 observables = ["heat"]
 drives = ["gradient"]
 orders = [2]
-heater = true
+heater_harmonics = true
 
 [heater]
 radius = 12.0                     # disk radius
@@ -44,7 +44,7 @@ sigma = 3.0                       # Gaussian spot width
 tau = 1.0                         # relaxation towards the lattice temperature (hbar / J1)
 phonon_ratio = 1.0                # phonon conductance / magnon conductance
 local_eq = "weyl"                 # or "kubo-mori"; tau_mm = ... adds an energy-conserving magnon-magnon channel
-relaxed = true                    # relax the classical order site by site (free edges)
+relax_order = true                    # relax the classical order site by site (free edges)
 
 [output]
 folder = "results/afm_honeycomb_heater"

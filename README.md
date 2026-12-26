@@ -348,7 +348,7 @@ uniform states, random states), so one input follows the order from the Néel st
 saturation as the field changes (`examples/afm_honeycomb_field.toml`; a test checks the two-sublattice spin-flop and
 saturation fields). Only orders that fit in the magnetic cell given are found.
 
-**Orders relaxed site by site.** In a flake (`[flake] relaxed = true`, optionally `radius = R` for a disk) the
+**Orders relaxed site by site.** In a flake (`[flake] relax_order = true`, optionally `radius = R` for a disk) the
 classical order is relaxed spin by spin with free edges before the spin-wave expansion (`realspace.RelaxedFlake`):
 edge spins cant differently from the bulk (near the spin-flop the edges flop first), and the spin-wave Hamiltonian
 is built in the local frame of every site. The edges are physical free edges (a site with missing bonds has a
@@ -358,16 +358,16 @@ smaller exchange field), unlike `Flake`, which keeps the bulk on-site energy on 
 
 | table | keys |
 |---|---|
-| `[bulk]` | `N`, `observables` (`heat`, `spin`), `drives` (`gradient`, `force`, `zeeman`: field gradient, linear order), `orders` (`1`, `2`), `transport` (default true), `tau1_magnetization` (default: as `transport`), `tau`, `relaxation`, `ordering`, `exact_tau`, `decompose`, `component`, `orbital`, `heater` |
-| `[ribbon]` | `Ny` (cells across), `Nkx`, `tau` (list), `observables`, `drives`, `relaxation`, `profile` (`"linear"` or `"plateau"`), `fade`, `direction` (`"along"` or `"across"`) |
+| `[bulk]` | `N`, `observables` (`heat`, `spin`), `drives` (`gradient`, `force`, `zeeman`: field gradient, linear order), `orders` (`1`, `2`), `transport` (default true), `tau1_magnetization` (default: as `transport`), `tau`, `force_relaxation`, `ordering`, `exact_tau`, `decompose`, `component`, `orbital`, `heater_harmonics` |
+| `[ribbon]` | `Ny` (cells across), `Nkx`, `tau` (list), `observables`, `drives`, `force_relaxation`, `profile` (`"linear"` or `"plateau"`), `fade`, `direction` (`"along"` or `"across"`) |
 | `[torus]` | `Ny`, `Nkx`, `tau` (list, `0` allowed), `observables` |
-| `[flake]` | `Nx`, `Ny`, `tau`, `gradient_axis` (`"x"` or `"y"`), `alpha` (Gilbert), `relaxed`, `radius` |
-| `[heater]` | `radius`, `sigma`, `tau`, `alpha`, `local_eq` (`"weyl"`, `"kubo-mori"`), `tau_mm`, `phonon_ratio`, `relaxed`, `Nx`, `Ny` |
+| `[flake]` | `Nx`, `Ny`, `tau`, `gradient_axis` (`"x"` or `"y"`), `alpha` (Gilbert), `relax_order`, `radius` |
+| `[heater]` | `radius`, `sigma`, `tau`, `alpha`, `local_eq` (`"weyl"`, `"kubo-mori"`), `tau_mm`, `phonon_ratio`, `relax_order`, `Nx`, `Ny` |
 | `[units]` | `energy_meV`, `length_A`, `temperature` (`"K"` or `"code"`), `tau_ps`, `gradT_K_per_um`, `phonon_sheet_conductance`, `layer_spacing_A` |
 | `[light]` | `omega` (number, list or `{start, stop, num}`), `polarization` (`"x"`, `"y"`, `"sigma+"`, `"sigma-"`; the polarization of the vector potential A of the Aharonov-Casher phase, A = lambda E x z: `"x"` means E along y), `gamma`, `gamma2` (damping of the second-order density matrix; default `gamma`, `2 gamma` in some works), `coupling` (`"ac"`: Aharonov-Casher phase, default; `"zeeman_z"` with `g = [...]` per site: AC field along z through the Zeeman energy; `"striction"` with `striction = [[interaction]-type tables]`: AC electric field through exchange striction, Pi in place of J; for the last two the field is the component pol[0]), `observables`, `N`. Light outputs are densities per unit area (int d^2k/(2 pi)^2), not per cell; `examples/afm_chain_zeeman_light.toml` |
 | `[[experiment]]` | `type` and its parameters, see [Virtual experiments](#virtual-experiments) |
 
-* `heater = true`: harmonics of the heat the second-order current deposits around a circular spot, from the part of
+* `heater_harmonics = true`: harmonics of the heat the second-order current deposits around a circular spot, from the part of
   the tensor symmetric in all three indices: `c3`, `s3` (the three-fold trefoil and its rotation) and `c1`, `s1`
   (dipoles `d_x lap`, `d_y lap`, which a uniaxial strain opens). With C3 and the mirror only `c3` survives.
 * `[heater]`: a disk of radius `radius` heated by a Gaussian spot of width `sigma`, solved self-consistently on the
@@ -465,9 +465,9 @@ component symmetry forbids vanishes in the computed tensors. In Python: `symmetr
   corrected).
 * Coefficients forbidden by symmetry come out of order `1e-8` at `N = 150`. This is the k-grid error and it falls as
   `N^-4`.
-* Relaxation of the force drive: `relaxation = "same"` (default) relaxes every order at `1/tau`, as the
+* Relaxation of the force drive: `force_relaxation = "same"` (default) relaxes every order at `1/tau`, as the
   temperature gradient and the Boltzmann equation, so the two drives are compared on equal terms;
-  `relaxation = "adiabatic"` relaxes order `n` at `n/tau`, the switching-rate convention of Varshney *et al.*, which
+  `force_relaxation = "adiabatic"` relaxes order `n` at `n/tau`, the switching-rate convention of Varshney *et al.*, which
   halves the second-order Drude term (`tau^2/2`). For the paper's antiferromagnet at `k_BT = J1`: gradient `0.2026`,
   force `0.5585` (same) or `0.2793` (adiabatic, Eq. (15) of Varshney *et al.*).
 * Velocities and light vertices are exact k-derivatives of the Bloch table (`d_ij = R + r_j - r_i`), not finite
