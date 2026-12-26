@@ -1,0 +1,67 @@
+# Tutorial 26: spin-polarized corner states.  The 2D antiferromagnetic Rice-Mele model of tutorial 24 (P. Vergara,
+# G. Saez, M. A. Castro, S. Allende and A. S. Nunez, Research Square preprint (2024), doi:10.21203/rs.3.rs-3971057/v1)
+# on a finite 7 x 7-cell flake (14 x 14 sites, as in its Figs. 4(g, h) and 6).  In the topological phase (|u| > |w|,
+# P = (1/2, 1/2)) every corner hosts bound states.  The s-d exchange splits them by spin, and the row/column potential
+# V_d^x lifts the degeneracy between opposite corners: eight corner states, each on one corner with one spin and its
+# own energy, so the four corners can be excited separately (Fig. 6).
+# Parameters: u = 4, w = 2, Delta = 2, V_s = 1, V_d^x = 1.5 (Fig. 6(e, g)).
+
+[model]
+name = "2D AFM Rice-Mele model, 7 x 7 flake"
+hamiltonian = "quadratic"
+statistics = "fermi"
+mu = 0.0                            # half filling: two bands of each spin
+
+[lattice]
+a1 = [1.0, 0.0]
+a2 = [0.0, 1.0]
+sites = [[-0.25, 0.25], [-0.25, 0.25], [0.25, 0.25], [0.25, 0.25],
+         [-0.25, -0.25], [-0.25, -0.25], [0.25, -0.25], [0.25, -0.25]]
+
+# onsite energies: V_s z + Delta s z + V_d^x (column sign: + on sites 1, 3), z = +1 on sites 1, 4, -1 on 2, 3
+[[onsite]]                          # site 1 up
+site = 0
+eps = 4.5
+[[onsite]]                          # site 1 down
+site = 1
+eps = 0.5
+[[onsite]]                          # site 2 up
+site = 2
+eps = -4.5
+[[onsite]]                          # site 2 down
+site = 3
+eps = -0.5
+[[onsite]]                          # site 3 up
+site = 4
+eps = -1.5
+[[onsite]]                          # site 3 down
+site = 5
+eps = 2.5
+[[onsite]]                          # site 4 up
+site = 6
+eps = 1.5
+[[onsite]]                          # site 4 down
+site = 7
+eps = -2.5
+
+[[hopping]]                         # intracell w = 2 (both spins)
+bonds = [[0, 2, 0, 0, 2.0], [4, 6, 0, 0, 2.0], [0, 4, 0, 0, 2.0], [2, 6, 0, 0, 2.0],
+         [1, 3, 0, 0, 2.0], [5, 7, 0, 0, 2.0], [1, 5, 0, 0, 2.0], [3, 7, 0, 0, 2.0]]
+
+[[hopping]]                         # intercell u = 4
+bonds = [[2, 0, 1, 0, 4.0], [6, 4, 1, 0, 4.0], [4, 0, 0, -1, 4.0], [6, 2, 0, -1, 4.0],
+         [3, 1, 1, 0, 4.0], [7, 5, 1, 0, 4.0], [5, 1, 0, -1, 4.0], [7, 3, 0, -1, 4.0]]
+
+[charges]
+charge = [1, 1, 1, 1, 1, 1, 1, 1]
+sz = [0.5, -0.5, 0.5, -0.5, 0.5, -0.5, 0.5, -0.5]
+
+[finite]
+geometry = "flake"
+Nx = 7
+Ny = 7
+charge = "sz"
+corner_radius = 0.75                # the corner site and its two neighbours
+
+[output]
+folder = "results/tutorial_26"

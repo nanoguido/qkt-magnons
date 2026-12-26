@@ -69,11 +69,12 @@ def _check_a1(lat):
 
 # ------------------------------------------------------------------ ribbon
 
-def _table(model):
-    """Bloch table and spin charge needed by the real-space geometries (clear errors instead of KeyError)."""
+def _table(model, need_spin=True):
+    """Bloch table and spin charge needed by the real-space geometries (clear errors instead of KeyError).
+    need_spin=False: spectra only (finite.py), any quadratic model."""
     if model.bloch_table is None:
         raise ValueError("real-space geometries need the Bloch table of the model; model['H'] was overridden")
-    if model.spin is None:
+    if need_spin and model.spin is None:
         raise ValueError("real-space geometries need a spin charge (S^z); this model has none")
     return model.bloch_table
 
@@ -83,13 +84,13 @@ class Ribbon:
     edge_onsite = (delta, which): an extra on-site energy delta (added to H) on the edge rows (which = 'row') or on
     the outermost site of each edge ('atom'), to test how results depend on the edge structure."""
 
-    def __init__(self, model, Ny, periodic=False, edge_onsite=None):
+    def __init__(self, model, Ny, periodic=False, edge_onsite=None, need_spin=True):
         lat = model.lattice; _check_a1(lat)
         self.lat, self.Ny, self.periodic = lat, Ny, periodic
         self.pos = np.asarray(model.positions, float)
         self.d = np.asarray(model.species.metric).shape[0]
         self.eta1 = np.diag(np.asarray(model.species.metric, float))
-        self.t = _table(model)
+        self.t = _table(model, need_spin)
         pos = np.asarray(model.positions)
         self.r = np.array([n2 * lat.a2 + pos[s] for n2 in range(Ny) for s in range(self.d)])
         self.M = len(self.r)
@@ -97,7 +98,8 @@ class Ribbon:
         self.W = Ny * lat.a2[1]
         self.y0 = 0.5 * (self.r[:, 1].max() + self.r[:, 1].min())
         self.nambu = model.species.nambu
-        self.Q1 = np.diag(np.asarray(model.species.metric, float) @ np.asarray(model.spin, float))
+        self.Q1 = None if model.spin is None else \
+            np.diag(np.asarray(model.species.metric, float) @ np.asarray(model.spin, float))
         if not periodic:                                     # a few cells along x suffice (bonds are short)
             self.edge_torque = _warn_edges(model, {(n1, n2) for n2 in range(Ny) for n1 in range(-3, 4)}, "ribbon")
         self.edge_sites, self.edge_delta = np.zeros(0, int), 0.0
@@ -367,11 +369,11 @@ def ribbon_finite_q(rib, T, tau, k, Nkx=160, s=None):
 class Flake:
     """Rectangular flake of Nx x Ny cells (straight edges along x), real-space H and metric."""
 
-    def __init__(self, model, Nx, Ny):
+    def __init__(self, model, Nx, Ny, need_spin=True):
         lat = model.lattice; _check_a1(lat)
         self.d = np.asarray(model.species.metric).shape[0]
         eta1 = np.diag(np.asarray(model.species.metric, float))
-        t = _table(model)
+        t = _table(model, need_spin)
         pos = np.asarray(model.positions)
         shear = lat.a2[0] / lat.a1[0]
         cells = [(n1 - int(np.floor(n2 * shear)), n2) for n2 in range(Ny) for n1 in range(Nx)]
@@ -381,7 +383,9 @@ class Flake:
         self.eta = np.tile(eta1, len(cells))
         self.M = len(self.r); self.Nx, self.Ny = Nx, Ny
         self.nambu = model.species.nambu
-        self.q = np.tile(np.diag(np.asarray(model.species.metric, float) @ np.asarray(model.spin, float)), len(cells))
+        self.q = None if model.spin is None else \
+            np.tile(np.diag(np.asarray(model.species.metric, float) @ np.asarray(model.spin, float)), len(cells))
+        self.cells = cells
         # physical site of every component (BdG: particle and hole of a site share it)
         nsite = self.d // 2 if model.bdg else self.d
         self.site = np.array([c * nsite + (s % nsite) for c in range(len(cells)) for s in range(self.d)])

@@ -437,3 +437,46 @@ def run_pump(model, cfg, Ts, folder):
     T_.write_json(dict(Q=res["Q"], steps=M, direction=d, min_gap=min(gap)), os.path.join(folder, "pump.json"), indent=1)
     _log(f"  -> {folder}/pump.csv, pump.json")
     return res
+
+
+def run_finite(model, cfg, Ts, folder):
+    """Spectrum of a finite flake or ribbon (Hermitian models): corner, edge and bulk weight and <charge> of every
+    state; corner states are those with more than corner_threshold of their weight near one corner."""
+    from ..geometries import finite as FN
+    f = cfg["finite"]
+    geo = f.get("geometry", "flake")
+    charge = f.get("charge")
+    try:
+        if geo == "flake":
+            Nx, Ny = int(f.get("Nx", 10)), int(f.get("Ny", 10))
+            r = FN.flake_spectrum(model, Nx, Ny, charge=charge, corner_radius=f.get("corner_radius"),
+                                  edge_width=f.get("edge_width"))
+            thr = float(f.get("corner_threshold", 0.5))
+            which = np.argmax(r["corner"], 1); cw = r["corner"][np.arange(len(r["E"])), which]
+            corner = np.nonzero(cw > thr)[0]
+            names = ("bottom left", "bottom right", "top left", "top right")
+            states = [dict(index=int(i), E=float(r["E"][i]), corner=names[which[i]], weight=float(cw[i]),
+                           **({"q": float(r["q"][i])} if "q" in r else {})) for i in corner]
+            _log(f"[finite] flake {Nx} x {Ny} cells ({len(r['E'])} states): {len(states)} corner states "
+                 f"(> {thr:g} of the weight within the corner radius)")
+            for st in states:
+                _log(f"  E = {st['E']:+.6g}  {st['corner']:<12}  weight {st['weight']:.3f}"
+                     + (f"  <{charge}> = {st['q']:+.4f}" if "q" in st else ""))
+            out = dict(geometry="flake", Nx=Nx, Ny=Ny, E=r["E"], corner=r["corner"], edge=r["edge"],
+                       corner_states=states, r=r["r"], corner_positions=r["corners"],
+                       corner_state_densities=[np.abs(r["U"][:, s["index"]]) ** 2 for s in states])
+            if "q" in r:
+                out["q"] = r["q"]
+        elif geo == "ribbon":
+            Ny, Nkx = int(f.get("Ny", 20)), int(f.get("Nkx", 200))
+            r = FN.ribbon_spectrum(model, Ny, Nkx=Nkx, charge=charge, edge_width=f.get("edge_width"))
+            _log(f"[finite] ribbon, {Ny} cells across, {Nkx} k points: {r['E'].shape[1]} bands")
+            out = dict(geometry="ribbon", Ny=Ny, **r)
+        else:
+            raise C.ConfigError("[finite] geometry must be 'flake' or 'ribbon'")
+    except (NotImplementedError, ValueError) as e:
+        raise C.ConfigError(f"[finite] {e}")
+    T_.write_json(out, os.path.join(folder, "finite.json"))
+    if cfg.get("output", {}).get("plots", True):
+        _log(f"  figure -> {P.finite_plot(out, folder, charge)}")
+    return out

@@ -14,7 +14,7 @@ from qinetic.inputs import config as C
 HERE = os.path.dirname(os.path.abspath(__file__))
 TUT = os.path.join(HERE, "..", "tutorials")
 CASES = sorted(d for d in os.listdir(TUT) if os.path.isfile(os.path.join(TUT, d, "input.toml")))
-RUN_TABLES = ("bulk", "ribbon", "torus", "flake", "heater", "light", "pump", "experiment")
+RUN_TABLES = ("bulk", "ribbon", "torus", "flake", "heater", "light", "pump", "finite", "experiment")
 
 
 @pytest.mark.slow

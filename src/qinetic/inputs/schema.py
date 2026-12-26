@@ -197,6 +197,16 @@ TABLES = {
         "bands_per_sector": _K(kind="int", default=1, doc="lowest bands of every sector"),
         "N": _K(kind="any", default=60, doc="k grid"),
     }),
+    "finite": Table("Spectrum of a finite system (Hermitian models): edge and corner states.", {
+        "geometry": _K(kind="str", default="flake", choices=("flake", "ribbon")),
+        "Nx": _K(kind="int", default=10, doc="flake: cells along a1"),
+        "Ny": _K(kind="int", default=10, doc="cells along a2"),
+        "Nkx": _K(kind="int", default=200, doc="ribbon: k points along a1"),
+        "charge": _K(kind="str", doc="a diagonal charge of [charges] resolved per state, e.g. \"sz\""),
+        "corner_radius": _K(kind="number", doc="flake: corner region radius (default: the largest lattice vector)"),
+        "edge_width": _K(kind="number", doc="edge region width (default: half the largest lattice vector)"),
+        "corner_threshold": _K(kind="number", default=0.5, doc="corner state: weight near one corner above this"),
+    }),
     "pump": Table("Thouless pump: parameters varied over one adiabatic cycle, pumped charge.", {
         "vary": _K(kind="list", doc="[{path = \"onsite.0.eps\", offset, cos, sin}]: x(phi) = offset + cos cos phi + "
                                     "sin sin phi; path: dotted keys and list indices of the input"),

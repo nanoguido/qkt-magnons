@@ -269,6 +269,21 @@ Polarization of the lowest bands of every sector of a conserved charge (e.g. spi
 | `bands_per_sector` | int | `1` |  | lowest bands of every sector |
 | `N` | any | `60` |  | k grid |
 
+## `[finite]`
+
+Spectrum of a finite system (Hermitian models): edge and corner states.
+
+| key | type | default | unit | meaning |
+|---|---|---|---|---|
+| `geometry` | str | `"flake"` |  | One of `flake`, `ribbon`. |
+| `Nx` | int | `10` |  | flake: cells along a1 |
+| `Ny` | int | `10` |  | cells along a2 |
+| `Nkx` | int | `200` |  | ribbon: k points along a1 |
+| `charge` | str |  |  | a diagonal charge of [charges] resolved per state, e.g. "sz" |
+| `corner_radius` | number |  |  | flake: corner region radius (default: the largest lattice vector) |
+| `edge_width` | number |  |  | edge region width (default: half the largest lattice vector) |
+| `corner_threshold` | number | `0.5` |  | corner state: weight near one corner above this |
+
 ## `[pump]`
 
 Thouless pump: parameters varied over one adiabatic cycle, pumped charge.

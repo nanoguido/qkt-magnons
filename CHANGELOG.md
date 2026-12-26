@@ -11,6 +11,9 @@
   `Statistics` objects (Bose, Fermi) with analytic derivatives instead of finite differences; any charge of the model
   is an observable (`"number"`, `"charge"`, ...); explicit grid cache. A Hamiltonian override (`model["H"] = f`) now
   drives the velocities too (they came from the stale Bloch table).
+* Spectra of finite systems (`geometries.finite`: `flake_spectrum`, `ribbon_spectrum`; `[finite]` table): corner,
+  edge and bulk weight and a resolved charge for every state, for any Hermitian model; tutorial 26 (spin-polarized
+  corner states of the 2D AFM Rice-Mele model).
 * Magnon valley Hall and orbital Hall coefficients (`analysis.valley_hall`, `valley_labels`); tutorial 25
   (ferroelectric switching in Ti2F3, Du et al., APL 128, 152901 (2026)): gap at K, valley Hall checked against the
   paper's Eq. (2) with an independent Kubo curvature, switching of the valley and nonlinear Hall effects.

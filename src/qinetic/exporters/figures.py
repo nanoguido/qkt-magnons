@@ -159,3 +159,36 @@ def heater_plot(out, folder):
     path = os.path.join(folder, "heater.png")
     fig.savefig(path, dpi=150, bbox_inches="tight"); plt.close(fig)
     return path
+
+
+# ------------------------------------------------------------------ finite systems
+def finite_plot(out, folder, charge=None):
+    """Flake: spectrum (corner states highlighted, sign of <charge> as filled / open markers) and the density of
+    every corner state.  Ribbon: bands coloured by the edge on which each state lives."""
+    if out["geometry"] == "ribbon":
+        fig, ax = plt.subplots(figsize=(4, 3))
+        side = out["top"] - out["bottom"]
+        for n in range(out["E"].shape[1]):
+            ax.scatter(out["kx"], out["E"][:, n], c=side[:, n], cmap="coolwarm", vmin=-1, vmax=1, s=1.5, lw=0)
+        ax.set_xlabel(r"$k_x$"); ax.set_ylabel("energy"); ax.set_title("ribbon: red top edge, blue bottom edge",
+                                                                         fontsize=8)
+        return _save(fig, folder, "finite")
+    E, cs = np.asarray(out["E"]), out["corner_states"]
+    nmap = min(len(cs), 8)
+    fig = plt.figure(figsize=(4 + 1.6 * ((nmap + 1) // 2), 3.2))
+    gs = fig.add_gridspec(2, 1 + (nmap + 1) // 2, width_ratios=[2.5] + [1] * ((nmap + 1) // 2))
+    ax = fig.add_subplot(gs[:, 0])
+    ax.plot(np.arange(len(E)), E, ".", color=MUTED, ms=2)
+    for s in cs:
+        up = s.get("q", 1.0) >= 0
+        ax.plot(s["index"], s["E"], "o", ms=5, color=COLOR["spin"], mfc=COLOR["spin"] if up else "white")
+    ax.set_xlabel("state"); ax.set_ylabel("energy")
+    ax.set_title("corner states" + (f" (filled: <{charge}> > 0)" if charge else ""), fontsize=8)
+    r = np.asarray(out["r"])
+    for j, (s, dens) in enumerate(zip(cs[:nmap], out["corner_state_densities"][:nmap])):
+        a = fig.add_subplot(gs[j % 2, 1 + j // 2])
+        a.scatter(r[:, 0], r[:, 1], s=1, color="#d8d6cf")
+        a.scatter(r[:, 0], r[:, 1], s=60 * np.asarray(dens) / max(np.max(dens), 1e-300), color=COLOR["spin"])
+        a.set_aspect("equal"); a.set_xticks([]); a.set_yticks([]); a.grid(False)
+        a.set_title(f"E = {s['E']:.3g}" + (f", {s['q']:+.2f}" if "q" in s else ""), fontsize=7)
+    return _save(fig, folder, "finite")

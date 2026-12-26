@@ -37,5 +37,6 @@ Every folder has `input.toml` (commented), `README.md` (goal, commands, what to 
 | [23](23_spin_resolved_polarization) | spin-resolved polarization, 1D multiferroic | Saez et al., PRL 131, 226801 (2023) |
 | [24](24_2d_multiferroic) | 2D topological multiferroic | Vergara et al., Research Square (2024) |
 | [25](25_ferroelectric_magnon_valley) | magnons: valley, orbital and nonlinear Hall, ferroelectric switching | Du et al., APL 128, 152901 (2026) |
+| [26](26_corner_states) | fermions: spin-polarized corner states of a finite flake | Vergara et al., preprint (2024) |
 
 The full comparisons (more parameters, convergence, discrepancies with the papers) are in `benchmarks/`.
