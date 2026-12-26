@@ -2,6 +2,20 @@
 
 ## Unreleased (0.6.0)
 
+* **Fermions.** `[model] statistics = "fermi"` (quadratic models without pairing) and `mu`; drive `"electric"`
+  (uniform field, j = sigma E) for any model with a charge named `charge`; Fermi occupations, their analytic
+  derivatives and the magnetization corrections (thermal Hall) for fermions. Checked against TKNN (sigma_xy = e^2/h
+  in the Haldane model), the Wiedemann-Franz law (Lorenz ratio pi^2/3) and the Sodemann-Fu Berry-curvature-dipole
+  formula (tutorials 18 and 19).
+* Physics core: one BdG assembler (`models/bdg.py`); engines read the model contract only (no input-layer imports);
+  `Statistics` objects (Bose, Fermi) with analytic derivatives instead of finite differences; any charge of the model
+  is an observable (`"number"`, `"charge"`, ...); explicit grid cache. A Hamiltonian override (`model["H"] = f`) now
+  drives the velocities too (they came from the stale Bloch table).
+* Chern numbers by the Fukui-Hatsugai-Suzuki lattice method (integers on coarse grids; the curvature integral could
+  round to a wrong integer); `qkt check` prints them, `qkt bands` writes `topology.json`.
+* Gapless magnets (Goldstone modes) are accepted for every model type (the reduced collinear basis was refused).
+* Tutorials (`tutorials/`): 19 tutorials, one per feature, each checked against a publication by `check.py`.
+
 * Renamed to **Qinetic** (distribution `qinetic`, import `qinetic`, commands `qinetic` and `qkt`). `import qktmag`
   still works through a deprecation alias that returns the very same modules. New logo (`docs/logo/`).
 

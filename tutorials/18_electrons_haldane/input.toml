@@ -1,0 +1,40 @@
+# Tutorial 18: electrons.  The Haldane model, F. D. M. Haldane, PRL 61, 2015 (1988): spinless fermions on the
+# honeycomb lattice, nearest-neighbour hopping t1 = 1, a staggered potential +-M and a complex next-nearest-neighbour
+# hopping t2 e^{+-i phi} (here phi = pi/2) that breaks time reversal.  With |M| < 3 sqrt3 t2 the bands carry Chern
+# numbers -+1: a Chern insulator.
+
+[model]
+name = "Haldane model"
+hamiltonian = "quadratic"
+statistics = "fermi"                # electrons
+mu = 0.0                            # chemical potential: in the gap
+
+[lattice]
+type = "honeycomb"
+
+[[onsite]]                          # staggered potential M = 0.2
+site = 0
+eps = 0.2
+
+[[onsite]]
+site = 1
+eps = -0.2
+
+[[hopping]]                         # nearest neighbours, t1 = 1 (enters as -t1)
+bonds = [[0, 1, 0, 0, -1.0], [0, 1, -1, 1, -1.0], [0, 1, 0, 1, -1.0]]
+
+[[hopping]]                         # t2 e^{i phi} = 0.1 i on A, -0.1 i on B (each bond once, [i, j, n1, n2, re, im])
+bonds = [[0, 0, 1, 0, 0.0, 0.1], [0, 0, -1, 1, 0.0, 0.1], [0, 0, 0, -1, 0.0, 0.1],
+         [1, 1, 1, 0, 0.0, -0.1], [1, 1, -1, 1, 0.0, -0.1], [1, 1, 0, -1, 0.0, -0.1]]
+
+[charges]
+charge = [1, 1]                     # electric charge per site, units of e (its sign does not enter sigma)
+
+[calculation]
+temperatures = [0.01, 0.02]         # units of t1 (k_B = 1)
+
+[bulk]
+N = 120
+observables = ["charge", "heat"]
+drives = ["electric", "gradient"]   # electric field; temperature gradient
+orders = [1]

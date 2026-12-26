@@ -1,0 +1,36 @@
+# Tutorial 19: the nonlinear Hall effect of a time-reversal symmetric metal (Berry curvature dipole).
+# I. Sodemann and L. Fu, PRL 115, 216806 (2015).  Gapped graphene (staggered potential +-0.3, no t2: time
+# reversal is preserved, so the linear Hall effect vanishes) with one nearest-neighbour bond stretched (t = 1.4):
+# the strain breaks C3 and allows a Berry curvature dipole.  mu = 0.6 puts the Fermi level in the conduction band.
+
+[model]
+name = "strained gapped graphene"
+hamiltonian = "quadratic"
+statistics = "fermi"
+mu = 0.6
+
+[lattice]
+type = "honeycomb"
+
+[[onsite]]
+site = 0
+eps = 0.3
+
+[[onsite]]
+site = 1
+eps = -0.3
+
+[[hopping]]                         # the third bond is stronger: C3 broken
+bonds = [[0, 1, 0, 0, -1.0], [0, 1, -1, 1, -1.0], [0, 1, 0, 1, -1.4]]
+
+[charges]
+charge = [1, 1]
+
+[calculation]
+temperatures = [0.05]
+
+[bulk]
+N = 240
+observables = ["charge"]
+drives = ["electric"]
+orders = [1, 2]                     # linear (Hall = 0 by time reversal) and second order
