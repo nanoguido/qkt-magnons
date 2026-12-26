@@ -192,3 +192,17 @@ def finite_plot(out, folder, charge=None):
         a.set_aspect("equal"); a.set_xticks([]); a.set_yticks([]); a.grid(False)
         a.set_title(f"E = {s['E']:.3g}" + (f", {s['q']:+.2f}" if "q" in s else ""), fontsize=7)
     return _save(fig, folder, "finite")
+
+
+def transport_plot(out, folder, charge=None):
+    """Transmission T(E) (sample mean, spread shaded) and, with a charge, the part arriving in each sector."""
+    fig, ax = plt.subplots(figsize=(4, 3))
+    E, T, sd = (np.asarray(out[k]) for k in ("E", "T", "T_std"))
+    ax.fill_between(E, T - sd, T + sd, color=COLOR["heat"], alpha=0.25, lw=0)
+    ax.plot(E, T, color=INK, lw=1.2, label="total")
+    for j, (v, t) in enumerate(out.get("T_by_charge", {}).items()):
+        ax.plot(E, t, ["--", ":"][j % 2], color=COLOR["spin"], lw=1.2, label=f"{charge} = {v}")
+    ax.set_xlabel("energy"); ax.set_ylabel("transmission")
+    if "T_by_charge" in out:
+        ax.legend(fontsize=7)
+    return _save(fig, folder, "transport")

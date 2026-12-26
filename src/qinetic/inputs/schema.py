@@ -197,6 +197,16 @@ TABLES = {
         "bands_per_sector": _K(kind="int", default=1, doc="lowest bands of every sector"),
         "N": _K(kind="any", default=60, doc="k grid"),
     }),
+    "transport": Table("Two-terminal Landauer-Buttiker transport along a1 (Hermitian models).", {
+        "Ny": _K(kind="int", default=20, doc="cells across the ribbon (along a2)"),
+        "Nx": _K(kind="int", default=1, doc="device length in principal layers"),
+        "energies": _K(kind="list", default=[-1.0, 1.0, 201], doc="[E_min, E_max, points] (fermions: from mu)"),
+        "disorder": _K(kind="number", default=0.0, doc="Anderson disorder W: on-site energies in [-W/2, W/2]"),
+        "samples": _K(kind="int", default=1, doc="disorder samples averaged"),
+        "seed": _K(kind="int", default=0),
+        "charge": _K(kind="str", doc="resolve T by a diagonal charge arriving in the right lead, e.g. \"sz\""),
+        "eta": _K(kind="number", default=1e-8, doc="imaginary part of the energy"),
+    }),
     "finite": Table("Spectrum of a finite system (Hermitian models): edge and corner states.", {
         "geometry": _K(kind="str", default="flake", choices=("flake", "ribbon")),
         "Nx": _K(kind="int", default=10, doc="flake: cells along a1"),

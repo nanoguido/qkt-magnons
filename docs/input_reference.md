@@ -269,6 +269,21 @@ Polarization of the lowest bands of every sector of a conserved charge (e.g. spi
 | `bands_per_sector` | int | `1` |  | lowest bands of every sector |
 | `N` | any | `60` |  | k grid |
 
+## `[transport]`
+
+Two-terminal Landauer-Buttiker transport along a1 (Hermitian models).
+
+| key | type | default | unit | meaning |
+|---|---|---|---|---|
+| `Ny` | int | `20` |  | cells across the ribbon (along a2) |
+| `Nx` | int | `1` |  | device length in principal layers |
+| `energies` | list | `[-1.0, 1.0, 201]` |  | [E_min, E_max, points] (fermions: from mu) |
+| `disorder` | number | `0.0` |  | Anderson disorder W: on-site energies in [-W/2, W/2] |
+| `samples` | int | `1` |  | disorder samples averaged |
+| `seed` | int | `0` |  |  |
+| `charge` | str |  |  | resolve T by a diagonal charge arriving in the right lead, e.g. "sz" |
+| `eta` | number | `1e-08` |  | imaginary part of the energy |
+
 ## `[finite]`
 
 Spectrum of a finite system (Hermitian models): edge and corner states.

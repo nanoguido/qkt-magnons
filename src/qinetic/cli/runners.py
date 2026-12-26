@@ -480,3 +480,51 @@ def run_finite(model, cfg, Ts, folder):
     if cfg.get("output", {}).get("plots", True):
         _log(f"  figure -> {P.finite_plot(out, folder, charge)}")
     return out
+
+
+def run_transport(model, cfg, Ts, folder):
+    """Two-terminal Landauer-Buttiker transport along a1: transmission T(E) (averaged over disorder samples) and, for
+    every temperature, the linear-response coefficients at the model's chemical potential (fermions: G, S, kappa,
+    Lorenz number; bosons: kappa)."""
+    from ..geometries import transport as TRN
+    p = cfg["transport"]
+    Ny, Nx = int(p.get("Ny", 20)), int(p.get("Nx", 1))
+    W, ns, seed = float(p.get("disorder", 0.0)), int(p.get("samples", 1)), int(p.get("seed", 0))
+    en = p.get("energies", [-1.0, 1.0, 201])
+    if len(en) != 3:
+        raise C.ConfigError("[transport] energies = [E_min, E_max, number of points]")
+    E = np.linspace(float(en[0]), float(en[1]), int(en[2]))
+    charge, eta = p.get("charge"), float(p.get("eta", 1e-8))
+    if not W:
+        ns = 1
+    _log(f"[transport] ribbon {Ny} cells across, leads along a1, device {Nx} layers"
+         + (f", Anderson disorder W = {W:g}, {ns} samples" if W else ", clean") + f", {len(E)} energies")
+    try:
+        runs = [TRN.transmission(model, Ny, E, Nx=Nx, disorder=W, seed=seed + s, eta=eta, charge=charge)
+                for s in range(ns)]
+    except (NotImplementedError, ValueError) as e:
+        raise C.ConfigError(f"[transport] {e}")
+    T = np.array([r["T"] for r in runs])
+    out = dict(E=E, T=T.mean(0), T_std=T.std(0), Ny=Ny, Nx=Nx, disorder=W, samples=ns)
+    cols, head = [E, out["T"], out["T_std"]], ["E", "T", "T_std"]
+    if charge is not None:
+        out["T_by_charge"] = {str(v): np.mean([r["T_by_charge"][v] for r in runs], 0) for v in runs[0]["T_by_charge"]}
+        for v, t in out["T_by_charge"].items():
+            cols.append(t); head.append(f"T_{charge}={v}")
+    np.savetxt(os.path.join(folder, "transmission.csv"), np.column_stack(cols), delimiter=",",
+               header="transmission between the two leads (sample mean and spread)\n" + ",".join(head))
+    stats = model.species.statistics
+    lin = []
+    for t in Ts:
+        # the coefficients need dE << T: T(E) again on a grid of its own (fermions: mu +- 12 T; bosons: 0 .. 40 T)
+        Ef = np.linspace(-12 * t, 12 * t, 241) if stats == "fermi" else np.linspace(0, 40 * t, 402)[1:]
+        Tf = np.mean([TRN.transmission(model, Ny, Ef, Nx=Nx, disorder=W, seed=seed + s, eta=eta)["T"]
+                      for s in range(ns)], 0)
+        c = TRN.landauer(Ef, Tf, t, mu=0.0, statistics="fermi" if stats == "fermi" else "bose")
+        lin.append(dict(T=t, **{k: float(v) for k, v in c.items()}))
+        _log(f"  T = {tstr(t)}: " + ", ".join(f"{k} = {v:.6g}" for k, v in c.items()))
+    out["linear_response"] = lin
+    T_.write_json(out, os.path.join(folder, "transport.json"))
+    if cfg.get("output", {}).get("plots", True):
+        _log(f"  figure -> {P.transport_plot(out, folder, charge)}")
+    return out

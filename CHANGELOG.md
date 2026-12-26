@@ -11,6 +11,10 @@
   `Statistics` objects (Bose, Fermi) with analytic derivatives instead of finite differences; any charge of the model
   is an observable (`"number"`, `"charge"`, ...); explicit grid cache. A Hamiltonian override (`model["H"] = f`) now
   drives the velocities too (they came from the stale Bloch table).
+* Two-terminal Landauer-Buttiker transport (`geometries.transport`, `[transport]` table): lead surface Green
+  functions by decimation, recursive Green functions, Anderson disorder averaged over samples, transmission resolved
+  by a conserved charge; G, Seebeck, kappa, Lorenz number (fermions) and kappa (bosons) at every temperature;
+  tutorial 27 (chiral edge channels of the Haldane model under disorder).
 * Spectra of finite systems (`geometries.finite`: `flake_spectrum`, `ribbon_spectrum`; `[finite]` table): corner,
   edge and bulk weight and a resolved charge for every state, for any Hermitian model; tutorial 26 (spin-polarized
   corner states of the 2D AFM Rice-Mele model).
