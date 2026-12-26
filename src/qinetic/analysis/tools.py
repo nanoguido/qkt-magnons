@@ -217,6 +217,23 @@ def chern_numbers(g):
     return np.sum(Om, axis=(0, 1)) * g.dA / (2 * np.pi)
 
 
+def chern_numbers_fhs(g):
+    """Chern number of every band by the lattice (link-variable) method of Fukui, Hatsugai and Suzuki,
+    J. Phys. Soc. Jpn. 74, 1674 (2005), with the metric eta in the overlaps (para-unitary eigenvectors).
+    Integers on any grid that resolves the gaps (no convergence in N is needed); meaningful for bands isolated
+    from the others.  Same band order as chern_numbers.  Needs a 2D grid (N1, N2 > 1)."""
+    eta = np.diag(g.eta)
+    u = g.T                                                       # (N1, N2, d, d): columns are the bands
+    ph1 = np.exp(1j * (g.rhat @ g.b1))[:, None]                   # u(k + b1) = diag(e^{i b1.r}) u(k)
+    ph2 = np.exp(1j * (g.rhat @ g.b2))[:, None]
+    u1 = np.roll(u, -1, axis=0); u1[-1] = u[0] * ph1
+    u2 = np.roll(u, -1, axis=1); u2[:, -1] = u[:, 0] * ph2
+    link = lambda a, b: np.einsum("...in,i,...in->...n", np.conj(a), eta, b)
+    U1, U2 = link(u, u1), link(u, u2)
+    F = np.angle(U1 * np.roll(U2, -1, axis=0) * np.conj(np.roll(U1, -1, axis=1)) * np.conj(U2))
+    return -np.sum(F, axis=(0, 1)) / (2 * np.pi)                # sign: that of the Kubo curvature (chern_numbers)
+
+
 def orbital_response(g, T, h=None):
     """
     Orbital angular momentum carried by the magnons (Boltzmann level: the occupations of each band, as the Drude

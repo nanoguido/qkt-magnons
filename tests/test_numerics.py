@@ -42,3 +42,19 @@ def test_light_vertices_follow_the_model(afm_cfg):
     late = R.light(g, 1.5, [1.0, 0.0], 0.5, gamma=0.1)["current"]
     fresh = R.light(QKTGrid(m, N=16), 1.5, [1.0, 0.0], 0.5, gamma=0.1)["current"]
     assert np.allclose(late, fresh)
+
+
+def test_chern_lattice_method_is_integer_on_coarse_grids():
+    """Go, Kim and Lee (2019) magnon polarons with a weak coupling (kappa = 0.6): the curvature integral wanders
+    (1.85 at N = 60, 2.7 at N = 48); the Fukui-Hatsugai-Suzuki method gives |C| = 2 on every grid."""
+    import numpy as np
+    from qinetic import QKTGrid, analysis as AN
+    from qinetic.inputs import config as C
+    f = os.path.join(os.path.dirname(__file__), "..", "tutorials", "08_phonons_and_polarons", "input.toml")
+    cfg = C.load(f)
+    for t in cfg["magnetoelastic"]:
+        t["bonds"] = [b[:4] + [x * 0.6 / 2.5 for x in b[4:]] for b in t["bonds"]]
+    m = C.model_from_config(cfg)
+    for N in (24, 48, 60):
+        ch = AN.chern_numbers_fhs(QKTGrid(m, N=N, shift=0.5))
+        assert np.allclose(ch, np.round(ch), atol=1e-9) and np.allclose(np.abs(ch), 2)

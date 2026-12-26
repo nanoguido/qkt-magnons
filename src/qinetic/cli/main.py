@@ -43,10 +43,11 @@ def cmd_check(cfg):
             _log(f"  site {i} ({lat.names[i]}): r = {r}, spin along [{d[0]:+.6f}, {d[1]:+.6f}, {d[2]:+.6f}] "
                  f"(theta = {th:.4f}, phi = {ph:.4f} deg)")
         _log("order      : rotated local frames, bosonic BdG (classical stationary point checked)")
-    else:                                                  # collinear spins (number-conserving magnons)
+    else:                                                  # collinear spins: S^z conserved, metric diag(+-1)
         for i, (r, s) in enumerate(zip(lat.sites, np.diag(model['metric']))):
             _log(f"  site {i} ({lat.names[i]}): r = {r}, spin {'up' if s > 0 else 'down'}")
-        _log("order      : collinear (along z), number-conserving magnons")
+        _log("order      : collinear (along z), S^z conserved"
+             + ("" if np.all(np.diag(model['metric']) > 0) else " (metric diag(+1, -1): down spins carry the hole block)"))
     for k, d in enumerate(lat.shell_distances(4), 1):
         _log(f"  shell {k}: |d| = {d:.6g}, {len(lat.shell(k)) // 2} bonds per cell")
     emin = C.check_stability(model)
@@ -67,15 +68,18 @@ def cmd_check(cfg):
 
 
 def topology(model, g=None, N=60):
-    """Chern numbers of the physical bands (integers when every band is isolated on the grid)."""
+    """Chern numbers of the physical bands: lattice (Fukui-Hatsugai-Suzuki) method, integer on any grid that resolves
+    the gaps; chern_raw is the integral of the Berry curvature on the same grid (it converges to the same integers)."""
     if g is None:
         g = QKTGrid(model, N=N, shift=C.grid_shift(model) or 0.37)
     iso = g.n_degenerate_pairs == 0
-    ch = AN.chern_numbers(g)
+    raw = np.asarray(AN.chern_numbers(g))
+    ch = np.asarray(AN.chern_numbers_fhs(g))
     npart = int(np.sum(np.diag(g.eta) > 0)) if not g.herm else len(ch)
-    ch = np.asarray(ch)[:npart] if model.get("bdg", False) else np.asarray(ch)
+    sel = slice(0, npart) if model.get("bdg", False) else slice(None)
+    ch, raw = ch[sel], raw[sel]
     return {"isolated": bool(iso), "chern": [int(round(c)) for c in ch] if iso else None,
-            "chern_raw": [float(c) for c in ch], "grid_N": g.N}
+            "chern_raw": [float(c) for c in raw], "grid_N": g.N}
 
 
 def high_symmetry_points(lat, tol=1e-6):
