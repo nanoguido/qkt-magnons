@@ -11,6 +11,11 @@
   `Statistics` objects (Bose, Fermi) with analytic derivatives instead of finite differences; any charge of the model
   is an observable (`"number"`, `"charge"`, ...); explicit grid cache. A Hamiltonian override (`model["H"] = f`) now
   drives the velocities too (they came from the stale Bloch table).
+* Berry phases of band groups (`analysis.wilson_loop`, `zak_phase`, `polarization`, `occupied_bands`): hybrid Wannier
+  centres with the intracell positions included, for fermions and bosons (metric in the overlaps); `qkt check` and
+  `topology.json` give the polarization of the filled bands of an insulator and the Chern number of every isolated
+  band. Checked against exact Wannier centres (atomic limit, SSH), the quantized Zak phase, the 2D SSH model of Liu
+  and Wakabayashi (tutorial 20) and Chern windings.
 * Chern numbers by the Fukui-Hatsugai-Suzuki lattice method (integers on coarse grids; the curvature integral could
   round to a wrong integer); `qkt check` prints them, `qkt bands` writes `topology.json`.
 * Gapless magnets (Goldstone modes) are accepted for every model type (the reduced collinear basis was refused).

@@ -1,0 +1,21 @@
+# Tutorial 20: polarization and Wilson loops.  The two-dimensional Su-Schrieffer-Heeger model of F. Liu and
+# K. Wakabayashi, PRL 118, 076803 (2017): four sites per square cell, intracell hopping v and intercell hopping w.
+# With v < w the lowest band has zero Chern number but a quantized polarization (1/2, 1/2): a topological phase
+# that the Chern number does not see.
+
+[model]
+name = "2D SSH model"
+hamiltonian = "quadratic"
+statistics = "fermi"
+mu = -1.0                           # only the lowest band is filled (it is separated by a gap)
+
+[lattice]
+a1 = [1.0, 0.0]
+a2 = [0.0, 1.0]
+sites = [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]]   # centred on the cell: inversion symmetric
+
+[[hopping]]                         # intracell, v = 0.3
+bonds = [[0, 1, 0, 0, -0.3], [0, 2, 0, 0, -0.3], [1, 3, 0, 0, -0.3], [2, 3, 0, 0, -0.3]]
+
+[[hopping]]                         # intercell, w = 1
+bonds = [[1, 0, 1, 0, -1.0], [3, 2, 1, 0, -1.0], [2, 0, 0, 1, -1.0], [3, 1, 0, 1, -1.0]]

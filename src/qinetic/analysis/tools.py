@@ -234,6 +234,74 @@ def chern_numbers_fhs(g):
     return -np.sum(F, axis=(0, 1)) / (2 * np.pi)                # sign: that of the Kubo curvature (chern_numbers)
 
 
+def _unit_columns(g, bands):
+    """Eigenvectors of the selected bands in the lattice gauge (H(k) = sum_R H(R) e^{ik.R}, periodic in k), normalized
+    with the metric: |u^dag eta u| = 1 (Colpa columns carry T^dag eta T = diag(1/L))."""
+    u = g.T[..., :, list(bands)]
+    nrm = np.abs(np.einsum("...in,i,...in->...n", np.conj(u), np.diag(g.eta), u))
+    return u / np.sqrt(nrm)[..., None, :]
+
+
+def occupied_bands(g, tol=0.0):
+    """Indices of the bands that lie below the chemical potential on the whole grid (fermions: an insulator)."""
+    below = np.all(g.L < -tol, axis=tuple(range(g.L.ndim - 1)))
+    if np.any(np.any(g.L < -tol, axis=tuple(range(g.L.ndim - 1))) & ~below):
+        raise ValueError("a band crosses the chemical potential: the occupied bands are not isolated (a metal)")
+    return list(np.nonzero(below)[0])
+
+
+def wilson_loop(g, bands, direction=0):
+    """
+    Wilson loop of a group of bands along the reciprocal vector b_direction, for every k on the other axis of the grid:
+        W(k_perp) = prod_j  u(k_j)^dag eta e^{-i dk.r} u(k_{j+1}),   k_j = k_perp + (j / N) b_direction,
+    with u in the lattice gauge (periodic, u(k + b) = u(k)) and the factor e^{-i dk.r} that turns it into the
+    position-including gauge: the phases are the physical ones (intracell positions included).  Its eigenvalues
+    e^{-i gamma_n} give the hybrid Wannier centres x_n = gamma_n / 2 pi (mod 1, units of the lattice vector a_direction;
+    gamma_n are Berry phases, gamma = oint i<u|d_k u> dk).  The group must be separated by a gap from the other bands.
+    Returns dict(k_perp: fractional coordinate along the other reciprocal vector, centres: (N_perp, n) sorted in [0, 1)).
+    (Wilczek and Zee, PRL 52, 2111 (1984); Yu, Qi, Bernevig, Fang and Dai, PRB 84, 075119 (2011).)"""
+    bands = list(bands)
+    u = _unit_columns(g, bands)
+    if direction == 1:
+        u = np.swapaxes(u, 0, 1)
+    Na, Np = u.shape[0], u.shape[1]
+    b = g.b1 if direction == 0 else g.b2
+    D = np.exp(-1j * (g.rhat @ b) / Na)                           # e^{-i dk.r}, dk = b / N
+    eta = np.diag(g.eta) * D
+    centres = np.zeros((Np, len(bands)))
+    for p in range(Np):
+        W = np.eye(len(bands), dtype=complex)
+        for j in range(Na):
+            M = np.einsum("in,i,im->nm", np.conj(u[j, p]), eta, u[(j + 1) % Na, p])
+            Uu, _, Vh = np.linalg.svd(M)                             # unitary part: removes the finite-step norm loss
+            W = W @ (Uu @ Vh)
+        gam = -np.angle(np.linalg.eigvals(W))                         # Berry phases
+        centres[p] = np.sort(np.mod(gam / (2 * np.pi), 1.0))
+    shift = g.shift if (g.N2 if direction == 0 else g.N1) > 1 else 0.0
+    return dict(k_perp=(np.arange(Np) + shift) / Np, centres=centres)
+
+
+def zak_phase(g, bands, direction=0):
+    """Total Berry (Zak) phase of a group of bands along b_direction, gamma(k_perp) in (-pi, pi], from the Wilson loop
+    (the sum of the band phases is gauge invariant mod 2 pi).  1D models: use a grid (N, 1)."""
+    c = wilson_loop(g, bands, direction)["centres"]
+    tot = np.mod(np.sum(c, axis=1), 1.0)
+    return np.where(tot > 0.5, tot - 1.0, tot) * 2 * np.pi
+
+
+def polarization(g, bands, direction=0):
+    """Polarization of a group of bands along a_direction (units of the charge per band times the lattice vector,
+    defined mod 1): the k_perp average of the Zak phase / 2 pi, unwrapped along k_perp.  'winding' is the number of
+    times the Zak phase winds across the zone (the Chern number of the group, up to sign): with winding != 0 the
+    polarization is not defined.  Fukui-Hatsugai-type consistency: P is gauge independent."""
+    gam = zak_phase(g, bands, direction)
+    un = np.unwrap(gam)
+    winding = int(np.round((un[-1] - un[0] + (np.angle(np.exp(1j * (gam[0] - gam[-1]))))) / (2 * np.pi))) \
+        if len(gam) > 1 else 0
+    P = np.mod(np.mean(un) / (2 * np.pi), 1.0)
+    return dict(P=float(P if P <= 0.5 else P - 1.0), winding=winding, zak=gam)
+
+
 def orbital_response(g, T, h=None):
     """
     Orbital angular momentum carried by the magnons (Boltzmann level: the occupations of each band, as the Drude

@@ -66,8 +66,12 @@ def cmd_check(cfg):
              + ("mu in a gap (insulator)" if np.all(np.abs(g.L) > 1e-9) and not np.any(
                  (g.L.min(axis=(0, 1)) < 0) & (g.L.max(axis=(0, 1)) > 0)) else "mu crosses a band (metal)"))
     top = topology(model, g)
-    _log("chern      : " + (", ".join(f"{c:+d}" for c in top["chern"]) + ("  (increasing energy)" if g.herm else "  (particle bands, engine order)")
-                            if top["isolated"] else "not defined (bands touch somewhere on the grid)"))
+    _log("chern      : " + ", ".join("n/a" if c is None else f"{c:+d}" for c in top["chern"])
+         + ("  (increasing energy" if g.herm else "  (particle bands, engine order")
+         + ("; n/a: the band touches another one somewhere on the grid)" if None in top["chern"] else ")"))
+    if top.get("polarization") is not None:
+        P = ", ".join("undefined (Chern)" if p is None else f"{p:+.4f}" for p in top["polarization"])
+        _log(f"polarization: {P}  (filled bands, units of the charge times a1, a2; mod 1)")
     if "magnetoelastic" in cfg:
         _log("hybrid     : magnons and phonons coupled by the magnetoelastic term (magnon polarons)")
     if not fermions:
@@ -87,8 +91,21 @@ def topology(model, g=None, N=60):
     npart = int(np.sum(np.diag(g.eta) > 0)) if not g.herm else len(ch)
     sel = slice(0, npart) if model.get("bdg", False) else slice(None)
     ch, raw = ch[sel], raw[sel]
-    return {"isolated": bool(iso), "chern": [int(round(c)) for c in ch] if iso else None,
-            "chern_raw": [float(c) for c in raw], "grid_N": g.N}
+    gap = np.where(np.eye(g.d, dtype=bool), np.inf, np.abs(g.Lqp)).min(axis=tuple(range(g.Lqp.ndim - 2)) + (-1,))
+    alone = (gap > g.tol)[sel]                              # band separated from every other band on the grid
+    out = {"isolated": bool(iso), "chern": [int(round(c)) if a else None for c, a in zip(ch, alone)],
+           "chern_raw": [float(c) for c in raw], "grid_N": g.N}
+    if model.species.statistics == "fermi":                # insulator: polarization of the filled bands
+        try:
+            occ = AN.occupied_bands(g)
+        except ValueError:
+            occ = None
+        if occ:
+            pol = [AN.polarization(g, occ, d) for d in (0, 1) if (g.N1, g.N2)[1 - d] >= 1 and (g.N1, g.N2)[d] > 1]
+            out["filled_bands"] = [int(i) for i in occ]
+            out["polarization"] = [p["P"] if p["winding"] == 0 else None for p in pol]
+            out["zak_winding"] = [p["winding"] for p in pol]
+    return out
 
 
 def high_symmetry_points(lat, tol=1e-6):

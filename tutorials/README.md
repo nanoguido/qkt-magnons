@@ -31,5 +31,6 @@ Every folder has `input.toml` (commented), `README.md` (goal, commands, what to 
 | [17](17_python_api) | Python API, parameter sweeps | Owerre (2016) |
 | [18](18_electrons_haldane) | electrons: quantum Hall effect, Wiedemann–Franz | Haldane, PRL 61, 2015 (1988); TKNN (1982) |
 | [19](19_nonlinear_hall) | electrons: nonlinear Hall effect | Sodemann & Fu, PRL 115, 216806 (2015) |
+| [20](20_polarization_wilson_loops) | Zak phase, Wilson loops, polarization | Liu & Wakabayashi, PRL 118, 076803 (2017) |
 
 The full comparisons (more parameters, convergence, discrepancies with the papers) are in `benchmarks/`.
