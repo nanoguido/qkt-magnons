@@ -16,7 +16,7 @@ ARGS = sys.argv[sys.argv.index('--') + 1:]
 OUT = ARGS[0]
 STYLE = ARGS[1] if len(ARGS) > 1 else 'portada'          # 'paper': sharp, near-orthographic, axes and circuit
 if STYLE == 'paper':
-    sc, cam = BC.escena(cam_loc=(-9.0, -17.0, 12.5), cam_target=(0.3, 0.0, 0.0), lens=85, res=(1800, 1150))
+    sc, cam = BC.escena(cam_loc=(-9.0, -17.0, 12.5), cam_target=(0.3, 0.0, 0.0), lens=68, res=(1800, 1150))
 else:
     sc, cam = BC.escena(cam_loc=(-7.5, -13.5, 6.4), cam_target=(0.3, 0.0, 0.2), lens=62, res=(1600, 1000), cine=True, fstop=2.8)
 

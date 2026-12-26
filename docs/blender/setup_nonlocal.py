@@ -15,7 +15,7 @@ import flujo as FL                                               # noqa: E402
 ARGS = sys.argv[sys.argv.index('--') + 1:]
 OUT = ARGS[0]; STYLE = ARGS[1] if len(ARGS) > 1 else 'portada'
 if STYLE == 'paper':
-    sc, cam = BC.escena(cam_loc=(-8.5, -18.5, 14.5), cam_target=(0.1, -0.2, 0.0), lens=70, res=(1800, 1150))
+    sc, cam = BC.escena(cam_loc=(-8.5, -18.5, 14.5), cam_target=(0.1, -0.2, 0.0), lens=58, res=(1800, 1150))
 else:
     sc, cam = BC.escena(cam_loc=(-6.0, -12.5, 7.0), cam_target=(0.0, 0.0, 0.2), lens=58, res=(1600, 1000), cine=True, fstop=2.8)
 M = BC.materiales_estandar()

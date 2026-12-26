@@ -14,7 +14,7 @@ import bl_common as BC                                           # noqa: E402
 import flujo as FL                                               # noqa: E402
 
 OUT = sys.argv[sys.argv.index('--') + 1]
-sc, cam = BC.escena(cam_loc=(-8.5, -18.5, 14.0), cam_target=(0.0, -0.2, 0.0), lens=72, res=(1800, 1150))
+sc, cam = BC.escena(cam_loc=(-8.5, -18.5, 14.0), cam_target=(0.0, -0.2, 0.0), lens=60, res=(1800, 1150))
 M = BC.materiales_estandar()
 BC.caja((0, 0, -0.35), (5.9, 3.4, 0.3), M['sust'], bevel=0.05)
 XL, XR, HW, TB, LAM = -4.2, 4.2, 1.25, 0.12, 0.45

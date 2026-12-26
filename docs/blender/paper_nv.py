@@ -13,7 +13,7 @@ import bl_common as BC                                           # noqa: E402
 import flujo as FL                                               # noqa: E402
 
 OUT = sys.argv[sys.argv.index('--') + 1]
-sc, cam = BC.escena(cam_loc=(-6.0, -18.5, 10.0), cam_target=(0.0, 0.0, 1.2), lens=66, res=(1800, 1150))
+sc, cam = BC.escena(cam_loc=(-6.0, -18.5, 10.0), cam_target=(0.0, 0.0, 1.2), lens=55, res=(1800, 1150))
 M = BC.materiales_estandar()
 FX, FY, ZT, H = 3.8, 2.4, 0.12, 1.1
 LSW = 5.0; K = 2 * math.pi / LSW

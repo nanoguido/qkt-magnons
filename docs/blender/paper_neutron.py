@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bl_common as BC                                           # noqa: E402
 
 OUT = sys.argv[sys.argv.index('--') + 1]
-sc, cam = BC.escena(cam_loc=(-3.0, -17.5, 11.5), cam_target=(0.0, 0.0, 1.0), lens=50, res=(1800, 1150))
+sc, cam = BC.escena(cam_loc=(-3.0, -17.5, 11.5), cam_target=(0.0, 0.0, 1.0), lens=43, res=(1800, 1150))
 M = BC.materiales_estandar()
 BC.caja((0, 0, -0.3), (7.0, 5.0, 0.25), M['sust'], bevel=0.05)
 NEU = BC.material('neutron', BC.hex2rgb('#7a5ab8'), 0.3, emision=0.3)
