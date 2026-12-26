@@ -85,8 +85,27 @@ def chern_fhs(g, band):
     return float(np.sum(F) / (2 * np.pi))
 
 
+PHI = 0.0     # in-plane angle of the spin-flop moments (radians from x): not fixed by the classical energy
+
+
+def model_at(B, A=0.0):
+    """Spin-wave model at field B.  In the spin-flop phase the classical energy does not fix the in-plane angle of
+    the moments (the Ja terms of the three bonds add up to sum cos(theta + 2 phi) = 0), but the magnon bands and
+    their Chern numbers depend on it; the paper's transitions (Table I) are reproduced with the moments along x
+    (PHI = 0), so the state is relaxed from a spin flop at that angle."""
+    if phase(B, A) != "SF":
+        return C.model_from_config(cfg(B, A))
+    c = cfg(B, A)
+    th = np.radians(80.0)
+    nA = [np.sin(th) * np.cos(PHI), np.sin(th) * np.sin(PHI), -np.cos(th)]
+    nB = [-np.sin(th) * np.cos(PHI), -np.sin(th) * np.sin(PHI), -np.cos(th)]
+    c["lattice"] = dict(c["lattice"]); c["lattice"].pop("spins", None)
+    c["lattice"]["directions"] = [nA, nB]; c["lattice"]["relax"] = True
+    return C.model_from_config(c)
+
+
 def bands(B, A=0.0, n=N):
-    m = C.model_from_config(cfg(B, A))
+    m = model_at(B, A)
     g = QKTGrid(m, N=n, shift=0.5)
     L = g.L                                          # particles first, decreasing: index 0 upper, 1 lower band
     gap = float(np.min(L[..., 0] - L[..., 1]))

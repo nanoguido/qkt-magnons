@@ -22,3 +22,9 @@ S = 5/2, and A = 0 (bulk) or 0.1 meV (substrate).
 | κ_xy | Eq. (8), 2D, divided by the interlayer distance 7.278 Å | per-cell value / cell area × k_B meV/ħ / 7.278 Å, in W/(K m) |
 
 **Outcome:** `results/report.json` and `results/neumann2022.pdf`.
+
+**Spin-flop orientation.** In the spin-flop phase the classical energy does not fix the in-plane angle φ of the
+moments: the J_a terms of the three bonds add up to Σ cos(θ + 2φ) = 0. The magnon bands and their Chern numbers
+depend on φ. With the moments along x (φ = 0), the transition B₂^(t) appears at 1.9 meV, as in Table I. With
+φ = 15°–90° the lower band stays trivial up to ≈ 2.5 meV. The selection of φ, presumably by order by disorder, is not
+discussed in the paper. `run.PHI` fixes it.
