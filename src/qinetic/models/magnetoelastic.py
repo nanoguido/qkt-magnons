@@ -95,6 +95,7 @@ def couple(mag: QuadraticModel, ph: QuadraticModel, couplings, name="magnon-phon
     model = QuadraticModel(lattice=lat, hoppings=dict(zip(Rs, mats)), positions=np.vstack([pos_m, pos_p, pos_m, pos_p]),
                            species=species, name=name, bdg=True, directions=mag.directions, classical=mag.classical)
     model.extra.update(n_magnon=nm, n_phonon=npn, masses=masses, w0=w0, displacements=ph.extra["displacements"],
+                       force_blocks=ph.extra.get("force_blocks", []),                 # for the symmetry analysis
                        magnetoelastic=[(int(i), int(j), int(a), int(b), np.asarray(L, float).reshape(3, 3))
                                        for i, j, a, b, L in couplings])
     return model

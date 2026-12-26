@@ -78,3 +78,15 @@ def test_symmetry_zeros_are_numerical_zeros(case):
             v = k[n].ravel()
             resid = v - (B.T @ (B @ v) if len(B) else 0)               # part outside the allowed subspace
             assert np.abs(resid).max() < 1e-4 * np.abs(v).max() + 1e-9            # k-grid error ~ N^-4
+
+
+def test_magnon_phonon_hybrid_sees_the_lattice_coupling():
+    """A magnetoelastic coupling only on the x bonds breaks C4z: the hybrid's group must lose it (the spin part
+    alone keeps it).  The full coupling of the example keeps C4z."""
+    c = config.load(os.path.join(EX, "square_fm_magnon_polarons.toml"))
+    names = lambda cc: {o.name for o in S.magnetic_point_group(config.model_from_config(cc))}
+    assert "C4z" in names(c)
+    cx = copy.deepcopy(c)
+    cx["magnetoelastic"][0]["bonds"] = cx["magnetoelastic"][0]["bonds"][:2]
+    g = names(cx)
+    assert "C4z" not in g and "C2z" in g

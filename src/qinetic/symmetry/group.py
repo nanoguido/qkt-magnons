@@ -10,6 +10,8 @@ symmetry when it maps the sites onto sites and leaves every term invariant:
             single ion  sum K u u^T -> R (.) R^T;  field B -> theta det(R) R B
   phonons   masses; force blocks Phi_ij(d) -> R Phi R^T  (polar); time reversal is always a symmetry
   quadratic onsite energies; hoppings and pairings t_ij(d) -> t (unitary) or conj(t) (with time reversal)
+  hybrids   spins and phonons as above, and the magnetoelastic tensors Lambda_ij(d) -> theta U Lambda R^T (spin
+            axial and odd under time reversal, displacement polar and even)
 
 The point group is the set of (R, theta) for which some t works (the translation part of a glide or screw does not
 change macroscopic tensors).
@@ -104,6 +106,11 @@ class Structure:
                     aniso[i] += Kt[i] * np.outer(ut[i], ut[i])
             self.aniso = aniso
             self.field = np.zeros((self.n, 3)) if cl.get("B") is None else np.asarray(cl["B"], float)
+            if "magnetoelastic" in ex:                                 # magnon-phonon hybrid: lattice data too
+                self.kind = "hybrid"
+                self.masses = np.asarray(ex["masses"], float)
+                self.springs = self._bond_table([(i, j, (a, b), X) for i, j, a, b, X in ex.get("force_blocks", [])])
+                self.melastic = self._bond_table([(i, j, (a, b), L) for i, j, a, b, L in ex["magnetoelastic"]])
         elif "force_blocks" in ex:
             self.kind = "phonons"
             self.masses = np.asarray(ex["masses"], float)
@@ -178,7 +185,14 @@ class Structure:
     def invariant(self, R, theta, perm, U=None):
         """U: action on the spin components (default det(R) R, spin-orbit coupled: magnetic point group)."""
         U = float(np.round(np.linalg.det(R))) * R if U is None else U
-        if self.kind == "spins":
+        if self.kind == "hybrid":
+            if np.abs(self.masses[perm] - self.masses).max() > TOL:
+                return False
+            if not self._same_table(self.springs, R, perm, lambda X: R @ X @ R.T):
+                return False
+            if not self._same_table(self.melastic, R, perm, lambda X: theta * U @ X @ R.T):
+                return False
+        if self.kind in ("spins", "hybrid"):
             if np.abs(self.moments[perm] - theta * self.moments @ U.T).max() > TOL:
                 return False
             if np.abs(self.field[perm] - theta * self.field @ U.T).max() > TOL:
@@ -225,7 +239,7 @@ def spin_point_group(model):
     of the response tensors (e.g. the effective time reversal of a collinear antiferromagnet).  Only spin models;
     for phonons and quadratic models it equals the magnetic point group."""
     S = Structure(model)
-    if S.kind != "spins":
+    if S.kind not in ("spins", "hybrid"):
         return magnetic_point_group(model)
     lat = S.lat
     ops = []
