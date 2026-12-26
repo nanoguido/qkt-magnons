@@ -29,7 +29,9 @@ def cmd_check(cfg):
     lat = model["lattice"]
     _log(f"model      : {model['name']}")
     _log(f"cell       : a1 = {lat.a1}, a2 = {lat.a2}, area = {lat.cell_area:.6g}, {lat.n} sites")
-    if model.get("directions") is None:                    # a quadratic model given directly (no spins)
+    ham = cfg.get("model", {}).get("hamiltonian", "spins")
+    spins = ham == "spins"
+    if not spins:                                          # phonons or a quadratic model given directly
         _log(f"species    : {model.species.statistics}, {'BdG (pairing)' if model.bdg else 'number conserving'}, "
              f"charges {sorted(model.species.charges) or 'none'}")
         for i, r in enumerate(lat.sites):
@@ -40,9 +42,10 @@ def cmd_check(cfg):
             _log(f"  site {i} ({lat.names[i]}): r = {r}, spin along [{d[0]:+.6f}, {d[1]:+.6f}, {d[2]:+.6f}] "
                  f"(theta = {th:.4f}, phi = {ph:.4f} deg)")
         _log("order      : rotated local frames, bosonic BdG (classical stationary point checked)")
-    else:
+    else:                                                  # collinear spins (number-conserving magnons)
         for i, (r, s) in enumerate(zip(lat.sites, np.diag(model['metric']))):
             _log(f"  site {i} ({lat.names[i]}): r = {r}, spin {'up' if s > 0 else 'down'}")
+        _log("order      : collinear (along z), number-conserving magnons")
     for k, d in enumerate(lat.shell_distances(4), 1):
         _log(f"  shell {k}: |d| = {d:.6g}, {len(lat.shell(k)) // 2} bonds per cell")
     emin = C.check_stability(model)
@@ -52,7 +55,9 @@ def cmd_check(cfg):
         _log("note       : zero modes at k = 0 (Goldstone or acoustic); k grids are shifted by half a step")
     g = QKTGrid(model, N=48, shift=sh)
     E = np.abs(g.L)
-    _log(f"{'magnons' if model.get('directions') is not None else 'bands':11s}: gap = {E.min():.6g}, top of the band = "
+    if "magnetoelastic" in cfg:
+        _log("hybrid     : magnons and phonons coupled by the magnetoelastic term (magnon polarons)")
+    _log(f"{'magnons' if spins and 'magnetoelastic' not in cfg else 'bands':11s}: gap = {E.min():.6g}, top of the band = "
          f"{E.max():.6g} (energy units of the input)")
     return model
 
@@ -103,7 +108,14 @@ def cmd_bands(cfg, folder):
     if model.get("bdg", False):                                      # BdG: the holes repeat the particles
         dn = dn[:, :0]
     path = P.bands(x, up, dn, ticks, labels, folder)
-    _log(f"bands -> {path}")
+    csv = os.path.join(folder, "bands.csv")                          # the data behind the figure
+    E = np.hstack([up, dn])
+    head = ["path", "kx", "ky"] + [f"E{i + 1}" for i in range(E.shape[1])]
+    corners = "; ".join(f"{lab.strip('$').replace(chr(92), '')} at path = {t:.6g}" for lab, t in zip(labels, ticks))
+    note = (f"bands of {model['name']}; energies in the energy unit of the input; k in inverse length units of the "
+            f"lattice; corners: {corners}")
+    np.savetxt(csv, np.column_stack([x, k[:, 0], k[:, 1], E]), delimiter=",", header=note + "\n" + ",".join(head))
+    _log(f"bands -> {path}, {csv}")
 
 
 # ------------------------------------------------------------------ calculations
@@ -141,6 +153,11 @@ def cmd_run(cfg, folder):
     model = cmd_check(cfg)
     Ts = C.temperatures(cfg.get("calculation", {}).get("temperatures", 1.0))
     u = cfg.get("units", {})
+    if u.get("temperature", "code") not in ("code", "K"):
+        raise C.ConfigError(f"[units] temperature must be \"K\" (kelvin, needs energy_meV) or \"code\" (energy units), "
+                            f"got {u['temperature']!r}")
+    if u.get("temperature") == "K" and "energy_meV" not in u:
+        raise C.ConfigError("[units] temperature = \"K\" needs energy_meV (the energy unit in meV)")
     if u.get("temperature", "code") == "K":
         Ts = [AN.temperature_to_code(t, float(u["energy_meV"])) for t in Ts]
         _TK["factor"] = float(u["energy_meV"]) * AN.MEV / AN.KB
@@ -162,27 +179,46 @@ def cmd_run(cfg, folder):
 def main(argv=None):
     import matplotlib
     matplotlib.use("Agg")                    # files only; the library itself leaves the backend alone (Jupyter)
-    ap = argparse.ArgumentParser(description="Qinetic: quasiparticle responses (heat, spin, light) from quantum kinetic theory")
+    from .. import __version__
+    from ..inputs.validate import unknown_keys
+    ap = argparse.ArgumentParser(prog="qkt", description="Qinetic: quasiparticle responses (heat, spin, light) from "
+                                 "quantum kinetic theory.  Commands: check (model summary), bands (band structure), "
+                                 "run (every calculation table of the file), symmetry (point group, allowed tensors).")
+    ap.add_argument("--version", action="version", version=f"qinetic {__version__}")
     ap.add_argument("command", choices=["check", "bands", "run", "symmetry"])
     ap.add_argument("input", help="TOML input file")
     ap.add_argument("-o", "--output", help="output folder (default: [output] folder, or results/<input name>)")
+    ap.add_argument("--debug", action="store_true", help="show the full Python traceback of an error")
     a = ap.parse_args(argv)
     try:
-        cfg = C.load(a.input)
+        try:
+            cfg = C.load(a.input)
+        except FileNotFoundError:
+            raise C.ConfigError(f"file not found: {a.input}")
+        except C.tomllib.TOMLDecodeError as e:
+            raise C.ConfigError(f"{a.input} is not valid TOML: {e}")
+        for msg in unknown_keys(cfg):
+            print(f"warning: {msg}", file=sys.stderr)
         folder = a.output or cfg.get("output", {}).get("folder") or \
             os.path.join("results", os.path.splitext(os.path.basename(a.input))[0])
-        os.makedirs(folder, exist_ok=True)
         if a.command == "check":
             cmd_check(cfg)
-        elif a.command == "bands":
-            cmd_bands(cfg, folder)
-        elif a.command == "symmetry":
-            cmd_symmetry(cfg, folder)
         else:
-            cmd_run(cfg, folder)
+            os.makedirs(folder, exist_ok=True)
+            {"bands": cmd_bands, "symmetry": cmd_symmetry, "run": cmd_run}[a.command](cfg, folder)
     except C.ConfigError as e:
+        if a.debug:
+            raise
         print(f"input error: {e}", file=sys.stderr)
         return 2
+    except KeyboardInterrupt:
+        print("interrupted", file=sys.stderr)
+        return 130
+    except Exception as e:                                    # noqa: BLE001  (one clear line instead of a traceback)
+        if a.debug:
+            raise
+        print(f"error: {type(e).__name__}: {e}\n(run again with --debug for the full traceback)", file=sys.stderr)
+        return 1
     return 0
 
 
