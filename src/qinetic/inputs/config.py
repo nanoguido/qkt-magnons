@@ -483,8 +483,46 @@ def model_from_config(cfg):
     """QuadraticModel of an input file.  With [[magnetoelastic]] tables, the spin-wave model is coupled to the phonons
     of [phonons] and [[force]] (magnon polarons, models/magnetoelastic.py)."""
     if "magnetoelastic" in cfg and cfg.get("model", {}).get("hamiltonian", "spins") == "spins":
-        return _magnetoelastic_from_config(cfg)
-    return _model_from_config(cfg)
+        model = _magnetoelastic_from_config(cfg)
+    else:
+        model = _model_from_config(cfg)
+    if "meanfield" in cfg:                                     # Hubbard U: the self-consistent mean-field model
+        model = meanfield_from_config(model, cfg["meanfield"])
+    if "floquet" in cfg:                                       # a periodic drive: the high-frequency effective model
+        model = floquet_from_config(model, cfg["floquet"])
+    return model
+
+
+def meanfield_from_config(model, p):
+    """[meanfield] U, order, T, N, filling, mixing, tol, max_iter, hartree, spins, pattern, seed (models/meanfield.py)."""
+    from ..models import meanfield as MF
+    if "U" not in p:
+        raise ConfigError("[meanfield] needs U (on-site Hubbard interaction)")
+    if model.species.statistics != "fermi" or model.bdg:
+        raise ConfigError("[meanfield] needs a fermion model without pairing (hamiltonian = \"quadratic\", "
+                          "statistics = \"fermi\"); the pairing comes out of the self-consistency")
+    res = MF.solve(model, float(p["U"]), float(p.get("T", 0.0)), p.get("order", "para"), N=int(p.get("N", 64)),
+                   spins=p.get("spins"), pattern=p.get("pattern"), filling=p.get("filling"),
+                   mixing=float(p.get("mixing", 0.5)), tol=float(p.get("tol", 1e-10)),
+                   max_iter=int(p.get("max_iter", 2000)), seed=float(p.get("seed", 0.3)),
+                   hartree=bool(p.get("hartree", True)))
+    if not res.converged:
+        raise ConfigError(f"[meanfield] not converged after {res.iterations} iterations (error {res.error:.2e}); "
+                          "lower mixing or raise max_iter")
+    return res.model                                           # the summary is in model.extra["meanfield"]
+
+
+def floquet_from_config(model, f):
+    """[floquet] omega, A0, polarization ('left', 'right', 'linear'), angle (degrees, linear)."""
+    from ..models import floquet as FQ
+    if "omega" not in f or "A0" not in f:
+        raise ConfigError("[floquet] needs omega (drive frequency) and A0 (amplitude of the Peierls phase per unit "
+                          "length)")
+    try:
+        return FQ.effective_model(model, float(f["omega"]), float(f["A0"]), f.get("polarization", "left"),
+                                  float(f.get("angle", 0.0)), mmax=int(f.get("harmonics", 3)))
+    except (NotImplementedError, ValueError) as e:
+        raise ConfigError(f"[floquet] {e}")
 
 
 def _magnetoelastic_from_config(cfg):

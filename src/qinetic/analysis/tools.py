@@ -258,10 +258,10 @@ def chern_numbers_fhs(g):
     from the others.  Same band order as chern_numbers.  Needs a 2D grid (N1, N2 > 1)."""
     eta = np.diag(g.eta)
     u = g.T                                                       # (N1, N2, d, d): columns are the bands
-    ph1 = np.exp(1j * (g.rhat @ g.b1))[:, None]                   # u(k + b1) = diag(e^{i b1.r}) u(k)
-    ph2 = np.exp(1j * (g.rhat @ g.b2))[:, None]
-    u1 = np.roll(u, -1, axis=0); u1[-1] = u[0] * ph1
-    u2 = np.roll(u, -1, axis=1); u2[:, -1] = u[:, 0] * ph2
+    # lattice gauge, H(k) = sum_R H(R) e^{ik.R} is periodic: u(k + b) = u(k) up to a phase per band, which the
+    # link variables absorb (no intracell-position factor here; it would add a spurious twist)
+    u1 = np.roll(u, -1, axis=0)
+    u2 = np.roll(u, -1, axis=1)
     link = lambda a, b: np.einsum("...in,i,...in->...n", np.conj(a), eta, b)
     U1, U2 = link(u, u1), link(u, u2)
     F = np.angle(U1 * np.roll(U2, -1, axis=0) * np.conj(np.roll(U1, -1, axis=1)) * np.conj(U2))

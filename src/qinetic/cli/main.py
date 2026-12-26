@@ -22,7 +22,7 @@ from ..exporters import figures as P
 from .. import analysis as AN
 from .common import XY, POL, _log, _TK, tstr, tlist, parse_comp, _comp, _jsonable   # noqa: F401
 from .runners import (run_bulk, run_units, run_torus, run_ribbon, run_flake, run_heater, run_light,  # noqa: F401
-                      run_pump, run_finite, run_transport, _make_flake, _reversed_config)
+                      run_pump, run_finite, run_transport, run_hallbar, run_meanfield, _make_flake, _reversed_config)
 
 
 def cmd_check(cfg):
@@ -260,14 +260,15 @@ def cmd_run(cfg, folder):
     done = False
     for name, fn in (("bulk", run_bulk), ("ribbon", run_ribbon), ("torus", run_torus), ("flake", run_flake),
                      ("heater", run_heater), ("light", run_light), ("pump", run_pump),
-                     ("finite", run_finite), ("transport", run_transport)):
+                     ("finite", run_finite), ("transport", run_transport),
+                     ("hallbar", run_hallbar), ("meanfield", run_meanfield)):
         if name in cfg:
             fn(model, cfg, Ts, folder); done = True
     if "experiment" in cfg:                                   # virtual experiments ([[experiment]] tables)
         from ..experiments.runners import run_all
         run_all(model, cfg, folder, log=_log); done = True
     if not done:
-        _log("nothing to run: add a [bulk], [ribbon], [torus], [flake], [heater], [light], [pump], [finite], [transport] or [[experiment]] table to "
+        _log("nothing to run: add a [bulk], [ribbon], [torus], [flake], [heater], [light], [pump], [finite], [transport], [hallbar] or [[experiment]] table to "
              "the input file")
 
 

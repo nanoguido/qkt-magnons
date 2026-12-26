@@ -1,0 +1,39 @@
+# Tutorial 32: multi-terminal Landauer-Buttiker transport and the quantum Hall effect in a six-terminal Hall bar.
+# The square-lattice Chern insulator of Qi, Wu and Zhang (PRB 74, 085308 (2006)), two orbitals per site:
+#     H(k) = sin kx s_x + sin ky s_y + (m + cos kx + cos ky) s_z,
+# topological for 0 < |m| < 2 (here m = -1: the filled band has C = +1; bulk gap |E| < 1).
+# check.py cuts a 30 x 12-cell device out of this Bloch table, attaches six semi-infinite leads of the same material
+# (left, right, two on the bottom, two on the top), computes the 6 x 6 transmission matrix T_pq(E) and solves the
+# Buttiker equations for the four-terminal resistances: R_xx = 0 and R_xy = h / (C e^2) in the gap
+# (Buttiker, PRL 57, 1761 (1986); PRB 38, 9375 (1988)).  It also builds the Hofstadter model (Landau levels of a
+# square lattice in a field, TKNN plateaus), a trivial metal (Onsager reciprocity) and the Haldane model (sheared
+# cell, tilted side leads) from this file's conventions.
+
+[model]
+name = "Qi-Wu-Zhang Chern insulator, six-terminal Hall bar"
+hamiltonian = "quadratic"
+statistics = "fermi"                # electrons
+mu = 0.2                            # in the bulk gap (|mu| < 1); energies are measured from mu
+
+[lattice]
+a1 = [1.0, 0.0]                     # square lattice, two orbitals on every site
+a2 = [0.0, 1.0]
+sites = [[0.0, 0.0], [0.0, 0.0]]
+
+[[onsite]]                          # m s_z, m = -1
+site = 0
+eps = -1.0
+
+[[onsite]]
+site = 1
+eps = 1.0
+
+[[hopping]]                         # t_x = (s_z - i s_x) / 2,  t_y = (s_z - i s_y) / 2  ([i, j, n1, n2, re, im])
+bonds = [[0, 0, 1, 0, 0.5], [1, 1, 1, 0, -0.5], [0, 1, 1, 0, 0.0, -0.5], [1, 0, 1, 0, 0.0, -0.5],
+         [0, 0, 0, 1, 0.5], [1, 1, 0, 1, -0.5], [0, 1, 0, 1, -0.5], [1, 0, 0, 1, 0.5]]
+
+[charges]
+charge = [1, 1]                     # electric charge per orbital, units of e (its sign does not enter R)
+
+[output]
+folder = "results/tutorial_32"

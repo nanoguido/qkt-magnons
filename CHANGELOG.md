@@ -11,6 +11,30 @@
   `Statistics` objects (Bose, Fermi) with analytic derivatives instead of finite differences; any charge of the model
   is an observable (`"number"`, `"charge"`, ...); explicit grid cache. A Hamiltonian override (`model["H"] = f`) now
   drives the velocities too (they came from the stale Bloch table).
+* Josephson junctions (`geometries.josephson`): S | N | S or S-I-S junctions cut from any superconducting quadratic
+  model with a phase phi on the right pairing: BdG spectrum vs phi, Andreev levels, the current I = (2e/hbar) dF/dphi
+  at temperature T, levels followed at fixed fermion parity (4 pi-periodic topological junctions), normal-state
+  transmission of the same junction; checked against Kulik-Omelyanchuk, Beenakker, Ambegaokar-Baratoff and
+  Kwon-Sengupta-Yakovenko.  Tutorial 30: Rashba nanowire (Lutchyn-Sau-Das Sarma, Oreg-Refael-von Oppen): transition
+  at V_z = sqrt(Delta^2 + mu^2), Majorana end modes, 2 e^2/h zero-bias peak, s-wave and topological junctions.
+* Self-consistent Hubbard mean field (`models.meanfield`, `[meanfield]` table): Hartree plus on-site s-wave pairing
+  on top of any quadratic fermion model, at temperature T with fixed mu or fixed filling, linear mixing; returns the
+  converged model (normal or BdG; every engine runs on it), the order parameters (Delta, m), the grand potential,
+  iterations and error; critical temperature and coupling from the linearized self-consistency; tutorial 31 (BCS
+  2 Delta / T_c = 3.524 -> 3.528 and Delta(T), Stoner criterion, Neel moment, gap and T_N against the exact
+  square-lattice density of states).
+* Multi-terminal Landauer-Buttiker transport (`geometries.multiterminal`, `[hallbar]` table): a finite Nx x Ny device
+  cut from the Bloch table with any number of semi-infinite leads of the same material on its four edges (side leads
+  are ribbons along a2, any lattice), full transmission matrix T_pq(E) with Fisher-Lee reflections and sum rules,
+  Buttiker formula and four-terminal resistances, Anderson disorder, time-reversed partner, thermal conductance
+  matrices; tutorial 32 (six-terminal Hall bars: R_xy = -h/(C e^2) and R_xx = 0 of Chern insulators, also under
+  disorder; Hofstadter TKNN plateaus; Onsager-Buttiker reciprocity).
+* Fixed: lattice (Fukui-Hatsugai-Suzuki) Chern numbers no longer add intracell-position phases at the zone boundary;
+  they were wrong for cells with general positions (e.g. 0 for every Hofstadter band; honeycomb was unaffected).
+* Floquet driving (`models.floquet`, `[floquet]` table): light by Peierls substitution (Aharonov-Casher for
+  magnons), harmonics, exact quasienergies in Sambe space, and the high-frequency effective model as an ordinary
+  Bloch table, so every engine and geometry runs on it; tutorial 29 (photo-induced magnon Chern bands and thermal
+  Hall; Oka-Aoki gap and quantized Hall of graphene).
 * Superconductors: fermionic Bogoliubov-de Gennes models (`[[pairing]]` with `statistics = "fermi"`), Kitaev's
   Majorana number (`analysis.majorana_number`, Pfaffian), Majorana end modes of finite wires
   (`geometries.finite.majorana_modes`), normal metal - superconductor conductance (`[transport] andreev = true`);

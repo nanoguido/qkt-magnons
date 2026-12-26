@@ -40,5 +40,9 @@ Every folder has `input.toml` (commented), `README.md` (goal, commands, what to 
 | [26](26_corner_states) | fermions: spin-polarized corner states of a finite flake | Vergara et al., preprint (2024) |
 | [27](27_landauer_edge_transport) | Landauer transport: chiral edge channels and disorder, Wiedemann-Franz | Haldane model; Caroli et al. 1971 |
 | [28](28_kitaev_chain_majoranas) | superconductors: Majorana zero modes, Andreev conductance, half-quantized thermal Hall | Kitaev 2001; Law, Lee, Ng 2009 |
+| [29](29_floquet_light) | Floquet: photo-induced Chern bands and Hall effect of magnons and graphene | Oka, Aoki 2009; Owerre 2017 |
+| [30](30_majorana_nanowire_josephson) | Majorana nanowire and Josephson junctions: V_z = √(Δ²+μ²) transition, end modes, 2e²/h, Andreev levels and current, 4π-periodic topological junction | Lutchyn, Sau, Das Sarma 2010; Oreg, Refael, von Oppen 2010; Beenakker 1991 |
+| [31](31_mean_field_bcs_hubbard) | Self-consistent mean field: BCS superconductor (U < 0), Stoner and Néel magnets (U > 0) | BCS 1957; Tinkham; Stoner 1938; Hirsch PRB 31, 4403 (1985) |
+| [32](32_hall_bar_multiterminal) | Hall bars: multi-terminal Landauer-Büttiker, quantized R_xy and R_xx = 0, Hofstadter plateaus, Onsager reciprocity | Qi-Wu-Zhang, Haldane, Hofstadter; Büttiker 1986, 1988; TKNN 1982 |
 
 The full comparisons (more parameters, convergence, discrepancies with the papers) are in `benchmarks/`.

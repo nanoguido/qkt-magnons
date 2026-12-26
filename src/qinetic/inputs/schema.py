@@ -197,6 +197,39 @@ TABLES = {
         "bands_per_sector": _K(kind="int", default=1, doc="lowest bands of every sector"),
         "N": _K(kind="any", default=60, doc="k grid"),
     }),
+    "floquet": Table("Periodic drive (light) by Peierls substitution; every calculation uses the high-frequency "
+                     "effective model H_0 + sum [H_m, H_-m]/(m omega).", {
+        "omega": _K(kind="number", unit=E, doc="drive frequency (photon energy)"),
+        "A0": _K(kind="number", doc="amplitude of the Peierls phase per unit length (electrons: e A0 / hbar; "
+                                     "magnons: Aharonov-Casher, g mu_B E0 / (hbar c^2))"),
+        "polarization": _K(kind="str", default="left", choices=("left", "right", "linear")),
+        "angle": _K(kind="number", default=0.0, doc="linear polarization: angle of A to x (degrees)"),
+        "harmonics": _K(kind="int", default=3, doc="harmonics m = 1 .. harmonics kept in H_eff"),
+    }),
+    "meanfield": Table("Self-consistent Hubbard mean field on the quadratic fermion model (models/meanfield.py); the "
+                       "converged model replaces [model] for every calculation table.", {
+        "U": _K(kind="number", unit=E, doc="on-site Hubbard U (< 0: s-wave pairing, > 0: magnetism)"),
+        "order": _K(kind="str", default="para", choices=("para", "bcs", "ferro", "neel"), doc="seed of the order"),
+        "T": _K(kind="number", default=0.0, unit=T_, doc="temperature of the self-consistency"),
+        "N": _K(kind="int", default=64, doc="k grid N x N"),
+        "filling": _K(kind="number", doc="electrons per cell (default: keep [model] mu)"),
+        "mixing": _K(kind="number", default=0.5, doc="linear mixing x <- (1-a) x + a x_out"),
+        "tol": _K(kind="number", default=1e-10), "max_iter": _K(kind="int", default=2000),
+        "hartree": _K(kind="bool", default=True, doc="false: reduced BCS (Hartree shift absorbed into mu)"),
+        "spins": _K(kind="list", doc="[[up, down], ...] orbitals of the Hubbard sites (default [0,1], [2,3], ...)"),
+        "pattern": _K(kind="list", doc="neel: sign of every Hubbard site (default +1, -1, ...)"),
+        "seed": _K(kind="number", default=0.3, doc="size of the initial symmetry breaking"),
+    }),
+    "hallbar": Table("Six-terminal Hall bar (multi-terminal Landauer-Buttiker, Hermitian models).", {
+        "Nx": _K(kind="int", default=30, doc="device length (cells along a1)"),
+        "Ny": _K(kind="int", default=12, doc="device width (cells along a2)"),
+        "width": _K(kind="int", default=4, doc="side leads: window width (cells along a1)"),
+        "energies": _K(kind="list", default=[0.0, 0.0, 1], doc="[E_min, E_max, points] (fermions: from mu)"),
+        "disorder": _K(kind="number", default=0.0, doc="Anderson disorder W in the device"),
+        "samples": _K(kind="int", default=1, doc="disorder samples averaged"),
+        "seed": _K(kind="int", default=0),
+        "eta": _K(kind="number", default=1e-8, doc="imaginary part of the energy"),
+    }),
     "transport": Table("Two-terminal Landauer-Buttiker transport along a1 (Hermitian models).", {
         "Ny": _K(kind="int", default=20, doc="cells across the ribbon (along a2)"),
         "Nx": _K(kind="int", default=1, doc="device length in principal layers"),

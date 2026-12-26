@@ -1,0 +1,47 @@
+# Tutorial 29: Floquet engineering with light.  A honeycomb ferromagnet WITHOUT Dzyaloshinskii-Moriya interaction
+# (tutorial 02 with D = 0): its magnon bands touch at K and there is no thermal Hall effect.  A circularly polarized
+# electric field enters the magnon hopping as an Aharonov-Casher phase (Meier and Loss, PRL 90, 167204 (2003)); at
+# high frequency the drive acts as an effective Hamiltonian H_0 + [H_1, H_-1]/omega with a photo-induced
+# next-nearest-neighbour term: a gap 2 (v A0)^2 / omega at K (v = 3 J S / 2), magnon Chern bands and a thermal Hall
+# effect whose sign follows the helicity (Owerre, J. Phys. Commun. 1, 021002 (2017)).  The same machinery gives the
+# photo-induced Hall effect of graphene (Oka and Aoki, PRB 79, 081406 (2009)), checked in check.py.
+
+[model]
+name = "honeycomb ferromagnet driven by circular light"
+S = 0.5
+
+[lattice]
+a1 = [1.7320508075688772, 0.0]      # primitive vectors (nearest-neighbour distance 1)
+a2 = [-0.8660254037844386, 1.5]
+sites = [[0.0, 0.0], [0.0, -1.0]]   # the two sublattices, A and B
+names = ["A", "B"]
+spins = [1, 1]                      # both spins up: a ferromagnet
+
+[[interaction]]                     # nearest neighbours, ferromagnetic
+type = "heisenberg"
+J = -1.0
+shell = 1
+
+[[interaction]]                     # next-nearest neighbours
+type = "heisenberg"
+J = -0.1
+shell = 2
+
+[field]
+Bz = 0.1                            # Zeeman energy: the gap at Gamma
+
+[floquet]
+omega = 5.0                         # photon energy, above the magnon bandwidth 6 J S = 3
+A0 = 0.6                            # Aharonov-Casher phase per nearest-neighbour distance (gap 0.073 at K)
+polarization = "left"               # "right" flips the Chern numbers and kappa_xy; "linear" gives none
+
+[calculation]
+temperatures = [0.2, 0.5, 1.0]
+
+[bulk]
+N = 90
+observables = ["heat"]
+drives = ["gradient"]
+
+[output]
+folder = "results/tutorial_29"

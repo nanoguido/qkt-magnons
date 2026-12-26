@@ -269,6 +269,52 @@ Polarization of the lowest bands of every sector of a conserved charge (e.g. spi
 | `bands_per_sector` | int | `1` |  | lowest bands of every sector |
 | `N` | any | `60` |  | k grid |
 
+## `[floquet]`
+
+Periodic drive (light) by Peierls substitution; every calculation uses the high-frequency effective model H_0 + sum [H_m, H_-m]/(m omega).
+
+| key | type | default | unit | meaning |
+|---|---|---|---|---|
+| `omega` | number |  | energy (`"meV"`, `"K"`, `"THz"`) | drive frequency (photon energy) |
+| `A0` | number |  |  | amplitude of the Peierls phase per unit length (electrons: e A0 / hbar; magnons: Aharonov-Casher, g mu_B E0 / (hbar c^2)) |
+| `polarization` | str | `"left"` |  | One of `left`, `right`, `linear`. |
+| `angle` | number | `0.0` |  | linear polarization: angle of A to x (degrees) |
+| `harmonics` | int | `3` |  | harmonics m = 1 .. harmonics kept in H_eff |
+
+## `[meanfield]`
+
+Self-consistent Hubbard mean field on the quadratic fermion model (models/meanfield.py); the converged model replaces [model] for every calculation table.
+
+| key | type | default | unit | meaning |
+|---|---|---|---|---|
+| `U` | number |  | energy (`"meV"`, `"K"`, `"THz"`) | on-site Hubbard U (< 0: s-wave pairing, > 0: magnetism) |
+| `order` | str | `"para"` |  | seed of the order. One of `para`, `bcs`, `ferro`, `neel`. |
+| `T` | number | `0.0` | temperature (`"K"`) | temperature of the self-consistency |
+| `N` | int | `64` |  | k grid N x N |
+| `filling` | number |  |  | electrons per cell (default: keep [model] mu) |
+| `mixing` | number | `0.5` |  | linear mixing x <- (1-a) x + a x_out |
+| `tol` | number | `1e-10` |  |  |
+| `max_iter` | int | `2000` |  |  |
+| `hartree` | bool | `true` |  | false: reduced BCS (Hartree shift absorbed into mu) |
+| `spins` | list |  |  | [[up, down], ...] orbitals of the Hubbard sites (default [0,1], [2,3], ...) |
+| `pattern` | list |  |  | neel: sign of every Hubbard site (default +1, -1, ...) |
+| `seed` | number | `0.3` |  | size of the initial symmetry breaking |
+
+## `[hallbar]`
+
+Six-terminal Hall bar (multi-terminal Landauer-Buttiker, Hermitian models).
+
+| key | type | default | unit | meaning |
+|---|---|---|---|---|
+| `Nx` | int | `30` |  | device length (cells along a1) |
+| `Ny` | int | `12` |  | device width (cells along a2) |
+| `width` | int | `4` |  | side leads: window width (cells along a1) |
+| `energies` | list | `[0.0, 0.0, 1]` |  | [E_min, E_max, points] (fermions: from mu) |
+| `disorder` | number | `0.0` |  | Anderson disorder W in the device |
+| `samples` | int | `1` |  | disorder samples averaged |
+| `seed` | int | `0` |  |  |
+| `eta` | number | `1e-08` |  | imaginary part of the energy |
+
 ## `[transport]`
 
 Two-terminal Landauer-Buttiker transport along a1 (Hermitian models).

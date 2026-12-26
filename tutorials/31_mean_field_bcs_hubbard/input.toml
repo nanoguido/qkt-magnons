@@ -1,0 +1,31 @@
+# Tutorial 31: self-consistent mean field, the first step beyond quadratic models.  The Hubbard model on the
+# square lattice,
+#     H = -t sum_<ij>,s (c^dag_is c_js + h.c.) - mu sum_i n_i + U sum_i n_i,up n_i,down,
+# with the kinetic part written here as an ordinary quadratic model (one site, two orbitals: 0 = up, 1 = down) and
+# the interaction U decoupled self-consistently in check.py (qinetic.models.meanfield):
+#   U < 0: s-wave BCS pairing, Delta = |U| <c_down c_up>  (BCS, Phys. Rev. 108, 1175 (1957));
+#   U > 0: Stoner ferromagnet (U rho(E_F) = 1) and the Neel antiferromagnet at half filling (Hirsch, PRB 31, 4403
+#          (1985)).
+# The mean-field parameters (U, T, filling, mixing) are set in check.py for now.
+
+[model]
+name = "square-lattice Hubbard model, kinetic part"
+hamiltonian = "quadratic"
+statistics = "fermi"
+mu = -1.0                           # chemical potential of the BCS part, units of t (filling about 0.6)
+
+[lattice]
+a1 = [1.0, 0.0]
+a2 = [0.0, 1.0]
+sites = [[0.0, 0.0], [0.0, 0.0]]    # orbital 0: spin up, orbital 1: spin down, same position
+
+[[hopping]]                         # t = 1 (enters as -t), nearest neighbours, both spins
+bonds = [[0, 0, 1, 0, -1.0], [0, 0, 0, 1, -1.0],
+         [1, 1, 1, 0, -1.0], [1, 1, 0, 1, -1.0]]
+
+[charges]
+charge = [1, 1]
+sz = [0.5, -0.5]
+
+[output]
+folder = "results/tutorial_31"

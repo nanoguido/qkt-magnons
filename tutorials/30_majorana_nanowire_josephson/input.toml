@@ -1,0 +1,52 @@
+# Tutorial 30: a realistic Majorana wire (Lutchyn, Sau and Das Sarma, PRL 105, 077001 (2010); Oreg, Refael and
+# von Oppen, PRL 105, 177002 (2010)): a semiconductor wire with Rashba spin-orbit coupling, a Zeeman field
+# perpendicular to the spin-orbit field and proximity-induced s-wave pairing, on a chain (lattice constant a = 1):
+#     H = sum_j [ c^dag_j (-mu0 + V_z sigma_z) c_j + ( c^dag_j (-t + i alpha sigma_y) c_j+1 + h.c. )
+#                 + Delta (c^dag_j,up c^dag_j,dn + h.c.) ],
+#     h(k) = -2t cos k - mu0 - 2 alpha sin k sigma_y + V_z sigma_z.
+# The chemical potential is measured from the k = 0 normal-state energy -2t:  mu = mu0 + 2t.  The wire is
+# topological for V_z > sqrt(Delta^2 + mu^2) (the gap closes at k = 0); here sqrt(0.2^2 + 0.3^2) = 0.3606.
+# check.py also builds S | S Josephson junctions from this model (qinetic.geometries.josephson).
+
+[model]
+name = "Rashba nanowire with induced s-wave pairing"
+hamiltonian = "quadratic"
+statistics = "fermi"
+mu = -1.7                           # mu0 = mu - 2t:  mu = 0.3 above the k = 0 band energy
+
+[lattice]
+a1 = [1.0, 0.0]
+a2 = [0.0, 1.0]                     # a wire: no bond along a2
+sites = [[0.0, 0.0], [0.0, 0.0]]    # orbital 0 = spin up, orbital 1 = spin down
+
+[[onsite]]                          # Zeeman V_z sigma_z, V_z = 0.6 > 0.3606: topological
+site = 0
+eps = 0.6
+
+[[onsite]]
+site = 1
+eps = -0.6
+
+[[hopping]]                         # c^dag_j (-t + i alpha sigma_y) c_j+1:  t = 1, alpha = 0.4
+bonds = [[0, 0, 1, 0, -1.0], [1, 1, 1, 0, -1.0], [0, 1, 1, 0, 0.4], [1, 0, 1, 0, -0.4]]
+
+[[pairing]]                         # Delta c^dag_up c^dag_dn + h.c., Delta = 0.2
+bonds = [[0, 1, 0, 0, 0.2]]
+
+[charges]
+sz = [0.5, -0.5]
+
+[finite]                            # a 150-site wire: one Majorana at each end
+geometry = "flake"
+Nx = 150
+Ny = 1
+
+[transport]                         # normal lead | barrier | 5 superconducting sites | semi-infinite wire
+andreev = true
+Ny = 1
+Nx = 5
+barrier = 1.0
+energies = [-0.3, 0.3, 121]         # bias eV
+
+[output]
+folder = "results/tutorial_30"

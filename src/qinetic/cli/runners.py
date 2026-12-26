@@ -562,3 +562,51 @@ def _run_andreev(model, p, E, Ny, Nx, W, ns, seed, eta, folder, cfg):
     if cfg.get("output", {}).get("plots", True):
         _log(f"  figure -> {P.andreev_plot(out, folder)}")
     return out
+
+
+def run_hallbar(model, cfg, Ts, folder):
+    """Six-terminal Hall bar (multi-terminal Landauer-Buttiker): transmission matrix T_pq(E) and the resistances
+    R_xx, R_xy, R_2t, R_nl (units h/q^2) at every energy, averaged over disorder samples."""
+    from ..geometries import multiterminal as MT
+    p = cfg["hallbar"]
+    Nx, Ny, w = int(p.get("Nx", 30)), int(p.get("Ny", 12)), int(p.get("width", 4))
+    W, ns, seed, eta = float(p.get("disorder", 0.0)), int(p.get("samples", 1)), int(p.get("seed", 0)), \
+        float(p.get("eta", 1e-8))
+    en = p.get("energies", [0.0, 0.0, 1])
+    if len(en) != 3:
+        raise C.ConfigError("[hallbar] energies = [E_min, E_max, number of points]")
+    E = np.linspace(float(en[0]), float(en[1]), int(en[2]))
+    if not W:
+        ns = 1
+    _log(f"[hallbar] device {Nx} x {Ny} cells, six leads (side windows {w} cells)"
+         + (f", Anderson disorder W = {W:g}, {ns} samples" if W else ", clean") + f", {len(E)} energies")
+    try:
+        leads = MT.hall_bar_leads(Nx, Ny, width=w)
+        runs = [MT.MultiTerminal(model, Nx, Ny, leads, disorder=W, seed=seed + s).transmission(E, eta=eta)
+                for s in range(ns)]
+    except (NotImplementedError, ValueError) as e:
+        raise C.ConfigError(f"[hallbar] {e}")
+    keys = ("Rxx", "Rxy", "R2t", "Rnl")
+    R = np.array([[[MT.hall_bar_resistances(t)[k] for k in keys] for t in r["T"]] for r in runs])   # (ns, nE, 4)
+    out = dict(E=E, leads=runs[0]["names"], T=np.mean([r["T"] for r in runs], 0), N=runs[0]["N"],
+               sum_rule=np.max([r["sum_rule"] for r in runs], 0), Nx=Nx, Ny=Ny, width=w, disorder=W, samples=ns,
+               **{k: R[:, :, i].mean(0) for i, k in enumerate(keys)},
+               **{k + "_std": R[:, :, i].std(0) for i, k in enumerate(keys)})
+    for i in np.unique(np.linspace(0, len(E) - 1, min(len(E), 5)).astype(int)):
+        _log(f"  E = {E[i]:.4g}: R_xx = {out['Rxx'][i]:.6g}, R_xy = {out['Rxy'][i]:.6g}, R_2t = {out['R2t'][i]:.6g} "
+             f"(h/e^2; R_xy = (V_B1 - V_T1)/I = -1/C in a Chern gap)")
+    np.savetxt(os.path.join(folder, "hallbar.csv"),
+               np.column_stack([E] + [out[k] for k in keys] + [out[k + "_std"] for k in keys]), delimiter=",",
+               header="six-terminal Hall bar, resistances in h/e^2 (sample mean and spread)\n"
+                      "E," + ",".join(keys) + "," + ",".join(k + "_std" for k in keys))
+    T_.write_json(out, os.path.join(folder, "hallbar.json"))
+    return out
+
+
+def run_meanfield(model, cfg, Ts, folder):
+    """[meanfield]: report the self-consistent solution (already built into the model) and write meanfield.json."""
+    mf = model.extra.get("meanfield", {})
+    _log(f"[meanfield] U = {mf['U']:g}, T = {mf['T']:g}: {mf['iterations']} iterations, error {mf['error']:.1e}; "
+         f"Delta = {mf['delta']}, m = {mf['m']}, Omega = {mf['omega']:.8g}, mu = {mf['mu']:.6g}")
+    T_.write_json(mf, os.path.join(folder, "meanfield.json"))
+    return mf

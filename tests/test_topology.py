@@ -158,3 +158,16 @@ def test_valley_and_orbital_hall_under_sublattice_swap():
     assert abs(va["total"]) < 1e-12 and abs(va["valley"]) > 1e-3 and abs(va["valley"] + vb["valley"]) < 1e-12
     oa, ob = AN.valley_hall(a, 2.0, K, orbital=True), AN.valley_hall(b, 2.0, K, orbital=True)
     assert abs(oa["total"]) > 1e-3 and abs(oa["total"] - ob["total"]) < 1e-10
+
+
+def test_fhs_chern_numbers_of_the_hofstadter_bands():
+    """Square lattice, flux 1/5 per plaquette (Landau gauge, 5-site magnetic cell): TKNN Chern numbers
+    (1, 1, -4, 1, 1).  Regression: the lattice method must not add intracell-position phases at the zone boundary."""
+    q = 5
+    bonds = [[x, x + 1, 0, 0, -1.0] for x in range(q - 1)] + [[q - 1, 0, 1, 0, -1.0]]
+    bonds += [[x, x, 0, 1, -np.cos(2 * np.pi * x / q), -np.sin(2 * np.pi * x / q)] for x in range(q)]
+    m = C.model_from_config({"model": {"hamiltonian": "quadratic", "statistics": "fermi"},
+                             "lattice": {"a1": [float(q), 0.0], "a2": [0.0, 1.0],
+                                         "sites": [[float(x), 0.0] for x in range(q)]},
+                             "hopping": [{"bonds": bonds}]})
+    assert np.allclose(AN.chern_numbers_fhs(QKTGrid(m, N=24, shift=0.37)), [1, 1, -4, 1, 1], atol=1e-8)
