@@ -3,7 +3,8 @@ Command line interface.
 
     qkt check  input.toml     model summary, bonds per shell, magnon gap, stability
     qkt bands  input.toml     magnon bands along a high-symmetry path (Gamma-M-K-Gamma, Gamma-X-M-Gamma, ...)
-    qkt run    input.toml     every calculation table present in the file ([bulk], [ribbon], [flake], [heater], [light])
+    qkt run    input.toml     every calculation table present in the file ([bulk], [ribbon], [flake], [heater], [light],
+                           [[experiment]])
     qkt symmetry input.toml   magnetic (and spin) point group; allowed response components per power of tau
 
 The runners (one per table) are in runners.py; files are written by qktmag.exporters.
@@ -150,8 +151,12 @@ def cmd_run(cfg, folder):
                      ("heater", run_heater), ("light", run_light)):
         if name in cfg:
             fn(model, cfg, Ts, folder); done = True
+    if "experiment" in cfg:                                   # virtual experiments ([[experiment]] tables)
+        from ..experiments.runners import run_all
+        run_all(model, cfg, folder, log=_log); done = True
     if not done:
-        _log("nothing to run: add a [bulk], [ribbon], [torus], [flake], [heater] or [light] table to the input file")
+        _log("nothing to run: add a [bulk], [ribbon], [torus], [flake], [heater], [light] or [[experiment]] table to "
+             "the input file")
 
 
 def main(argv=None):

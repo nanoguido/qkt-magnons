@@ -19,3 +19,5 @@ Module: `qktmag/experiments/`, one file per set-up.
 Zeeman vertex: electrically driven magnon photocurrents need a magnetoelectric (exchange-striction) vertex to be
 measurable (benchmarks fujiwara2023, wang2024). Spin observables need a conserved S^z: in a canted (spin-flop)
 phase the spin Seebeck and spin Nernst signals are not defined by the engine.
+
+**Input file.** Every set-up runs from `[[experiment]]` tables (`experiments/runners.py`), with units in `[units]`.

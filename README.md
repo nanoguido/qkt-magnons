@@ -623,7 +623,20 @@ Hall angle of the metal, relaxation lengths and the phonon conductivity.
 | `nv_relaxometry` | NV centre above the magnet | 1/T1 vs height, frequency, T, B |
 | `photocurrent_detection` | light-driven currents into Pt | ISHE voltage, absorbance, THz emission |
 
-Examples are in `examples/experiments/`. Two points about the physics:
+From the input file: `[[experiment]]` tables, with the physical units in `[units]` (`energy_meV`, `length_A`,
+`layer_spacing_A`). `qkt run` writes `experiment_<n>_<type>.json` and a figure for each table. The types are
+`neutron`, `nv`, `edge`, `lockin`, `nonlocal`, `spin_seebeck` and `photodetector`; their parameters are listed in
+`experiments/runners.py`. Example: `examples/mnps3_experiments.toml`, with neutrons, edge accumulation and the 2-omega
+lock-in for MnPS3:
+
+```toml
+[[experiment]]
+type = "lockin"                 # Hall bar with an AC heater, lock-in at 2 omega
+T = 30.0                        # K
+angles = { start = 0.0, stop = 120.0, num = 9 }   # bar vs crystal: the C3 trefoil, sin 3 theta
+```
+
+Python examples are in `examples/experiments/`. Two points about the physics:
 
 - The Aharonov-Casher vertex, the default light coupling, is of order v/c of a Zeeman vertex. A measurable
   electrically driven magnon photocurrent needs a magnetoelectric vertex (exchange striction, passed through

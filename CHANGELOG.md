@@ -2,6 +2,9 @@
 
 ## Unreleased (0.6.0)
 
+* Virtual experiments from the input file: `[[experiment]]` tables (neutron, nv, edge, lockin, nonlocal,
+  spin_seebeck, photodetector) run by `qkt run` (`experiments/runners.py`; example `mnps3_experiments.toml`, test).
+
 * Magnon-phonon hybrids (`models/magnetoelastic.py`, `[[magnetoelastic]]`): spin waves and phonons coupled by a
   term linear in both, in one bosonic BdG problem (magnon polarons); anticrossings, hybrid Chern numbers and the
   thermal Hall effect they produce (tests; example `square_fm_magnon_polarons.toml`). First interspecies model.
