@@ -61,3 +61,17 @@ exact Floquet spectrum.
 | graphene: \|σ_xy\| | 0.9985 e²/h | 1 |
 | graphene, linear light | gapless | |
 | H_eff vs exact quasienergies | error ∝ 1/ω² (ratio 4.11 for ω → 2ω) | 4 |
+
+<!-- figures -->
+## Expected figures
+
+Your `results/` folder should contain the same figures (up to the colours of your matplotlib).
+
+**`bands.png`**: magnon / quasiparticle bands along the high-symmetry path
+
+![magnon / quasiparticle bands along the high-symmetry path](../../docs/images/tutorial_29_bands.png)
+
+**`bulk_heat.png`**: heat-current coefficients vs temperature (qkt run, [bulk])
+
+![heat-current coefficients vs temperature (qkt run, [bulk])](../../docs/images/tutorial_29_bulk_heat.png)
+<!-- /figures -->

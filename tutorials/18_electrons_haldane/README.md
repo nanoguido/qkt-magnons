@@ -43,3 +43,21 @@ python tutorials/18_electrons_haldane/check.py results/tutorial_18
 * `mu = -1.5`: a metal. σ_xy is no longer quantized, and the Lorenz ratio of κ_xx/σ_xx approaches π²/3 as T → 0.
 * Set the staggered potential above 3√3 t₂ ≈ 0.52 (`eps = ±0.6`): a trivial insulator, σ_xy = 0.
 * Tutorial 19: the nonlinear Hall effect of a time-reversal symmetric metal.
+
+<!-- figures -->
+## Expected figures
+
+Your `results/` folder should contain the same figures (up to the colours of your matplotlib).
+
+**`bands.png`**: magnon / quasiparticle bands along the high-symmetry path
+
+![magnon / quasiparticle bands along the high-symmetry path](../../docs/images/tutorial_18_bands.png)
+
+**`bulk_charge.png`**: bulk charge
+
+![bulk charge](../../docs/images/tutorial_18_bulk_charge.png)
+
+**`bulk_heat.png`**: heat-current coefficients vs temperature (qkt run, [bulk])
+
+![heat-current coefficients vs temperature (qkt run, [bulk])](../../docs/images/tutorial_18_bulk_heat.png)
+<!-- /figures -->

@@ -51,3 +51,13 @@ winding equals the Chern number (tests).
 * Swap v and w (intracell 1, intercell 0.3): the trivial phase, P = (0, 0).
 * A chain: `a1 = [1, 0]`, two sites, and a grid (N, 1) from Python. This gives the Zak phase 0 or π of the SSH chain,
   and with a staggered potential (Rice–Mele) the continuous polarization behind Thouless pumping.
+
+<!-- figures -->
+## Expected figures
+
+Your `results/` folder should contain the same figures (up to the colours of your matplotlib).
+
+**`bands.png`**: magnon / quasiparticle bands along the high-symmetry path
+
+![magnon / quasiparticle bands along the high-symmetry path](../../docs/images/tutorial_20_bands.png)
+<!-- /figures -->

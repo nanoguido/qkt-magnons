@@ -52,3 +52,17 @@ energy grid. The zero-point reduction ΔS = 0.197 (Anderson) is a zone average a
 * `ion = "Cu2+"`: the form factor reduces the intensity at large |Q|.
 * The 120° order of the triangular antiferromagnet: copy `benchmarks/mourigal2013_triangular_neutron/model.toml`
   (spins given by `angles`), add `[units]` and the same `[[experiment]]` table along Γ–K–M–Γ.
+
+<!-- figures -->
+## Expected figures
+
+Your `results/` folder should contain the same figures (up to the colours of your matplotlib).
+
+**`bands.png`**: magnon / quasiparticle bands along the high-symmetry path
+
+![magnon / quasiparticle bands along the high-symmetry path](../../docs/images/tutorial_11_bands.png)
+
+**`experiment_1_neutron.png`**: virtual experiment 1 (neutron)
+
+![virtual experiment 1 (neutron)](../../docs/images/tutorial_11_experiment_1_neutron.png)
+<!-- /figures -->

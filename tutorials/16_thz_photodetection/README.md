@@ -52,3 +52,25 @@ measurement itself (25 nV, g_r from Eq. 4, and the lead distance L ≈ 0.1 mm th
 
 * `pol_angle = 90.0`: the voltage changes sign (the trigonal response has no polarization-independent part).
 * `omega = { start = 0.1, stop = 7.0, num = 30 }`: resonances at the magnon band edges.
+
+<!-- figures -->
+## Expected figures
+
+Your `results/` folder should contain the same figures (up to the colours of your matplotlib).
+
+**`bands.png`**: magnon / quasiparticle bands along the high-symmetry path
+
+![magnon / quasiparticle bands along the high-symmetry path](../../docs/images/tutorial_16_bands.png)
+
+**`experiment_1_photodetector.png`**: virtual experiment 1 (photodetector)
+
+![virtual experiment 1 (photodetector)](../../docs/images/tutorial_16_experiment_1_photodetector.png)
+
+**`experiment_2_photodetector.png`**: virtual experiment 2 (photodetector)
+
+![virtual experiment 2 (photodetector)](../../docs/images/tutorial_16_experiment_2_photodetector.png)
+
+**`experiment_3_photodetector.png`**: virtual experiment 3 (photodetector)
+
+![virtual experiment 3 (photodetector)](../../docs/images/tutorial_16_experiment_3_photodetector.png)
+<!-- /figures -->

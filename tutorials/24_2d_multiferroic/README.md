@@ -51,3 +51,13 @@ Convention: site 1 is top left, 2 top right, 3 bottom left, 4 bottom right. Orbi
 
 The paper's spin-polarized corner states come from a 14×14 flake with open edges. That needs finite fermionic
 systems, which are not in Qinetic yet.
+
+<!-- figures -->
+## Expected figures
+
+Your `results/` folder should contain the same figures (up to the colours of your matplotlib).
+
+**`bands.png`**: magnon / quasiparticle bands along the high-symmetry path
+
+![magnon / quasiparticle bands along the high-symmetry path](../../docs/images/tutorial_24_bands.png)
+<!-- /figures -->

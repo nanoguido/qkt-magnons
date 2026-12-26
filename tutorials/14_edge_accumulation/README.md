@@ -50,3 +50,29 @@ are checked there with the Python interface.
   the Pt voltage near 25 K). Use `N = 90` or more before trusting the temperature.
 * Change `D = 0.21` to `0.3` (the value Shiomi *et al.* infer): the sign change moves to lower T.
 * Drop `pt` and vary `lambda_um`: the edge accumulation saturates once w ≫ λ_m.
+
+<!-- figures -->
+## Expected figures
+
+Your `results/` folder should contain the same figures (up to the colours of your matplotlib).
+
+**`bands.png`**: magnon / quasiparticle bands along the high-symmetry path
+
+![magnon / quasiparticle bands along the high-symmetry path](../../docs/images/tutorial_14_bands.png)
+
+**`experiment_1_edge.png`**: virtual experiment 1 (edge)
+
+![virtual experiment 1 (edge)](../../docs/images/tutorial_14_experiment_1_edge.png)
+
+**`experiment_2_edge.png`**: virtual experiment 2 (edge)
+
+![virtual experiment 2 (edge)](../../docs/images/tutorial_14_experiment_2_edge.png)
+
+**`experiment_3_edge.png`**: virtual experiment 3 (edge)
+
+![virtual experiment 3 (edge)](../../docs/images/tutorial_14_experiment_3_edge.png)
+
+**`experiment_4_edge.png`**: virtual experiment 4 (edge)
+
+![virtual experiment 4 (edge)](../../docs/images/tutorial_14_experiment_4_edge.png)
+<!-- /figures -->

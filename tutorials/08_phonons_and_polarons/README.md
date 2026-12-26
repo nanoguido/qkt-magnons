@@ -56,3 +56,13 @@ machine precision (~1e-16), while κ_xx/τ (`drude_xx`) is finite.
 * `J = -4.2`, `Bz = 7.0`: the magnon lies above the phonon at both X and M; C = 0.
 * Add `[calculation]` and `[bulk]` (as in tutorial 02) for the thermal Hall effect of the magnon polarons
   (`examples/square_fm_magnon_polarons.toml`).
+
+<!-- figures -->
+## Expected figures
+
+Your `results/` folder should contain the same figures (up to the colours of your matplotlib).
+
+**`bands.png`**: magnon / quasiparticle bands along the high-symmetry path
+
+![magnon / quasiparticle bands along the high-symmetry path](../../docs/images/tutorial_08_bands.png)
+<!-- /figures -->

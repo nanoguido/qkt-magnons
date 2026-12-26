@@ -53,3 +53,17 @@ degenerate, Eq. 12) and the linear spin Nernst effect (no DMI).
   different quantity from Eq. (10) (see `benchmarks/kondo2022_nonlinear_spin_nernst/README.md`).
 * `examples/afm_honeycomb.toml`: the DMI honeycomb antiferromagnet without strain, where C3 still allows a
   second-order **heat** current with a three-fold (trefoil) angular pattern, x;yy = −x;xx.
+
+<!-- figures -->
+## Expected figures
+
+Your `results/` folder should contain the same figures (up to the colours of your matplotlib).
+
+**`bands.png`**: magnon / quasiparticle bands along the high-symmetry path
+
+![magnon / quasiparticle bands along the high-symmetry path](../../docs/images/tutorial_05_bands.png)
+
+**`bulk_spin.png`**: spin-current coefficients vs temperature (qkt run, [bulk])
+
+![spin-current coefficients vs temperature (qkt run, [bulk])](../../docs/images/tutorial_05_bulk_spin.png)
+<!-- /figures -->

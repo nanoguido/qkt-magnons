@@ -36,3 +36,13 @@ python tutorials/23_spin_resolved_polarization/check.py results/tutorial_23
 | V = 0 | P_e = 0; P_s ≠ 0, odd in Δ |
 | V ≠ 0 | P_e ≠ 0, odd in V |
 | one electron per cell | magnetization ½, P_e = P↑ |
+
+<!-- figures -->
+## Expected figures
+
+Your `results/` folder should contain the same figures (up to the colours of your matplotlib).
+
+**`bands.png`**: magnon / quasiparticle bands along the high-symmetry path
+
+![magnon / quasiparticle bands along the high-symmetry path](../../docs/images/tutorial_23_bands.png)
+<!-- /figures -->

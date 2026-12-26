@@ -52,3 +52,21 @@ paper's claim and agrees within 1 %; the remaining difference is the band curvat
 * A gap: add `[field] Bz = 0.01`. No magnon exists below the gap, so the rate drops sharply for hf below it.
 * A magnon chemical potential (Du *et al.*, Science **357**, 195 (2017)) is not an input of `[[experiment]] nv`;
   see `benchmarks/du2017_nv_chemical_potential` (Python interface).
+
+<!-- figures -->
+## Expected figures
+
+Your `results/` folder should contain the same figures (up to the colours of your matplotlib).
+
+**`bands.png`**: magnon / quasiparticle bands along the high-symmetry path
+
+![magnon / quasiparticle bands along the high-symmetry path](../../docs/images/tutorial_12_bands.png)
+
+**`experiment_1_nv.png`**: virtual experiment 1 (nv)
+
+![virtual experiment 1 (nv)](../../docs/images/tutorial_12_experiment_1_nv.png)
+
+**`experiment_2_nv.png`**: virtual experiment 2 (nv)
+
+![virtual experiment 2 (nv)](../../docs/images/tutorial_12_experiment_2_nv.png)
+<!-- /figures -->

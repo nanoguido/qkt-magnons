@@ -51,3 +51,29 @@ injector accumulations, the SMR estimate and the closed 1D limits are checked in
 * `T = [50.0, 100.0, 200.0, 300.0]` in an LSSE table: σ_SSE(T) from the engine's L(T) and σ_m(T).
 * Flip the magnet (`spins = [-1]`, `Bz = -0.0862`): the LSSE changes sign (odd in M).
 * `R_2w` is the thermally driven (second-harmonic) nonlocal signal, a prediction not compared with the paper.
+
+<!-- figures -->
+## Expected figures
+
+Your `results/` folder should contain the same figures (up to the colours of your matplotlib).
+
+**`bands.png`**: magnon / quasiparticle bands along the high-symmetry path
+
+![magnon / quasiparticle bands along the high-symmetry path](../../docs/images/tutorial_13_bands.png)
+
+**`experiment_1_nonlocal.png`**: virtual experiment 1 (nonlocal)
+
+![virtual experiment 1 (nonlocal)](../../docs/images/tutorial_13_experiment_1_nonlocal.png)
+
+**`experiment_2_spin_seebeck.png`**: virtual experiment 2 (spin seebeck)
+
+![virtual experiment 2 (spin seebeck)](../../docs/images/tutorial_13_experiment_2_spin_seebeck.png)
+
+**`experiment_3_spin_seebeck.png`**: virtual experiment 3 (spin seebeck)
+
+![virtual experiment 3 (spin seebeck)](../../docs/images/tutorial_13_experiment_3_spin_seebeck.png)
+
+**`experiment_4_spin_seebeck.png`**: virtual experiment 4 (spin seebeck)
+
+![virtual experiment 4 (spin seebeck)](../../docs/images/tutorial_13_experiment_4_spin_seebeck.png)
+<!-- /figures -->

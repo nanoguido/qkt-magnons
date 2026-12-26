@@ -58,3 +58,17 @@ r["J"]        # equilibrium angular momentum per cell: thermal + zero-point
 * `raman = 0` and `directions = "xyz"`: the chiral phonons of hBN. l_n(k) is opposite at the K and K′ valleys
   (Zhang and Niu 2015).
 * Raman on one sublattice only: `raman = [0.1, 0.0]`.
+
+<!-- figures -->
+## Expected figures
+
+Your `results/` folder should contain the same figures (up to the colours of your matplotlib).
+
+**`bands.png`**: magnon / quasiparticle bands along the high-symmetry path
+
+![magnon / quasiparticle bands along the high-symmetry path](../../docs/images/tutorial_21_bands.png)
+
+**`bulk_heat.png`**: heat-current coefficients vs temperature (qkt run, [bulk])
+
+![heat-current coefficients vs temperature (qkt run, [bulk])](../../docs/images/tutorial_21_bulk_heat.png)
+<!-- /figures -->

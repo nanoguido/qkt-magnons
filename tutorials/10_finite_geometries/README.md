@@ -52,3 +52,21 @@ The ribbon and torus agree with the bulk to 0.5 %; the rest is the finite width 
   in `ribbon.json`; Table IV: κ_xy = 0.0042).
 * `examples/afm_armchair_ribbon.toml`: armchair edges and `direction = "across"`, the geometry of Fig. 3 of the paper.
 * `[flake] relax_order = true` (tutorial 09): the order relaxed spin by spin with free edges.
+
+<!-- figures -->
+## Expected figures
+
+Your `results/` folder should contain the same figures (up to the colours of your matplotlib).
+
+**`bands.png`**: magnon / quasiparticle bands along the high-symmetry path
+
+![magnon / quasiparticle bands along the high-symmetry path](../../docs/images/tutorial_10_bands.png)
+
+**`flake_maps.png`**: flake: accumulation maps ([flake])
+
+![flake: accumulation maps ([flake])](../../docs/images/tutorial_10_flake_maps.png)
+
+**`ribbon_profiles.png`**: ribbon: current profiles ([ribbon])
+
+![ribbon: current profiles ([ribbon])](../../docs/images/tutorial_10_ribbon_profiles.png)
+<!-- /figures -->

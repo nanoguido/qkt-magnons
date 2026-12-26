@@ -35,3 +35,13 @@ python tutorials/19_nonlinear_hall/check.py results/tutorial_19            # abo
 * All three bonds equal (`-1.0`): C₃ is restored, D = 0, and the nonlinear Hall current vanishes.
 * `mu = 0.0`, in the gap: an insulator, no Fermi surface, no dipole.
 * Add the complex t₂ of tutorial 18: time reversal breaks, and the τ² and τ⁰ terms appear.
+
+<!-- figures -->
+## Expected figures
+
+Your `results/` folder should contain the same figures (up to the colours of your matplotlib).
+
+**`bands.png`**: magnon / quasiparticle bands along the high-symmetry path
+
+![magnon / quasiparticle bands along the high-symmetry path](../../docs/images/tutorial_19_bands.png)
+<!-- /figures -->

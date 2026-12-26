@@ -47,3 +47,17 @@ benchmark.
 * MnPS3: `benchmarks/cheng2016_spin_nernst/model.toml` (meV, S = 5/2, J1-J2-J3, D2, easy axis) with
   `[units] energy_meV = 1.0` and `temperatures = {start = "5 K", stop = "80 K", num = 16}`, `N = 300`: α^s_xy changes
   sign with temperature, as in Fig. 3 of Cheng, Okamoto and Xiao.
+
+<!-- figures -->
+## Expected figures
+
+Your `results/` folder should contain the same figures (up to the colours of your matplotlib).
+
+**`bands.png`**: magnon / quasiparticle bands along the high-symmetry path
+
+![magnon / quasiparticle bands along the high-symmetry path](../../docs/images/tutorial_03_bands.png)
+
+**`bulk_spin.png`**: spin-current coefficients vs temperature (qkt run, [bulk])
+
+![spin-current coefficients vs temperature (qkt run, [bulk])](../../docs/images/tutorial_03_bulk_spin.png)
+<!-- /figures -->

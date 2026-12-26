@@ -52,3 +52,13 @@ python tutorials/09_field_sweep_spin_flop/check.py           # about 10 s: it sw
   which the paper follows across B₁, B₂ and the topological transitions.
 * `examples/afm_honeycomb_field.toml`: the antiferromagnet of the method paper in a field, also relaxed site by site
   in a flake (`[flake] relax_order = true`; the edges flop first).
+
+<!-- figures -->
+## Expected figures
+
+Your `results/` folder should contain the same figures (up to the colours of your matplotlib).
+
+**`bands.png`**: magnon / quasiparticle bands along the high-symmetry path
+
+![magnon / quasiparticle bands along the high-symmetry path](../../docs/images/tutorial_09_bands.png)
+<!-- /figures -->

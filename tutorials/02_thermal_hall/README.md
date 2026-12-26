@@ -40,3 +40,17 @@ full comparison (30 temperatures, the high-T limit, the low-T law, sign maps) is
 * `transport = false` in `[bulk]`: the local current without the magnetization correction. It is not the measured
   quantity: at h = 0 and low T it goes as T² instead of T⁴ (see the benchmark README).
 * `orders = [1, 2]`: add the second-order response (tutorial 06).
+
+<!-- figures -->
+## Expected figures
+
+Your `results/` folder should contain the same figures (up to the colours of your matplotlib).
+
+**`bands.png`**: magnon / quasiparticle bands along the high-symmetry path
+
+![magnon / quasiparticle bands along the high-symmetry path](../../docs/images/tutorial_02_bands.png)
+
+**`bulk_heat.png`**: heat-current coefficients vs temperature (qkt run, [bulk])
+
+![heat-current coefficients vs temperature (qkt run, [bulk])](../../docs/images/tutorial_02_bulk_heat.png)
+<!-- /figures -->

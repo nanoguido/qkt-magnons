@@ -51,3 +51,29 @@ The heater-phase law sin²(φ/2) cos φ of the paper needs two biased heaters. T
 * `frequency_Hz = 1000.0`: the bar no longer follows the heater (quasi-static regime lost), and the quadrature
   part grows.
 * `N = 90`: the converged K2 (slower); the laws above do not change.
+
+<!-- figures -->
+## Expected figures
+
+Your `results/` folder should contain the same figures (up to the colours of your matplotlib).
+
+**`bands.png`**: magnon / quasiparticle bands along the high-symmetry path
+
+![magnon / quasiparticle bands along the high-symmetry path](../../docs/images/tutorial_15_bands.png)
+
+**`experiment_1_lockin.png`**: virtual experiment 1 (lockin)
+
+![virtual experiment 1 (lockin)](../../docs/images/tutorial_15_experiment_1_lockin.png)
+
+**`experiment_2_lockin.png`**: virtual experiment 2 (lockin)
+
+![virtual experiment 2 (lockin)](../../docs/images/tutorial_15_experiment_2_lockin.png)
+
+**`experiment_3_lockin.png`**: virtual experiment 3 (lockin)
+
+![virtual experiment 3 (lockin)](../../docs/images/tutorial_15_experiment_3_lockin.png)
+
+**`experiment_4_lockin.png`**: virtual experiment 4 (lockin)
+
+![virtual experiment 4 (lockin)](../../docs/images/tutorial_15_experiment_4_lockin.png)
+<!-- /figures -->

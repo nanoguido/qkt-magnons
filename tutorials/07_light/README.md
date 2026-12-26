@@ -51,3 +51,17 @@ two-magnon edge (1.96) the resonant part dominates and the damped value is withi
   magnetic moments, K(k) → K(k + A) with A = λE × ẑ (benchmark `wang2024_ac_spin_photogalvanic`;
   `examples/afm_ribbon_light.toml`). `coupling = "zeeman_z"` with `g = [...]`: an ac magnetic field along the order
   (`examples/afm_chain_zeeman_light.toml`).
+
+<!-- figures -->
+## Expected figures
+
+Your `results/` folder should contain the same figures (up to the colours of your matplotlib).
+
+**`bands.png`**: magnon / quasiparticle bands along the high-symmetry path
+
+![magnon / quasiparticle bands along the high-symmetry path](../../docs/images/tutorial_07_bands.png)
+
+**`light_spectra.png`**: absorption spectra ([light])
+
+![absorption spectra ([light])](../../docs/images/tutorial_07_light_spectra.png)
+<!-- /figures -->

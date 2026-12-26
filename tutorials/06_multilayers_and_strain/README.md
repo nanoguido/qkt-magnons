@@ -84,3 +84,17 @@ figures are not compared: their normalization is not stated (benchmark README, i
   is the LAFM U model of Fig. 3(a) (the bands equal Supplementary Note 2 to 1e-14); two of its bands cross along a
   closed line around K (benchmark README, item 1).
 * `stacking = "AA"`: `qkt symmetry` gives 24 operations, and `qkt check` the Chern numbers (−1, −1, 1, 1).
+
+<!-- figures -->
+## Expected figures
+
+Your `results/` folder should contain the same figures (up to the colours of your matplotlib).
+
+**`bands.png`**: magnon / quasiparticle bands along the high-symmetry path
+
+![magnon / quasiparticle bands along the high-symmetry path](../../docs/images/tutorial_06_bands.png)
+
+**`bulk_heat.png`**: heat-current coefficients vs temperature (qkt run, [bulk])
+
+![heat-current coefficients vs temperature (qkt run, [bulk])](../../docs/images/tutorial_06_bulk_heat.png)
+<!-- /figures -->
