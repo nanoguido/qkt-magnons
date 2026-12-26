@@ -56,11 +56,26 @@ def cmd_check(cfg):
         _log("note       : zero modes at k = 0 (Goldstone or acoustic); k grids are shifted by half a step")
     g = QKTGrid(model, N=48, shift=sh)
     E = np.abs(g.L)
+    top = topology(model, g)
+    _log("chern      : " + (", ".join(f"{c:+d}" for c in top["chern"]) + ("  (increasing energy)" if g.herm else "  (particle bands, engine order)")
+                            if top["isolated"] else "not defined (bands touch somewhere on the grid)"))
     if "magnetoelastic" in cfg:
         _log("hybrid     : magnons and phonons coupled by the magnetoelastic term (magnon polarons)")
     _log(f"{'magnons' if spins and 'magnetoelastic' not in cfg else 'bands':11s}: gap = {E.min():.6g}, top of the band = "
          f"{E.max():.6g} (energy units of the input)")
     return model
+
+
+def topology(model, g=None, N=60):
+    """Chern numbers of the physical bands (integers when every band is isolated on the grid)."""
+    if g is None:
+        g = QKTGrid(model, N=N, shift=C.grid_shift(model) or 0.37)
+    iso = g.n_degenerate_pairs == 0
+    ch = AN.chern_numbers(g)
+    npart = int(np.sum(np.diag(g.eta) > 0)) if not g.herm else len(ch)
+    ch = np.asarray(ch)[:npart] if model.get("bdg", False) else np.asarray(ch)
+    return {"isolated": bool(iso), "chern": [int(round(c)) for c in ch] if iso else None,
+            "chern_raw": [float(c) for c in ch], "grid_N": g.N}
 
 
 def high_symmetry_points(lat, tol=1e-6):
@@ -116,7 +131,10 @@ def cmd_bands(cfg, folder):
     note = (f"bands of {model['name']}; energies in the energy unit of the input; k in inverse length units of the "
             f"lattice; corners: {corners}")
     np.savetxt(csv, np.column_stack([x, k[:, 0], k[:, 1], E]), delimiter=",", header=note + "\n" + ",".join(head))
-    _log(f"bands -> {path}, {csv}")
+    import json
+    with open(os.path.join(folder, "topology.json"), "w") as f:
+        json.dump(topology(model), f, indent=1)
+    _log(f"bands -> {path}, {csv}, topology.json")
 
 
 # ------------------------------------------------------------------ calculations

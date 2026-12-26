@@ -106,3 +106,12 @@ def test_run_bulk_with_units(tmp_path):
     rows = list(csv.DictReader(open(tmp_path / "o" / "bulk_heat_gradient.csv")))
     assert [round(float(r["T_K"]), 6) for r in rows] == [10.0, 20.0]
     assert "second_n=<n>_<c;ab>" in json.load(open(tmp_path / "o" / "meta.json"))["columns"]
+
+
+def test_bands_writes_topology(tmp_path):
+    """Owerre (2016) honeycomb FM: Chern numbers (-1, +1) of the two magnon bands."""
+    import json
+    f = os.path.join(HERE, "..", "benchmarks", "owerre2016_honeycomb_fm", "model.toml")
+    assert main(["bands", f, "-o", str(tmp_path)]) == 0
+    top = json.load(open(tmp_path / "topology.json"))
+    assert top["isolated"] and top["chern"] == [-1, 1]
