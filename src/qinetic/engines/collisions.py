@@ -11,7 +11,7 @@ geometries/heater.py.  Rates between several species: next versions.
 """
 import numpy as np
 
-from .statistics import w_occ
+from .statistics import w_occ, Bose
 
 
 def relaxation_rate(relaxation, n):
@@ -43,11 +43,14 @@ def pair_den(L, tau, alpha=0.0, rate=None):
     return 1.0 + 1j * (L[:, None] - L[None, :]) / pair_rates(mode_rates(L, tau, alpha, rate))
 
 
-def kubo_mori_weights(L, T, h=1e-6, tol=1e-9):
+def kubo_mori_weights(L, T, h=None, tol=1e-9):
     """W_nm = (w_n - w_m)/(L_n - L_m), and w'(L_n) for degenerate pairs: the first-order Kubo-Mori local equilibrium is
     F = -(1/T) W o (T^-1 eta H_v T)."""
     w = w_occ(L, T)
-    wp = (w_occ(L + h, T) - w_occ(L - h, T)) / (2 * h)
+    if h is None:                                          # exact: w'(L) = -n(1+n)/T at E = |L|
+        wp = Bose.docc_dE(L, T)
+    else:
+        wp = (w_occ(L + h, T) - w_occ(L - h, T)) / (2 * h)
     dL = L[:, None] - L[None, :]
     deg = np.abs(dL) < tol
     return np.where(deg, 0.5 * (wp[:, None] + wp[None, :]), (w[:, None] - w[None, :]) / np.where(deg, 1.0, dL))

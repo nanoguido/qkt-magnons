@@ -4,7 +4,6 @@ in the light field, for a QKTGrid g (minimal coupling K(k + A), or the Aharonov-
 """
 import numpy as np
 
-from .statistics import bose
 
 
 def absorption(g, omega, pol, T, gamma=0.05, split=False):
@@ -21,7 +20,7 @@ def absorption(g, omega, pol, T, gamma=0.05, split=False):
     C1 = _light_vertices(g)[0]
     A = pol[0] * C1[0] + pol[1] * C1[1]
     Ad = np.conj(pol[0]) * C1[0] + np.conj(pol[1]) * C1[1]
-    W = bose(g.L, T)                                                     # full Bose incl. vacuum
+    W = g.stats.n(g.L, T)                                                # full distribution (Bose: incl. vacuum)
     At, Adt = g.to_qp(A), g.to_qp(Ad)
     dW = W[..., None, :] - W[..., :, None]                              # w_p - w_q  for element (q,p)
     Nm = -1j * At * dW / (1j * (g.Lqp - omega) + gamma)
@@ -51,16 +50,16 @@ def circular_dichroism(g, omega, T, gamma=0.05, split=False):
 def _vertex_derivatives(g):
     """W_bc = D_b D_c K  and  X_abc = D_a W_bc  (covariant, position-including gauge),
     cached on the grid.  They are the 2nd and 3rd Taylor coefficients of K(k + A)."""
-    if not hasattr(g, "_Wv"):
-        if getattr(g, "_hop", None) is not None:                    # exact, from the Bloch table
+    if "vertex_derivatives" not in g.cache:
+        if g._hop is not None:                                      # exact, from the Bloch table
             eK = lambda ax: np.einsum("ij,...jk->...ik", g.eta, g.bloch_D(g._hop, ax))
             W = [[eK((b, c)) for c in (0, 1)] for b in (0, 1)]
             X = [[[eK((a, b, c)) for c in (0, 1)] for b in (0, 1)] for a in (0, 1)]
         else:
             W = [[0.5 * (g.Dk(g.V[c], b) + g.Dk(g.V[b], c)) for c in (0, 1)] for b in (0, 1)]
             X = [[[g.Dk(W[b][c], a) for c in (0, 1)] for b in (0, 1)] for a in (0, 1)]
-        g._Wv, g._Xv = W, X
-    return g._Wv, g._Xv
+        g.cache["vertex_derivatives"] = (W, X)
+    return g.cache["vertex_derivatives"]
 
 
 def _light_vertices(g):
@@ -70,19 +69,20 @@ def _light_vertices(g):
     Models with model['light'] (non-collinear, noncollinear.py): Aharonov-Casher (Meier-Loss) vertices
     C1_b = eta dH/dA_b, C2_bc = eta d2H/dA_b dA_c."""
     lt = g.model.light
-    if getattr(g, "_lv_src", False) is not lt:          # rebuilt when the model's light coupling is replaced
+    src, lv = g.cache.get("light", (False, None))
+    if src is not lt:                                    # rebuilt when the model's light coupling is replaced
         if lt is None:
             Wv, Xv = _vertex_derivatives(g)
-            g._lv = (g.V, Wv, Wv, Xv)
+            lv = (g.V, Wv, Wv, Xv)
         else:
             e = lambda X: np.einsum("ij,...jk->...ik", g.eta, X)
             C1 = [e(g.bloch_D(lt["H1_hop"][b])) for b in (0, 1)]
             C2 = [[e(g.bloch_D(lt["H2_hop"][b][c])) for c in (0, 1)] for b in (0, 1)]
             D1 = [[e(g.bloch_D(lt["H1_hop"][b], (a,))) for b in (0, 1)] for a in (0, 1)]
             D2 = [[[e(g.bloch_D(lt["H2_hop"][b][c], (a,))) for c in (0, 1)] for b in (0, 1)] for a in (0, 1)]
-            g._lv = (C1, C2, D1, D2)
-        g._lv_src = lt
-    return g._lv
+            lv = (C1, C2, D1, D2)
+        g.cache["light"] = (lt, lv)
+    return lv
 
 
 def _trace(g, j, X):
@@ -134,7 +134,7 @@ def photocurrent(g, omega, pol, T, gamma=0.05, kind="spin", split=True, vertices
     C1, C2, D1, D2 = _light_vertices(g)
     A = pol[0] * C1[0] + pol[1] * C1[1]
     Ad = np.conj(pol[0]) * C1[0] + np.conj(pol[1]) * C1[1]
-    W = bose(g.L, T)
+    W = g.stats.n(g.L, T)
     At, Adt = g.to_qp(A), g.to_qp(Ad)
     dW = W[..., None, :] - W[..., :, None]
     N1m = -1j * At * dW / (1j * (g.Lqp - omega) + gamma)
@@ -186,8 +186,7 @@ def photocurrent(g, omega, pol, T, gamma=0.05, kind="spin", split=True, vertices
         out["coh"] = out["coh"] - np.array([g.current(g.from_qp(np.where(diag, 0.0, S2_2ph / (1j * g.Lqp + g2))), a, kind)
                                             for a in (0, 1)])
     if dressed and full:
-        h = 1e-5
-        dWb = (bose(g.L + h, T) - bose(g.L - h, T)) / (2 * h)
+        dWb = g.stats.dn_dE(g.L, T)                                     # exact (was a finite difference)
         ok = np.abs(g.Lqp) > g.tol
         dif = np.where(ok, (W[..., :, None] - W[..., None, :]) / np.where(ok, g.Lqp, 1.0),
                        dWb[..., :, None] * np.ones_like(g.Lqp))

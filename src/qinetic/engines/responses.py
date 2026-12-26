@@ -47,6 +47,8 @@ def magnetization(g, T, observable="heat", dT=False):
         I1 = T^2 [x ln(1 + rho) + Li2(e^-x)] = int_E^inf eps rho  ->  dI1/dT = 2 I1 / T + T x^2 rho.
     Below the gap the local Hall coefficient and dM/dT cancel to many digits, so dM/dT must be exact: a finite
     difference in T is not accurate enough there."""
+    if g.stats.name != "bose":
+        raise NotImplementedError("closed-form magnetization (Li2 integrals) is for bosons; fermions come next")
     L, Om, _ = geometry(g)
     s = np.sign(L); e = np.abs(L)
     Lm, Ln = L[..., :, None], L[..., None, :]
@@ -80,6 +82,8 @@ def drude_magnetization_dT(g, T, observable="heat"):
     The curl of this non-equilibrium magnetization is the tau^1 counterpart of the dM/dT term of the linear Hall
     coefficient (Kondo and Akagi, PRR 4, 013186 (2022), Eq. 10, for spin).  Per cell.
     """
+    if g.stats.name != "bose":
+        raise NotImplementedError("closed-form magnetization (Li2 integrals) is for bosons; fermions come next")
     L, Om, _ = geometry(g)
     s = np.sign(L); e = np.abs(L)
     Lm, Ln = L[..., :, None], L[..., None, :]
@@ -185,7 +189,12 @@ def moyal_tensor(g, T, observable="heat"):
     return C
 
 
-def _force_tau0_correction(g, T, e, c, tau_inf=200.0, relaxation="same", observable="heat"):
+# tau -> infinity limit of the force-drive correction, emulated by a large finite tau (units of hbar/E).  Paper AFM,
+# T = 1: the correction at tau = 200 differs from tau = 800 by 2e-7 (relative).
+TAU_INF = 200.0
+
+
+def _force_tau0_correction(g, T, e, c, tau_inf=TAU_INF, relaxation="same", observable="heat"):
     """Current of order tau^0 that the force drive adds beyond the engine, per E_T^2 (engine convention).
     heat: [dZ + J1]_{tau -> inf} + J2 + Moyal (own current of the local state and the potential in the current
     operator); spin: dZ only, because the Weyl symbol of the spin current, (1/2){Q, V_psi} = (1 + psi) j^S for a

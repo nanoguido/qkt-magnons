@@ -29,7 +29,7 @@ Pieces in sibling modules (re-exported here for earlier code):
 import numpy as np
 from scipy.special import spence as _spence
 
-from .statistics import bose, fermi, w_occ, w_occ_dT          # noqa: F401  (also re-exported)
+from .statistics import bose, fermi, w_occ, w_occ_dT, statistics_of   # noqa: F401  (also re-exported)
 from .diagonalize import colpa_grid as _colpa                 # noqa: F401
 from .collisions import relaxation_rate                       # noqa: F401
 
@@ -72,6 +72,8 @@ class QKTGrid:
         self.dA = abs(B1[0] * B2[1] - B1[1] * B2[0]) / (N1 * N2)
         self.meas = self.dA / (2 * np.pi) ** 2
         self.eta = np.asarray(model.species.metric, float)
+        self.stats = statistics_of(model.species)                      # Bose or Fermi: occupations, derivatives
+        self.cache = {}                                                # derived arrays (light vertices, ...)
         self.d = self.eta.shape[0]
         self.herm = np.allclose(self.eta, np.eye(self.d))
         self.fd_order = fd_order
@@ -108,6 +110,10 @@ class QKTGrid:
         self.min_gap = np.min(np.where(self.offmask, np.abs(self.Lqp), np.inf))
         n_deg = np.sum(~self.offmask) - np.prod(self.k.shape[:-1]) * self.d
         self.n_degenerate_pairs = int(n_deg)
+
+    def invalidate(self):
+        """Forget the derived arrays (e.g. after changing the model's light coupling in place)."""
+        self.cache.clear()
 
     # ---------- derivatives
     def bloch_D(self, hop, axes=()):
@@ -165,9 +171,7 @@ class QKTGrid:
         """Equilibrium occupation of the eigenvalues L.  Default: vacuum-subtracted Bose (magnons).
         Species statistics 'fermi': Fermi-Dirac; the chemical potential must already be in H (H - mu),
         so L is measured from mu and the heat current (1/2){K, V} is the heat (not energy) current."""
-        if self.model.species.statistics == "fermi":
-            return fermi(L, T)
-        return w_occ(L, T)
+        return self.stats.occ(L, T)
 
     def DT(self, X, e, form="luttinger"):
         """Driving term for a unit field along the 2-vector e.  'luttinger'/'varshney': thermal (Luttinger
@@ -257,10 +261,10 @@ class QKTGrid:
 
     # ---------- real temperature gradient (Wigner / Moyal, local-equilibrium relaxation)
     def _dT_N0(self, T, h=None):
-        """d_T N0 and d_T^2 N0.  Bosons: analytic derivatives of the Bose function (the research code used finite
-        differences, h = 1e-4 T, whose round-off is ~1e-8 in the coefficients).  Fermions: finite differences."""
-        if self.model.species.statistics == "bose" and h is None:
-            w1, w2 = w_occ_dT(self.L, T)
+        """d_T N0 and d_T^2 N0: analytic derivatives of the occupation (Bose or Fermi); a finite-difference step h is
+        used only when given (the research code used h = 1e-4 T, round-off ~1e-8 in the coefficients)."""
+        if h is None:
+            w1, w2 = self.stats.occ_dT(self.L, T)
             return (self.T @ (w1[..., :, None] * self.Ti), self.T @ (w2[..., :, None] * self.Ti))
         h = 1e-4 * T if h is None else h
         d1 = (self.N0(T + h) - self.N0(T - h)) / (2 * h)
@@ -369,6 +373,8 @@ def linear_MM(g, T):
          alpha^s_xy =   sum_n     c1(rho(|L_n|)) Omega_n q_n      (q_n = spin of the quasiparticle)
     Returns (kappa_xy, alpha_s_xy) in units k_B^2/hbar and k_B (spin in units of hbar).
     """
+    if g.stats.name != "bose":
+        raise NotImplementedError("linear_MM: closed forms c1, c2 are for bosons; use responses.linear")
     Om = band_curvature(g)
     s = np.sign(g.L)
     r = bose(np.abs(g.L), T)
