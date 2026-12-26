@@ -10,7 +10,7 @@
 **Quasiparticle responses — clear, comparable, open.**
 
 Heat, spin, charge and light responses of quasiparticles from quantum kinetic theory: magnons in collinear and
-non-collinear magnets, phonons, magnon-phonon hybrids, electrons (and any fermion without pairing) and any quadratic
+non-collinear magnets, phonons, magnon-phonon hybrids, electrons and superconductors (any fermion, with or without pairing) and any quadratic
 boson model. Describe the system in a
 plain-text file (lattice, spins or masses, interactions) and choose the responses you want. `qkt` builds the
 Hamiltonian, solves the quantum kinetic equation order by order and writes tables, figures and the provenance of
@@ -24,7 +24,7 @@ every number. Published results reproduced by the package are collected in `benc
 | **Local heating** | the heat a laser spot deposits, solved self-consistently on the lattice for both domains; harmonics of the second-order response around a spot (three-fold trefoil, strain dipole); the continuum pattern of a heated membrane |
 | **Collisions** | constant tau, energy-dependent tau(eps) (Gilbert), Kubo-Mori local equilibrium, an energy-conserving magnon-magnon channel |
 | **Light** | absorption and DC (shift and injection) photocurrents of spin or heat |
-| **Electrons** | `statistics = "fermi"` with a chemical potential: Hall and longitudinal conductivity in an electric field (quantized σ_xy of Chern insulators), thermal transport (Wiedemann–Franz), the nonlinear Hall effect (Berry curvature dipole); tutorials 18–19 |
+| **Electrons** | `statistics = "fermi"` with a chemical potential: Hall and longitudinal conductivity in an electric field (quantized σ_xy of Chern insulators), thermal transport (Wiedemann–Franz), the nonlinear Hall effect (Berry curvature dipole); tutorials 18–19. Superconductors (`[[pairing]]`): Bogoliubov–de Gennes bands, Majorana number and end modes, Andreev conductance; tutorial 28 |
 
 **New in 0.6 (unreleased):** the package is now called Qinetic (`import qinetic`; `import qktmag` still works);
 virtual experiments from the input file (`[[experiment]]`), magnon-phonon hybrids, multilayers with sliding, uniform

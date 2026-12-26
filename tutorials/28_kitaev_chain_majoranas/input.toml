@@ -1,0 +1,38 @@
+# Tutorial 28: superconductors and Majorana zero modes.  The Kitaev chain (A. Yu. Kitaev, Phys. Usp. 44, 131
+# (2001)): spinless fermions with hopping t and p-wave pairing Delta between neighbours,
+#     H = sum_j [ -mu c^dag_j c_j - t (c^dag_j c_j+1 + h.c.) + Delta (c^dag_j c^dag_j+1 + h.c.) ].
+# For |mu| < 2t the wire is topological (Majorana number M = -1): a finite chain has one Majorana zero mode at each
+# end, split only by e^{-L/xi}, and a normal lead attached to it sees perfect Andreev reflection at zero bias,
+# G(0) = 2 e^2/h for any tunnel barrier (Law, Lee and Ng, PRL 103, 237001 (2009)).
+
+[model]
+name = "Kitaev chain"
+hamiltonian = "quadratic"
+statistics = "fermi"
+mu = 1.0                            # |mu| < 2t: topological
+
+[lattice]
+a1 = [1.0, 0.0]
+a2 = [0.0, 1.0]                     # a chain: no bond along a2
+sites = [[0.0, 0.0]]
+
+[[hopping]]                         # t = 1
+bonds = [[0, 0, 1, 0, -1.0]]
+
+[[pairing]]                         # Delta c^dag_j c^dag_j+1 + h.c., Delta = 0.6
+bonds = [[0, 0, 1, 0, 0.6]]
+
+[finite]                            # a 30-site chain: the two Majorana end modes
+geometry = "flake"
+Nx = 30
+Ny = 1
+
+[transport]                         # normal lead | barrier | 5 superconducting sites | semi-infinite wire
+andreev = true
+Ny = 1
+Nx = 5
+barrier = 1.0
+energies = [-0.8, 0.8, 161]         # bias eV
+
+[output]
+folder = "results/tutorial_28"

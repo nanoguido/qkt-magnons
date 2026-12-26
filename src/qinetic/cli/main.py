@@ -75,6 +75,13 @@ def cmd_check(cfg):
         for name, pc in top.get("polarization_by_charge", {}).items():
             sec = "; ".join(f"{s}: {', '.join(f'{x:+.4f}' for x in v)}" for s, v in pc["sectors"].items())
             _log(f"  by {name:<8}: {sec}  (filled bands per sector {pc['filled']})")
+    if model.extra.get("superconductor"):
+        _log("superconductor: Bogoliubov-de Gennes bands, +-E pairs; the negative-energy half is filled")
+        if "majorana_number" in top:
+            M = top["majorana_number"]
+            _log("majorana   : " + ("undefined (the gap closes at k = 0 or pi)" if M is None else
+                                    f"M = {M:+d}  ({'topological: a Majorana zero mode at each end' if M < 0 else 'trivial'}"
+                                    "; Kitaev's Pfaffian invariant of the wire)"))
     if "polarization_per_sector" in top:
         pp = top["polarization_per_sector"]
         sec = "; ".join(f"{s}: ({', '.join(f'{x:+.4f}' for x in v)})" for s, v in pp["sectors"].items())
@@ -138,6 +145,11 @@ def topology(model, g=None, N=60, sector_cfg=None):
             "charge": name, "bands_per_sector": n,
             "sectors": {f"{s:g}": [p["sectors"][s] for p in pc] for s in pc[0]["sectors"]},
             "total": [p["total"] for p in pc], "weighted": [p["weighted"] for p in pc]}
+    if model.extra.get("superconductor") and all(R[1] == 0 for R in model.hoppings):   # a wire along a1
+        try:
+            out["majorana_number"] = AN.majorana_number(model)["M"]
+        except ValueError:
+            out["majorana_number"] = None                  # gap closes at k = 0 or pi
     return out
 
 

@@ -729,3 +729,51 @@ def heater_radial(m, K, sigma, R, P=None, dT_peak=None, mprime=None, N=200001):
         g = -(1 / 6) * (r ** -3 * I1 + r ** 3 * I2)
         return g - g[-1] * (r / R) ** 3                       # dT3(R) = 0
     return dict(r=r, dT1=dT1, dT3=m3(dT1, m), dT3_2w=None if mprime is None else m3(dT1 ** 2, 0.5 * mprime), P=P)
+
+
+# ------------------------------------------------------------------ superconductors: Majorana invariant
+def pfaffian(A):
+    """Pfaffian of an antisymmetric matrix (Parlett-Reid elimination with pivoting; Wimmer, ACM TOMS 38, 30 (2012))."""
+    A = np.array(A, complex)
+    n = A.shape[0]
+    if n % 2:
+        return 0.0
+    pf = 1.0 + 0j
+    for k in range(0, n - 1, 2):
+        kp = k + 1 + int(np.argmax(np.abs(A[k + 1:, k])))
+        if kp != k + 1:                                   # swap rows and columns k+1 <-> kp
+            A[[k + 1, kp], :] = A[[kp, k + 1], :]
+            A[:, [k + 1, kp]] = A[:, [kp, k + 1]]
+            pf = -pf
+        if A[k + 1, k] == 0:
+            return 0.0
+        pf *= A[k, k + 1]
+        if k + 2 < n:
+            tau = A[k, k + 2:] / A[k, k + 1]
+            A[k + 2:, k + 2:] += np.outer(tau, A[k + 2:, k + 1]) - np.outer(A[k + 2:, k + 1], tau)
+    return pf
+
+
+def majorana_number(model, k_perp=0.0):
+    """
+    Kitaev's Z2 invariant of a superconducting wire along a1 (Kitaev, Phys. Usp. 44, 131 (2001)):
+        M = sign( Pf A(0) Pf A(pi) ),   H_BdG(k) written in Majoranas, H = (i/4) gamma^T A(k) gamma,
+    A real antisymmetric at the two particle-hole-invariant momenta k = 0 and k = b1/2 (k_perp: the fraction of b2,
+    0 or 1/2, for a 2D model seen as a wire).  M = -1: topological, one Majorana zero mode at each end.
+    Returns dict(M, pf=(Pf A(0), Pf A(pi)))."""
+    if not model.extra.get("superconductor"):
+        raise ValueError("majorana_number needs a superconductor (fermions with pairing)")
+    lat = model.lattice
+    n = model.dim // 2
+    I = np.eye(n)
+    V = 0.5 * np.block([[I, 1j * I], [I, -1j * I]])         # (c, c^dag) = V (gamma_1, gamma_2), c = (g1 + i g2)/2
+    pf = []
+    for f in (0.0, 0.5):
+        k = f * lat.b1 + k_perp * lat.b2
+        A = -2j * V.conj().T @ model.H(k) @ V
+        if np.abs(A.imag).max() > 1e-9 or np.abs(A + A.T).max() > 1e-9:
+            raise RuntimeError("the Majorana form at a particle-hole invariant momentum is not real antisymmetric")
+        pf.append(float(np.real(pfaffian(A.real))))
+    if min(abs(p) for p in pf) < 1e-12:
+        raise ValueError("the gap closes at k = 0 or pi: the invariant is undefined")
+    return dict(M=int(np.sign(pf[0] * pf[1])), pf=tuple(pf))

@@ -12,7 +12,7 @@ What the system is.
 |---|---|---|---|---|
 | `name` | str | `"model"` |  | label used in logs and figures |
 | `hamiltonian` | str | `"spins"` |  | spins (spin waves), phonons (masses and springs) or a quadratic model (bosons or fermions). One of `spins`, `phonons`, `quadratic`. |
-| `statistics` | str | `"bose"` |  | quantum statistics (fermi: hamiltonian = "quadratic", no pairing). One of `bose`, `fermi`. |
+| `statistics` | str | `"bose"` |  | quantum statistics (fermi: hamiltonian = "quadratic"; with [[pairing]]: superconductor, BdG). One of `bose`, `fermi`. |
 | `mu` | number | `0.0` | energy (`"meV"`, `"K"`, `"THz"`) | chemical potential (fermions) |
 | `S` | number | `1.0` |  | spin length |
 | `quantum_anisotropy` | bool | `true` |  | K (S^z)^2 -> -K (2S-1) n (true) or the classical -2 K S n (false) |
@@ -283,6 +283,9 @@ Two-terminal Landauer-Buttiker transport along a1 (Hermitian models).
 | `seed` | int | `0` |  |  |
 | `charge` | str |  |  | resolve T by a diagonal charge arriving in the right lead, e.g. "sz" |
 | `eta` | number | `1e-08` |  | imaginary part of the energy |
+| `andreev` | bool | `false` |  | superconductors: normal metal - superconductor junction, conductance G(eV) in e^2/h |
+| `barrier` | number | `0.0` |  | andreev: tunnel barrier on the last normal layer |
+| `lead_mu` | number |  |  | andreev: chemical potential of the normal lead (default: the model's) |
 
 ## `[finite]`
 

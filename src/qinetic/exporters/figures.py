@@ -174,6 +174,17 @@ def finite_plot(out, folder, charge=None):
                                                                          fontsize=8)
         return _save(fig, folder, "finite")
     E, cs = np.asarray(out["E"]), out["corner_states"]
+    if "majorana" in out and out.get("Ny") == 1:            # a superconducting wire: spectrum and the two Majoranas
+        mj = out["majorana"]
+        fig, (a0, a1) = plt.subplots(1, 2, figsize=(7, 2.8), gridspec_kw=dict(width_ratios=[1, 1.6]))
+        a0.plot(np.arange(len(E)), E, ".", color=MUTED, ms=3)
+        a0.set_xlabel("state"); a0.set_ylabel("Bogoliubov energy")
+        a0.set_title(f"lowest pair: $\\pm${mj['E0']:.1e}", fontsize=8)
+        x = np.asarray(mj["x"])
+        for j, (ls, c) in enumerate(((None, COLOR["heat"]), (None, COLOR["spin"]))):
+            a1.plot(x, np.asarray(mj["density"][j]), "o-", ms=3, lw=1, color=c, label=f"Majorana {j + 1}")
+        a1.set_xlabel("x"); a1.set_ylabel(r"$|\chi|^2$"); a1.legend(fontsize=7)
+        return _save(fig, folder, "finite")
     nmap = min(len(cs), 8)
     fig = plt.figure(figsize=(4 + 1.6 * ((nmap + 1) // 2), 3.2))
     gs = fig.add_gridspec(2, 1 + (nmap + 1) // 2, width_ratios=[2.5] + [1] * ((nmap + 1) // 2))
@@ -206,3 +217,14 @@ def transport_plot(out, folder, charge=None):
     if "T_by_charge" in out:
         ax.legend(fontsize=7)
     return _save(fig, folder, "transport")
+
+
+def andreev_plot(out, folder):
+    """Normal metal - superconductor conductance G(eV) in e^2/h (2: perfect Andreev reflection of one channel)."""
+    fig, ax = plt.subplots(figsize=(4, 3))
+    E, G, sd = (np.asarray(out[k]) for k in ("E", "G", "G_std"))
+    ax.fill_between(E, G - sd, G + sd, color=COLOR["heat"], alpha=0.25, lw=0)
+    ax.plot(E, G, color=INK, lw=1.2)
+    ax.axhline(2, color=MUTED, lw=0.8, ls=":")
+    ax.set_xlabel("bias eV"); ax.set_ylabel(r"$dI/dV$ ($e^2/h$)")
+    return _save(fig, folder, "andreev")

@@ -462,11 +462,17 @@ def run_finite(model, cfg, Ts, folder):
             for st in states:
                 _log(f"  E = {st['E']:+.6g}  {st['corner']:<12}  weight {st['weight']:.3f}"
                      + (f"  <{charge}> = {st['q']:+.4f}" if "q" in st else ""))
+            if model.extra.get("superconductor"):
+                mj = FN.majorana_modes(model, Nx, Ny)
+                _log(f"  lowest Bogoliubov pair +-{mj['E0']:.3e}: as two Majoranas, weight in the left half "
+                     f"{mj['left'][0]:.4f} and {mj['left'][1]:.4f}, separation {mj['separation']:.3f} of the length")
             out = dict(geometry="flake", Nx=Nx, Ny=Ny, E=r["E"], corner=r["corner"], edge=r["edge"],
                        corner_states=states, r=r["r"], corner_positions=r["corners"],
                        corner_state_densities=[np.abs(r["U"][:, s["index"]]) ** 2 for s in states])
             if "q" in r:
                 out["q"] = r["q"]
+            if model.extra.get("superconductor"):
+                out["majorana"] = mj
         elif geo == "ribbon":
             Ny, Nkx = int(f.get("Ny", 20)), int(f.get("Nkx", 200))
             r = FN.ribbon_spectrum(model, Ny, Nkx=Nkx, charge=charge, edge_width=f.get("edge_width"))
@@ -497,6 +503,8 @@ def run_transport(model, cfg, Ts, folder):
     charge, eta = p.get("charge"), float(p.get("eta", 1e-8))
     if not W:
         ns = 1
+    if p.get("andreev", False):
+        return _run_andreev(model, p, E, Ny, Nx, W, ns, seed, eta, folder, cfg)
     _log(f"[transport] ribbon {Ny} cells across, leads along a1, device {Nx} layers"
          + (f", Anderson disorder W = {W:g}, {ns} samples" if W else ", clean") + f", {len(E)} energies")
     try:
@@ -527,4 +535,30 @@ def run_transport(model, cfg, Ts, folder):
     T_.write_json(out, os.path.join(folder, "transport.json"))
     if cfg.get("output", {}).get("plots", True):
         _log(f"  figure -> {P.transport_plot(out, folder, charge)}")
+    return out
+
+
+def _run_andreev(model, p, E, Ny, Nx, W, ns, seed, eta, folder, cfg):
+    """[transport] andreev = true: normal lead | barrier | Nx superconducting layers | superconducting lead."""
+    from ..geometries import transport as TRN
+    U, lmu = float(p.get("barrier", 0.0)), p.get("lead_mu")
+    _log(f"[transport] normal metal - superconductor junction, {Ny} cells across, barrier U = {U:g}, {Nx} "
+         f"superconducting layers" + (f", lead mu = {lmu:g}" if lmu is not None else ""))
+    try:
+        runs = [TRN.andreev_conductance(model, Ny, E, Nx=Nx, barrier=U, disorder=W, seed=seed + s, eta=eta,
+                                        lead_mu=lmu) for s in range(ns)]
+    except (NotImplementedError, ValueError) as e:
+        raise C.ConfigError(f"[transport] {e}")
+    G = np.array([r["G"] for r in runs])
+    out = dict(E=E, G=G.mean(0), G_std=G.std(0), R_he=np.mean([r["R_he"] for r in runs], 0),
+               T_e=np.mean([r["T_e"] for r in runs], 0), Ny=Ny, Nx=Nx, barrier=U, disorder=W, samples=ns)
+    i0 = int(np.argmin(np.abs(E)))
+    _log(f"  G(E = {E[i0]:.3g}) = {out['G'][i0]:.6g} e^2/h  (Andreev reflection R_he = {out['R_he'][i0]:.6g}; a "
+         "Majorana end mode gives 2 for any barrier)")
+    np.savetxt(os.path.join(folder, "andreev.csv"), np.column_stack([E, out["G"], out["G_std"], out["R_he"], out["T_e"]]),
+               delimiter=",", header="normal metal - superconductor junction, T = 0, bias eV = E; G in e^2/h\n"
+                                     "E,G,G_std,R_he,T_e")
+    T_.write_json(out, os.path.join(folder, "andreev.json"))
+    if cfg.get("output", {}).get("plots", True):
+        _log(f"  figure -> {P.andreev_plot(out, folder)}")
     return out

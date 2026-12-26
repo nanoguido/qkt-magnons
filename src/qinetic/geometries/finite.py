@@ -91,3 +91,35 @@ def ribbon_spectrum(model, Ny, Nkx=200, charge=None, edge_width=None):
     if q is not None:
         out["q"] = Q
     return out
+
+
+def majorana_modes(model, Nx, Ny=1):
+    """
+    The two Bogoliubov states closest to zero energy (+-E0) of an Nx x Ny superconducting flake, rewritten as two
+    Majorana states.  In the Majorana basis w = V^dag psi, V = [[1, i], [1, -i]] / sqrt2 per orbital, particle-hole
+    conjugation C = tau_x K becomes plain complex conjugation, so self-conjugate states (C chi = chi) are the real
+    vectors of the two-state subspace; of those, the pair that diagonalizes the position x is the most separated.
+    A topological wire has E0 ~ e^{-L/xi} and the two Majoranas at opposite ends.
+    Returns dict(E0, x (sites), density (2, sites), left (weight of each in the left half),
+    separation (|<x>_1 - <x>_2| / length))."""
+    if not model.extra.get("superconductor"):
+        raise ValueError("majorana_modes needs a superconductor (fermions with pairing)")
+    fl = Flake(model, Nx, Ny, need_spin=False)
+    E, U = np.linalg.eigh(fl.H)
+    two = np.argsort(np.abs(E))[:2]
+    n, d = model.dim // 2, model.dim
+    I = np.eye(n)
+    V = np.block([[I, 1j * I], [I, -1j * I]]) / np.sqrt(2)
+    Vall = np.kron(np.eye(fl.M // d), V)                       # every cell
+    W = Vall.conj().T @ U[:, two]                              # Majorana basis: C = complex conjugation
+    Q = np.linalg.svd(np.hstack([W.real, W.imag]), full_matrices=False)[0][:, :2]   # real basis of the subspace
+    x = fl.r[:, 0]
+    _, R = np.linalg.eigh(Q.T @ (x[:, None] * Q))              # diagonalize x within it
+    chi = Vall @ (Q @ R)                                       # back to the BdG basis
+    rho = np.abs(chi.T) ** 2
+    xs = rho @ x
+    L = x.max() - x.min()
+    left = [float(np.sum(r[x < x.min() + L / 2])) for r in rho]
+    dens = np.array([np.bincount(fl.site, weights=r) for r in rho])
+    return dict(E0=float(np.max(np.abs(E[two]))), x=fl.r_sites[:, 0], density=dens, left=left,
+                separation=float(abs(xs[0] - xs[1]) / L) if L > 0 else 0.0)

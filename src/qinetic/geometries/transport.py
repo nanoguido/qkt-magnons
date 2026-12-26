@@ -146,3 +146,70 @@ def landauer(E, T, Temp, mu=0.0, statistics="fermi"):
     dndT = x / Temp / (4 * np.sinh(x / 2) ** 2)                   # d n_B / dT
     kap = np.sum(T[pos] * E[pos] * dndT) * dE
     return dict(kappa=kap, kappa_over_kappa0=kap / (np.pi ** 2 * Temp / 3))
+
+
+# ------------------------------------------------------------------ normal metal - superconductor junction
+def _normal_part(blocks, n):
+    """The same BdG slice blocks with the pairing removed (the normal-metal lead of the same material)."""
+    out = []
+    for X in blocks:
+        Y = X.copy()
+        M = Y.shape[0] // (2 * n)                          # cells in the block
+        e = np.tile(np.r_[np.ones(n), np.zeros(n)], M).astype(bool)
+        Y[np.ix_(e, ~e)] = 0; Y[np.ix_(~e, e)] = 0
+        out.append(Y)
+    return out
+
+
+def andreev_conductance(model, Ny, E, Nx=1, barrier=0.0, disorder=0.0, seed=0, eta=1e-8, lead_mu=None):
+    """
+    Differential conductance dI/dV (units e^2/h, T = 0, bias eV = E) of a normal metal - superconductor junction:
+    left lead = the model without pairing, a tunnel barrier U on its last layer (+U electrons, -U holes), then Nx
+    superconducting layers and a semi-infinite superconducting lead (Blonder, Tinkham and Klapwijk, PRB 25, 4515
+    (1982); Green-function form: Anantram and Datta, PRB 53, 16390 (1996)):
+        G = N_e - R_ee + R_he = 2 R_he + T_e,     R_he = Tr[Gamma_L^h G_11 Gamma_L^e G_11^dag]
+    (T_e: electrons transmitted as quasiparticles into the superconductor, nonzero above the gap).
+    lead_mu: chemical potential of the normal lead (default: that of the superconductor), e.g. to keep the lead
+    metallic when the superconductor is a trivial wire with |mu| > 2t.
+    A Majorana zero mode at the end of a topological wire gives G(0) = 2 e^2/h for any barrier
+    (Law, Lee and Ng, PRL 103, 237001 (2009)); a trivial superconductor gives G(0) -> 0 behind a barrier.
+    Returns dict(E, G, R_he, T_e)."""
+    if not model.extra.get("superconductor"):
+        raise ValueError("andreev_conductance needs a superconductor (fermions with pairing)")
+    n = model.dim // 2
+    S = slices(model, Ny)
+    S00, S01 = principal_layer(S)
+    N00, N01 = principal_layer(_normal_part(S, n))
+    m = len(S00)
+    e = np.tile(np.r_[np.ones(n), np.zeros(n)], m // (2 * n)).astype(bool)
+    Pe, Ph = np.diag(e.astype(float)), np.diag((~e).astype(float))
+    if lead_mu is not None:                               # onsite already holds -mu; electrons -dmu, holes +dmu
+        dmu = float(lead_mu) - model.species.mu
+        N00 = N00 - dmu * (Pe - Ph)
+    rng = np.random.default_rng(seed)
+    # layers of the device: the barrier (normal), then Nx superconducting layers; couplings: normal hopping
+    H = [N00 + barrier * (Pe - Ph)] + [S00 + (np.diag(rng.uniform(-disorder / 2, disorder / 2, m) * np.where(e, 1, -1))
+                                              if disorder else 0) for _ in range(Nx)]
+    Vc = [N01] + [S01] * (Nx - 1)                          # H[k] -> H[k+1]
+    I = np.eye(m)
+    G_out, R_out, T_out = (np.zeros(len(np.atleast_1d(E))) for _ in range(3))
+    for i, en in enumerate(np.atleast_1d(np.asarray(E, float))):
+        z = en + 1j * eta
+        SL = N01.conj().T @ surface_green(z, N00, N01.conj().T) @ N01
+        SR = S01 @ surface_green(z, S00, S01) @ S01.conj().T
+        GL = 1j * (SL - SL.conj().T); GR = 1j * (SR - SR.conj().T)
+        # right-to-left sweep: gs[k] = Green function of layers k..N connected to the right lead (not to the left)
+        L = len(H)
+        gs = [None] * L
+        gs[-1] = np.linalg.inv(z * I - H[-1] - SR - (SL if L == 1 else 0))
+        for k in range(L - 2, -1, -1):
+            gs[k] = np.linalg.inv(z * I - H[k] - Vc[k] @ gs[k + 1] @ Vc[k].conj().T - (SL if k == 0 else 0))
+        G11 = gs[0]                                          # full Green function of the first layer
+        G1N = G11
+        for k in range(1, L):
+            G1N = G1N @ Vc[k - 1] @ gs[k]                    # G_1k = G_1,k-1 V_{k-1} g_k
+        Rhe = np.real(np.trace(Ph @ GL @ Ph @ G11 @ Pe @ GL @ Pe @ G11.conj().T))
+        Te = np.real(np.trace(GR @ G1N.conj().T @ Pe @ GL @ Pe @ G1N))
+        R_out[i], T_out[i] = Rhe, Te
+        G_out[i] = 2 * Rhe + Te
+    return dict(E=np.atleast_1d(np.asarray(E, float)), G=G_out, R_he=R_out, T_e=T_out)

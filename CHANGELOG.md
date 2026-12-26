@@ -11,6 +11,10 @@
   `Statistics` objects (Bose, Fermi) with analytic derivatives instead of finite differences; any charge of the model
   is an observable (`"number"`, `"charge"`, ...); explicit grid cache. A Hamiltonian override (`model["H"] = f`) now
   drives the velocities too (they came from the stale Bloch table).
+* Superconductors: fermionic Bogoliubov-de Gennes models (`[[pairing]]` with `statistics = "fermi"`), Kitaev's
+  Majorana number (`analysis.majorana_number`, Pfaffian), Majorana end modes of finite wires
+  (`geometries.finite.majorana_modes`), normal metal - superconductor conductance (`[transport] andreev = true`);
+  tutorial 28 (Kitaev chain; s-wave BTK limits; half-quantized thermal Hall of the chiral p-wave superconductor).
 * Two-terminal Landauer-Buttiker transport (`geometries.transport`, `[transport]` table): lead surface Green
   functions by decimation, recursive Green functions, Anderson disorder averaged over samples, transmission resolved
   by a conserved charge; G, Seebeck, kappa, Lorenz number (fermions) and kappa (bosons) at every temperature;

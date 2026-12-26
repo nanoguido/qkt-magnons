@@ -39,5 +39,6 @@ Every folder has `input.toml` (commented), `README.md` (goal, commands, what to 
 | [25](25_ferroelectric_magnon_valley) | magnons: valley, orbital and nonlinear Hall, ferroelectric switching | Du et al., APL 128, 152901 (2026) |
 | [26](26_corner_states) | fermions: spin-polarized corner states of a finite flake | Vergara et al., preprint (2024) |
 | [27](27_landauer_edge_transport) | Landauer transport: chiral edge channels and disorder, Wiedemann-Franz | Haldane model; Caroli et al. 1971 |
+| [28](28_kitaev_chain_majoranas) | superconductors: Majorana zero modes, Andreev conductance, half-quantized thermal Hall | Kitaev 2001; Law, Lee, Ng 2009 |
 
 The full comparisons (more parameters, convergence, discrepancies with the papers) are in `benchmarks/`.

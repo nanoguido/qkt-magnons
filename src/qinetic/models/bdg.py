@@ -47,3 +47,22 @@ def assemble(M, P, n, lat):
     Rs = sorted(Rs)
     mats = np.array([Hb[R] for R in Rs])
     return Rs, mats, bloch(Rs, mats, lat)
+
+
+def assemble_fermion(M, P, n, lat):
+    """Fermionic BdG blocks in the basis Psi_k = (c_k, c^dag_-k),  H = (1/2) sum_k Psi^dag H_BdG(k) Psi + const:
+        H(R) = [[h(R), D(R)], [D(-R)^dag, -h(-R)^T]],   D antisymmetric: D(k) = -D(-k)^T
+    P holds sum P_ij(R) c^dag_i c^dag_j(R), each bond entered twice (Delta at (R, i, j), -Delta at (-R, j, i)), so
+    sum c^dag P c^dag = 2 Delta c^dag_i c^dag_j(R) and D = P (antisymmetrized here once more for safety).
+    Particle-hole symmetry tau_x H(k)^* tau_x = -H(-k) holds by construction.  Returns (offsets, blocks, H(k))."""
+    Rs = set(M) | set(P) | {(-R[0], -R[1]) for R in list(M) + list(P)}
+    Z = np.zeros((n, n), complex)
+    D = {R: 0.5 * (P.get(R, Z) - P.get((-R[0], -R[1]), Z).T) for R in Rs}
+    Hb = {}
+    for R in Rs:
+        mR = (-R[0], -R[1])
+        Hb[R] = np.block([[M.get(R, Z), D[R]], [D[mR].conj().T, -M.get(mR, Z).T]])
+    check_hermitian(Hb, "fermionic BdG Hamiltonian")
+    Rs = sorted(Rs)
+    mats = np.array([Hb[R] for R in Rs])
+    return Rs, mats, bloch(Rs, mats, lat)
