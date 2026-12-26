@@ -419,7 +419,6 @@ Common keys: `type`, `N` (k grid). The plain numbers are in the unit named in th
 | `coupling` | str | `"ac"` |  |  |
 | `dipole` | number |  |  |  |
 | `gamma` | number | `0.05` |  |  |
-| `n_layers` | int | `1` |  |  |
 | `pol_angle` | number | `0.0` |  |  |
 | `pt_length_mm` | any | `1.0` | length |  |
 

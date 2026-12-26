@@ -20,6 +20,26 @@ from ..inputs import config as C
 from ..units import MEV, KB, HBAR  # noqa: E402
 
 
+def _pt(ex, used):
+    """The `pt` table of an experiment; keys this set-up does not use are reported instead of silently ignored."""
+    import warnings
+    p = ex.get("pt", {})
+    extra = sorted(set(p) - set(used))
+    if extra:
+        warnings.warn(f"experiment {ex.get('type')}: pt keys {extra} are not used by this set-up "
+                      f"(it uses {sorted(used)})", stacklevel=2)
+    return p
+
+
+def _pt_contact(ex):
+    """Pt strip of the nonlocal and spin Seebeck set-ups (nonlocal_pt.PtContact; defaults: Cornelissen et al.)."""
+    from . import nonlocal_pt as NL
+    p = _pt(ex, ("width_nm", "thickness_nm", "g_s", "theta_SH", "sigma_c", "lambda_e_nm"))
+    return NL.PtContact(width=float(p.get("width_nm", 300.0)) * 1e-9, thickness=float(p.get("thickness_nm", 7.0)) * 1e-9,
+                        g_s=float(p.get("g_s", 9.6e12)), theta=float(p.get("theta_SH", 0.11)),
+                        sigma_e=float(p.get("sigma_c", 2.0e6)), lambda_s=float(p.get("lambda_e_nm", 1.5)) * 1e-9)
+
+
 def _units(cfg):
     u = cfg.get("units", {})
     if "energy_meV" not in u or "length_A" not in u:
@@ -109,7 +129,7 @@ def edge(model, cfg, ex):
         r = E.solve(mag, w, dxT)
         V = np.nan
         if "pt" in ex:
-            p = ex["pt"]
+            p = _pt(ex, ("G_s_over_chi", "thickness_nm", "lambda_e_nm", "sigma_c", "theta_SH", "length_mm"))
             pt = E.MetalContact(G_s=float(p.get("G_s_over_chi", 1000.0)) * mag.chi,
                                 thickness=float(p.get("thickness_nm", 10.0)) * 1e-9,
                                 lambda_e=float(p.get("lambda_e_nm", 1.5)) * 1e-9, sigma_c=float(p.get("sigma_c", 5e6)),
@@ -159,9 +179,7 @@ def nonlocal_(model, cfg, ex):
     from . import nonlocal_pt as NL
     E0, A0, LA = _units(cfg)
     g = QKTGrid(model, N=int(ex.get("N", 90)), shift=C.grid_shift(model))
-    p = ex.get("pt", {})
-    mk = lambda: NL.PtContact(width=float(p.get("width_nm", 300.0)) * 1e-9, thickness=float(p.get("thickness_nm", 7.0)) * 1e-9,
-                              g_s=float(p.get("g_s", 9.6e12)))
+    mk = lambda: _pt_contact(ex)
     bulk = NL.bulk_from_engine(g, float(ex.get("T", 150.0)), float(ex.get("tau_s", 1e-13)), energy_unit=E0 * MEV,
                                length_unit=A0 * 1e-10, layer_spacing=LA * 1e-10, alpha_G=float(ex.get("alpha_G", 1e-3)))
     ch = bulk.channel(kappa=float(ex.get("kappa", 7.0)), lambda_m=float(ex.get("lambda_m_um", 2.0)) * 1e-6)
@@ -182,9 +200,7 @@ def spin_seebeck(model, cfg, ex):
     from . import nonlocal_pt as NL, spin_seebeck as SS
     E0, A0, LA = _units(cfg)
     g = QKTGrid(model, N=int(ex.get("N", 90)), shift=C.grid_shift(model))
-    p = ex.get("pt", {})
-    pt = NL.PtContact(width=float(p.get("width_nm", 300.0)) * 1e-9, thickness=float(p.get("thickness_nm", 7.0)) * 1e-9,
-                      g_s=float(p.get("g_s", 9.6e12)))
+    pt = _pt_contact(ex)
     r = SS.lsse_from_engine(g, _span(C._need(ex, "T", "experiment spin_seebeck")), float(ex.get("tau_s", 1e-13)),
                             float(ex.get("film_um", 1.0)) * 1e-6, pt, energy_unit=E0 * MEV, length_unit=A0 * 1e-10,
                             layer_spacing=LA * 1e-10, lambda_m=float(ex.get("lambda_m_um", 2.0)) * 1e-6)
@@ -196,12 +212,13 @@ def spin_seebeck(model, cfg, ex):
 # ------------------------------------------------------------------ detection of light-driven currents
 def photodetector(model, cfg, ex):
     """omega (energy units), T (K), gamma (energy units), coupling 'ac' | 'zeeman' | 'dipole' (dipole in C m),
-    E0_V_per_m (field amplitude), pol_angle (deg), pt_length_mm, n_layers."""
+    E0_V_per_m (field amplitude), pol_angle (deg), pt_length_mm.  The voltage does not depend on the number of
+    layers (j_3D = j_2D / layer spacing), so there is no n_layers input."""
     from . import photocurrent_detection as PD
     E0, A0, LA = _units(cfg)
     g = QKTGrid(model, N=int(ex.get("N", 60)), shift=C.grid_shift(model))
     cp = PD.Coupling(ex.get("coupling", "ac"), **({"dipole": float(ex["dipole"])} if "dipole" in ex else {}))
-    smp = PD.Sample(energy_meV=E0, length_A=A0, layer_spacing=LA * 1e-10, n_layers=int(ex.get("n_layers", 1)))
+    smp = PD.Sample(energy_meV=E0, length_A=A0, layer_spacing=LA * 1e-10)
     pt = PD.PtDetector(length=float(ex.get("pt_length_mm", 1.0)) * 1e-3)
     I = PD.C_LIGHT * PD.EPS0 * float(ex.get("E0_V_per_m", 1e6)) ** 2 / 2
     pol = PD.linear(np.radians(float(ex.get("pol_angle", 0.0))))

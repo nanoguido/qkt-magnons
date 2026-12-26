@@ -249,7 +249,7 @@ EXPERIMENTS = {
     "photodetector": {"omega": Key(kind="span"), "T": _S("temperature", 1.0, "K", 10.0),
                       "E0_V_per_m": Key(kind="number", default=1e6), "coupling": Key(kind="str", default="ac"),
                       "dipole": Key(kind="number"), "gamma": Key(kind="number", default=0.05),
-                      "n_layers": Key(kind="int", default=1), "pol_angle": Key(kind="number", default=0.0),
+                      "pol_angle": Key(kind="number", default=0.0),
                       "pt_length_mm": _S("length", 1e-3, "", 1.0)},
 }
 PT_KEYS = {"theta_SH": Key(kind="number"), "thickness_nm": _S("length", 1e-9), "width_nm": _S("length", 1e-9),
