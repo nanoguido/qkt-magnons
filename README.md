@@ -7,10 +7,13 @@
 
 # Qinetic
 
-**Quantum kinetic theory of magnon heat, spin and light responses in collinear and non-collinear magnets.**
+**Quasiparticle responses — clear, comparable, open.**
 
-Describe a magnet in a plain-text file (lattice, spins, interactions) and choose the responses you want. `qkt`
-builds the spin-wave Hamiltonian, solves the quantum kinetic equation order by order and writes tables and figures.
+Heat, spin and light responses of bosonic quasiparticles from quantum kinetic theory: magnons in collinear and
+non-collinear magnets, phonons, magnon-phonon hybrids and any quadratic boson model. Describe the system in a
+plain-text file (lattice, spins or masses, interactions) and choose the responses you want. `qkt` builds the
+Hamiltonian, solves the quantum kinetic equation order by order and writes tables, figures and the provenance of
+every number. Published results reproduced by the package are collected in `benchmarks/`.
 
 | | what you get |
 |---|---|
@@ -21,9 +24,10 @@ builds the spin-wave Hamiltonian, solves the quantum kinetic equation order by o
 | **Collisions** | constant tau, energy-dependent tau(eps) (Gilbert), Kubo-Mori local equilibrium, an energy-conserving magnon-magnon channel |
 | **Light** | absorption and DC (shift and injection) photocurrents of spin or heat |
 
-**New in 0.4.0:** field sweeps through the spin-flop (`examples/afm_honeycomb_field.toml`), flakes relaxed site by
-site with free edges, tau(eps) and energy-conserving collisions, and the laser heater (`examples/afm_honeycomb_heater.toml`,
-`qinetic.heater`). See `CHANGELOG.md`.
+**New in 0.6 (unreleased):** the package is now called Qinetic (`import qinetic`; `import qktmag` still works);
+virtual experiments from the input file (`[[experiment]]`), magnon-phonon hybrids, multilayers with sliding, uniform
+strain; the input file is checked for unknown keys ("did you mean ...?") and every output folder carries a copy of
+the input and a `meta.json` with the code version and the conventions. See `CHANGELOG.md`.
 
 The method and its conventions are those of G. Sáez, A. Qaiumzadeh and R. E. Troncoso, *Zero-field nonlinear magnon
 thermal Hall effect in PT-symmetric antiferromagnets* (2026). The test suite reproduces the numbers of that paper
@@ -46,7 +50,12 @@ qkt run   examples/afm_honeycomb.toml    # all calculations in the file -> resul
 ```
 
 Each run writes `bulk.json`, `bulk_<observable>_<drive>.csv`, `ribbon.json`, `flake.json`, `light.json` (whichever
-are requested) and the figures (`.png` and `.pdf`). Heat is drawn in orange, spin in blue and light in green.
+are requested) and the figures (`.png` and `.pdf`); `qkt bands` also writes `bands.csv`. Every output folder gets a
+copy of the input (`input.toml`) and `meta.json` (code version and commit, machine, date, units and normalisation).
+Heat is drawn in orange, spin in blue and light in green.
+
+Misspelled tables or keys are reported (`warning: [field]: unknown key 'bz' (did you mean 'Bz'?)`), and errors are
+one line; `--debug` shows the full traceback, `qkt --version` the version.
 
 ## The input file
 
@@ -349,12 +358,14 @@ smaller exchange field), unlike `Flake`, which keeps the bulk on-site energy on 
 
 | table | keys |
 |---|---|
-| `[bulk]` | `N`, `observables` (`heat`, `spin`), `drives` (`gradient`, `force`), `orders` (`1`, `2`), `transport` (default true), `tau`, `relaxation`, `ordering`, `exact_tau`, `decompose`, `component`, `orbital`, `heater` |
+| `[bulk]` | `N`, `observables` (`heat`, `spin`), `drives` (`gradient`, `force`, `zeeman`: field gradient, linear order), `orders` (`1`, `2`), `transport` (default true), `tau1_magnetization` (default: as `transport`), `tau`, `relaxation`, `ordering`, `exact_tau`, `decompose`, `component`, `orbital`, `heater` |
 | `[ribbon]` | `Ny` (cells across), `Nkx`, `tau` (list), `observables`, `drives`, `relaxation`, `profile` (`"linear"` or `"plateau"`), `fade`, `direction` (`"along"` or `"across"`) |
 | `[torus]` | `Ny`, `Nkx`, `tau` (list, `0` allowed), `observables` |
 | `[flake]` | `Nx`, `Ny`, `tau`, `gradient_axis` (`"x"` or `"y"`), `alpha` (Gilbert), `relaxed`, `radius` |
 | `[heater]` | `radius`, `sigma`, `tau`, `alpha`, `local_eq` (`"weyl"`, `"kubo-mori"`), `tau_mm`, `phonon_ratio`, `relaxed`, `Nx`, `Ny` |
-| `[units]` | `energy_meV`, `length_A`, `temperature` (`"K"` or `"code"`), `tau_ps`, `gradT_K_per_um`, `phonon_sheet_conductance` |
+| `[units]` | `energy_meV`, `length_A`, `temperature` (`"K"` or `"code"`), `tau_ps`, `gradT_K_per_um`, `phonon_sheet_conductance`, `layer_spacing_A` |
+| `[light]` | `omega` (number, list or `{start, stop, num}`), `polarization` (`"x"`, `"y"`, `"sigma+"`, `"sigma-"`; the polarization of the vector potential A of the Aharonov-Casher phase, A = lambda E x z: `"x"` means E along y), `gamma`, `gamma2` (damping of the second-order density matrix; default `gamma`, `2 gamma` in some works), `coupling` (`"ac"`: Aharonov-Casher phase, default; `"zeeman_z"` with `g = [...]` per site: AC field along z through the Zeeman energy; `"striction"` with `striction = [[interaction]-type tables]`: AC electric field through exchange striction, Pi in place of J; for the last two the field is the component pol[0]), `observables`, `N`. Light outputs are densities per unit area (int d^2k/(2 pi)^2), not per cell; `examples/afm_chain_zeeman_light.toml` |
+| `[[experiment]]` | `type` and its parameters, see [Virtual experiments](#virtual-experiments) |
 
 * `heater = true`: harmonics of the heat the second-order current deposits around a circular spot, from the part of
   the tensor symmetric in all three indices: `c3`, `s3` (the three-fold trefoil and its rotation) and `c1`, `s1`
@@ -403,7 +414,6 @@ smaller exchange field), unlike `Flake`, which keeps the bulk on-site energy on 
   (second-order current, Drude and intrinsic parts, linear current and their ratio; with a phonon sheet conductance
   in W/K, also the coefficient `c` of the transverse temperature difference, `|dT_perp| = c dT_par^2 W / L^2`).
   `temperature = "K"` reads the temperatures of `[calculation]` in kelvin. See `examples/mnps3.toml`.
-| `[light]` | `omega` (number, list or `{start, stop, num}`), `polarization` (`"x"`, `"y"`, `"sigma+"`, `"sigma-"`; the polarization of the vector potential A of the Aharonov-Casher phase, A = lambda E x z: `"x"` means E along y), `gamma`, `gamma2` (damping of the second-order density matrix; default `gamma`, `2 gamma` in some works), `coupling` (`"ac"`: Aharonov-Casher phase, default; `"zeeman_z"` with `g = [...]` per site: AC field along z through the Zeeman energy; `"striction"` with `striction = [[interaction]-type tables]`: AC electric field through exchange striction, Pi in place of J; for the last two the field is the component pol[0]), `observables`, `N`. Light outputs are densities per unit area (int d^2k/(2 pi)^2), not per cell; `examples/afm_chain_zeeman_light.toml` |
 
 ## Symmetry analysis
 
@@ -562,8 +572,13 @@ summary; the library leaves the matplotlib backend alone (inline figures).
 
 ```bash
 pip install -e ".[test]"
-pytest                    # the paper's tables, gradient vs force, MnPS3 in W/m, ribbon -> bulk, heater, spin-flop
+pytest -m "not slow"       # fast set (minutes): the paper's tables, gradient vs force, MnPS3 in W/m, heater, ...
+pytest                    # everything, including the slow paper-level grids
 ```
+
+`tests/regression/golden.json` holds reference numbers of eight small models (bands, linear, second-order and light
+responses); `tests/test_regression.py` fails on any numerical change. If a change is intended, regenerate them with
+`python tests/regression/golden.py` and say why in the commit message.
 
 ## Examples
 
