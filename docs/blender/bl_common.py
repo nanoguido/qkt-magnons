@@ -238,8 +238,8 @@ def guardar(sc, ruta, coords, samples=128):
 
 
 # ------------------------------------------------------------------ helpers of the virtual-experiment schematics
-def material_rampa_x(nombre, cols, x0, x1, rough=0.45):
-    """Colour ramp along x (object coordinates): cols = [(pos, hex), ...]."""
+def material_rampa_x(nombre, cols, x0, x1, rough=0.45, eje='X'):
+    """Colour ramp along the object axis `eje` ('X', 'Y' or 'Z', object coordinates): cols = [(pos, hex), ...]."""
     m = bpy.data.materials.new(nombre); m.use_nodes = True; nt = m.node_tree
     b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = rough
     tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ')
@@ -248,7 +248,7 @@ def material_rampa_x(nombre, cols, x0, x1, rough=0.45):
     el[0].position, el[0].color = cols[0][0], hex2rgb(cols[0][1]); el[1].position, el[1].color = cols[-1][0], hex2rgb(cols[-1][1])
     for pos, hx in cols[1:-1]:
         e = el.new(pos); e.color = hex2rgb(hx)
-    nt.links.new(tc.outputs['Object'], sep.inputs['Vector']); nt.links.new(sep.outputs['X'], mr.inputs['Value'])
+    nt.links.new(tc.outputs['Object'], sep.inputs['Vector']); nt.links.new(sep.outputs[eje], mr.inputs['Value'])
     nt.links.new(mr.outputs['Result'], cr.inputs['Fac']); nt.links.new(cr.outputs['Color'], b.inputs['Base Color'])
     return m
 
@@ -280,3 +280,20 @@ def materiales_estandar():
                 spin_osc=material('spin2', hex2rgb('#173f7a'), 0.3, emision=0.15),
                 luz=material('luz', hex2rgb('#1baf7a'), 0.3, emision=0.6),
                 mag=material('mag', hex2rgb('#8d9bb0'), 0.4))
+
+
+def triedro(o, L=0.9, r=0.03):
+    """Axes triad (x, y, z) at o; returns the label anchor points."""
+    m = material('axes', hex2rgb('#3d3c39'), 0.4)
+    for d in ((L, 0, 0), (0, L, 0), (0, 0, L)):
+        flecha(o, (o[0] + d[0], o[1] + d[1], o[2] + d[2]), m, r=r)
+    return {'ax_x': (o[0] + L + 0.15, o[1], o[2]), 'ax_y': (o[0], o[1] + L + 0.15, o[2]), 'ax_z': (o[0], o[1], o[2] + L + 0.15)}
+
+
+def material_imagen(nombre, img, rough=0.5):
+    """Material with an image texture mapped on the 'Generated' coordinates (top face of a box: x, y in [0, 1])."""
+    m = bpy.data.materials.new(nombre); m.use_nodes = True; nt = m.node_tree
+    bs = nt.nodes['Principled BSDF']; bs.inputs['Roughness'].default_value = rough
+    tc = nt.nodes.new('ShaderNodeTexCoord'); tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = img; tx.extension = 'EXTEND'
+    nt.links.new(tc.outputs['Generated'], tx.inputs['Vector']); nt.links.new(tx.outputs['Color'], bs.inputs['Base Color'])
+    return m

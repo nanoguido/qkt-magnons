@@ -140,6 +140,20 @@ blue, light green, hot/cold red/blue.
 | ![nv](figures/setup_nv.png) **NV relaxometry** (`nv_relaxometry`) | ![neutron](figures/setup_neutron.png) **Inelastic neutron scattering** (`neutron`) |
 | ![photo](figures/setup_photo.png) **Detection of light-driven magnon currents** (`photocurrent_detection`) | |
 
+### Paper versions (sharp, labelled, computed streamlines)
+
+The currents are drawn as streamlines of the actual fields (`docs/blender/flujo.py`): diffusive magnon current from
+the K0 Green function (nonlocal), spin-Nernst accumulation profile (edges), Hoffman-type profile across the film
+(spin Seebeck), stray field of a spin wave decaying as e^{-kz} (NV), and light-driven current plus diffusive backflow
+with the Pt as spin sink (photodetection).  Labels in STIX from `docs/blender/etiquetas.py`.
+
+| | |
+|---|---|
+| ![](figures/paper_lockin.png) lock-in 2ω (Hall angle exaggerated) | ![](figures/paper_edge.png) edge accumulation |
+| ![](figures/paper_nonlocal.png) nonlocal Pt | ![](figures/paper_lsse.png) spin Seebeck |
+| ![](figures/paper_nv.png) NV relaxometry | ![](figures/paper_neutron.png) neutrons |
+| ![](figures/paper_photo.png) photodetection | |
+
 ## Virtual experiments: examples
 
 `examples/experiments/` (MnPS3, honeycomb and kagome models).
