@@ -192,6 +192,11 @@ TABLES = {
         "profile": _K(kind="str", default="linear", choices=("linear", "plateau")),
         "fade": _K(kind="number", default=0.25), "magnetization_centre": _K(kind="any"),
     }),
+    "polarization": Table("Polarization of the lowest bands of every sector of a conserved charge (e.g. spin).", {
+        "charge": _K(kind="str", doc="a charge of [charges] that commutes with H, e.g. \"sz\""),
+        "bands_per_sector": _K(kind="int", default=1, doc="lowest bands of every sector"),
+        "N": _K(kind="any", default=60, doc="k grid"),
+    }),
     "pump": Table("Thouless pump: parameters varied over one adiabatic cycle, pumped charge.", {
         "vary": _K(kind="list", doc="[{path = \"onsite.0.eps\", offset, cos, sin}]: x(phi) = offset + cos cos phi + "
                                     "sin sin phi; path: dotted keys and list indices of the input"),

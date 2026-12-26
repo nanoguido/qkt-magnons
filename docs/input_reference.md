@@ -259,6 +259,16 @@ Strip with edges, a temperature profile across it.
 | `fade` | number | `0.25` |  |  |
 | `magnetization_centre` | any |  |  |  |
 
+## `[polarization]`
+
+Polarization of the lowest bands of every sector of a conserved charge (e.g. spin).
+
+| key | type | default | unit | meaning |
+|---|---|---|---|---|
+| `charge` | str |  |  | a charge of [charges] that commutes with H, e.g. "sz" |
+| `bands_per_sector` | int | `1` |  | lowest bands of every sector |
+| `N` | any | `60` |  | k grid |
+
 ## `[pump]`
 
 Thouless pump: parameters varied over one adiabatic cycle, pumped charge.

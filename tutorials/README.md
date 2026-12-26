@@ -34,5 +34,7 @@ Every folder has `input.toml` (commented), `README.md` (goal, commands, what to 
 | [20](20_polarization_wilson_loops) | Zak phase, Wilson loops, polarization | Liu & Wakabayashi, PRL 118, 076803 (2017) |
 | [21](21_phonon_hall_chirality) | phonons: Raman term, phonon Hall, angular momentum | Zhang et al., PRL 105, 225901 (2010); Zhang & Niu, PRL 112, 085503 (2014) |
 | [22](22_thouless_pump) | Thouless pump: quantized adiabatic transport | Thouless, PRB 27, 6083 (1983) |
+| [23](23_spin_resolved_polarization) | spin-resolved polarization, 1D multiferroic | Saez et al., PRL 131, 226801 (2023) |
+| [24](24_2d_multiferroic) | 2D topological multiferroic | Vergara et al., Research Square (2024) |
 
 The full comparisons (more parameters, convergence, discrepancies with the papers) are in `benchmarks/`.

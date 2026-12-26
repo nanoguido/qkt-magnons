@@ -104,3 +104,40 @@ def test_pump_rejects_unknown_paths():
     from qinetic.cli.runners import _set_path
     with pytest.raises(C.ConfigError, match="does not exist"):
         _set_path({"onsite": [{"eps": 0.0}]}, "onsite.0.epsilon", 1.0)
+
+
+def _afm_rice_mele(D, V, v=1.3, w=0.7, mu=0.0):
+    """Saez et al., PRL 131, 226801 (2023), Eq. (4): orbitals A up, A down, B up, B down."""
+    return C.model_from_config({
+        "model": {"hamiltonian": "quadratic", "statistics": "fermi", "mu": mu},
+        "lattice": {"a1": [1.0, 0.0], "a2": [0.0, 1.0], "sites": [[-0.2, 0.0]] * 2 + [[0.2, 0.0]] * 2},
+        "onsite": [{"site": i, "eps": e} for i, e in enumerate((D + V, -D + V, -D - V, D - V))],
+        "hopping": [{"bonds": [[0, 2, 0, 0, -v], [1, 3, 0, 0, -v], [2, 0, 1, 0, -w], [3, 1, 1, 0, -w]]}],
+        "charges": {"sz": [0.5, -0.5, 0.5, -0.5]}})
+
+
+def test_spin_resolved_polarization_of_the_afm_rice_mele_chain():
+    def P(D, V):
+        r = AN.polarization_by_charge(QKTGrid(_afm_rice_mele(D, V), N=(60, 1)), "sz")
+        return r["sectors"][0.5], r["sectors"][-0.5]
+    u0, d0 = P(0.5, 0.0)
+    assert abs(u0 + d0) < 1e-10 and abs(u0 - d0) > 0.05            # V = 0: spin dipole, no charge dipole
+    u1, d1 = P(0.5, 0.2)
+    u2, d2 = P(0.5, -0.2)
+    assert abs(u1 + d1) > 0.01 and abs((u1 + d1) + (u2 + d2)) < 1e-8   # charge dipole odd in V
+    # per-sector selection agrees with the filled bands when each spin fills its lower band
+    r = AN.polarization_by_charge(QKTGrid(_afm_rice_mele(0.5, 0.2), N=(60, 1)), "sz", per_sector=1)
+    assert abs(r["sectors"][0.5] - u1) < 1e-10 and abs(r["sectors"][-0.5] - d1) < 1e-10
+
+
+def test_polarization_by_charge_refuses_a_mixing_charge():
+    m = _afm_rice_mele(0.5, 0.2)
+    m.species.charges["sx"] = np.kron(np.eye(2), np.array([[0.0, 0.5], [0.5, 0.0]]))
+    with pytest.raises(ValueError, match="diagonal"):
+        AN.polarization_by_charge(QKTGrid(m, N=(40, 1)), "sx", per_sector=1)
+    # a diagonal charge that H does not conserve: staggered "spin" that mixes with a spin-flip hopping
+    m = _afm_rice_mele(0.5, 0.2)
+    m.hoppings[(0, 0)] = m.hoppings[(0, 0)] + 0.1 * np.kron(np.eye(2), np.array([[0, 1], [1, 0]]))
+    m._refresh()
+    with pytest.raises(ValueError, match="not conserved"):
+        AN.polarization_by_charge(QKTGrid(m, N=(40, 1)), "sz", per_sector=1)

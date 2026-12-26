@@ -65,13 +65,20 @@ def cmd_check(cfg):
         _log(f"bands      : {g.L.min():.6g} to {g.L.max():.6g} from mu; "
              + ("mu in a gap (insulator)" if np.all(np.abs(g.L) > 1e-9) and not np.any(
                  (g.L.min(axis=(0, 1)) < 0) & (g.L.max(axis=(0, 1)) > 0)) else "mu crosses a band (metal)"))
-    top = topology(model, g)
+    top = topology(model, g, sector_cfg=cfg.get("polarization"))
     _log("chern      : " + ", ".join("n/a" if c is None else f"{c:+d}" for c in top["chern"])
          + ("  (increasing energy" if g.herm else "  (particle bands, engine order")
          + ("; n/a: the band touches another one somewhere on the grid)" if None in top["chern"] else ")"))
     if top.get("polarization") is not None:
         P = ", ".join("undefined (Chern)" if p is None else f"{p:+.4f}" for p in top["polarization"])
         _log(f"polarization: {P}  (filled bands, units of the charge times a1, a2; mod 1)")
+        for name, pc in top.get("polarization_by_charge", {}).items():
+            sec = "; ".join(f"{s}: {', '.join(f'{x:+.4f}' for x in v)}" for s, v in pc["sectors"].items())
+            _log(f"  by {name:<8}: {sec}  (filled bands per sector {pc['filled']})")
+    if "polarization_per_sector" in top:
+        pp = top["polarization_per_sector"]
+        sec = "; ".join(f"{s}: ({', '.join(f'{x:+.4f}' for x in v)})" for s, v in pp["sectors"].items())
+        _log(f"polarization: lowest {pp['bands_per_sector']} band(s) of every {pp['charge']} sector: {sec}")
     if "magnetoelastic" in cfg:
         _log("hybrid     : magnons and phonons coupled by the magnetoelastic term (magnon polarons)")
     if not fermions:
@@ -80,7 +87,7 @@ def cmd_check(cfg):
     return model
 
 
-def topology(model, g=None, N=60):
+def topology(model, g=None, N=60, sector_cfg=None):
     """Chern numbers of the physical bands: lattice (Fukui-Hatsugai-Suzuki) method, integer on any grid that resolves
     the gaps; chern_raw is the integral of the Berry curvature on the same grid (it converges to the same integers)."""
     if g is None:
@@ -105,6 +112,32 @@ def topology(model, g=None, N=60):
             out["filled_bands"] = [int(i) for i in occ]
             out["polarization"] = [p["P"] if p["winding"] == 0 else None for p in pol]
             out["zak_winding"] = [p["winding"] for p in pol]
+            for name, Cq in model.species.charges.items():     # resolved by a conserved charge, e.g. S^z
+                vals = np.unique(np.round(np.real(np.diag(np.asarray(Cq))), 12))
+                if len(vals) < 2:
+                    continue
+                try:
+                    pc = [AN.polarization_by_charge(g, name, occ, d) for d in range(len(pol))]
+                except ValueError:
+                    continue
+                out.setdefault("polarization_by_charge", {})[name] = {
+                    "sectors": {f"{s:g}": [p["sectors"][s] for p in pc] for s in pc[0]["sectors"]},
+                    "filled": {f"{s:g}": n for s, n in pc[0]["filled"].items()},
+                    "weighted": [p["weighted"] for p in pc]}
+    if sector_cfg:                                         # [polarization]: the lowest bands of every sector
+        name, n = sector_cfg["charge"], int(sector_cfg.get("bands_per_sector", 1))
+        if name not in model.species.charges:
+            raise C.ConfigError(f"[polarization] charge {name!r}: the model has no such charge")
+        Np = sector_cfg.get("N", N)
+        gp = QKTGrid(model, N=Np, shift=0.37) if Np != g.N else g
+        try:
+            pc = [AN.polarization_by_charge(gp, name, direction=d, per_sector=n) for d in (0, 1)]
+        except ValueError as e:
+            raise C.ConfigError(f"[polarization] {e}")
+        out["polarization_per_sector"] = {
+            "charge": name, "bands_per_sector": n,
+            "sectors": {f"{s:g}": [p["sectors"][s] for p in pc] for s in pc[0]["sectors"]},
+            "total": [p["total"] for p in pc], "weighted": [p["weighted"] for p in pc]}
     return out
 
 
@@ -163,7 +196,7 @@ def cmd_bands(cfg, folder):
     np.savetxt(csv, np.column_stack([x, k[:, 0], k[:, 1], E]), delimiter=",", header=note + "\n" + ",".join(head))
     import json
     with open(os.path.join(folder, "topology.json"), "w") as f:
-        json.dump(topology(model), f, indent=1)
+        json.dump(topology(model, sector_cfg=cfg.get("polarization")), f, indent=1)
     _log(f"bands -> {path}, {csv}, topology.json")
 
 

@@ -11,6 +11,11 @@
   `Statistics` objects (Bose, Fermi) with analytic derivatives instead of finite differences; any charge of the model
   is an observable (`"number"`, `"charge"`, ...); explicit grid cache. A Hamiltonian override (`model["H"] = f`) now
   drives the velocities too (they came from the stale Bloch table).
+* Polarization resolved by a conserved charge (`analysis.polarization_by_charge`, e.g. P_up and P_down): of the
+  filled bands (in `topology.json` for every charge with several values) or of the lowest bands of every sector
+  (`[polarization]` table, for spin bands that overlap in energy). Tutorials 23 (AFM Rice-Mele chain, Saez et al.,
+  PRL 131, 226801 (2023)) and 24 (2D AFM Rice-Mele model, Vergara et al. 2024), checked against independent Bloch
+  Hamiltonians.
 * Thouless pump: `[pump]` varies any number of the input over one adiabatic cycle (`vary`, dotted paths) and gives
   the pumped charge from the polarization followed along the cycle (`analysis.thouless_pump`); tutorial 22 (Rice-Mele,
   Q = 1) checked against the Chern number of the (k, phi) torus.

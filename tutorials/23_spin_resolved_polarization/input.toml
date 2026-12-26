@@ -1,0 +1,38 @@
+# Tutorial 23: a nonrelativistic multiferroic.  The antiferromagnetic Rice-Mele (AFM-RM) chain, Eq. (4) of
+# G. Saez, M. A. Castro, S. Allende and A. S. Nunez, PRL 131, 226801 (2023):
+#     H = -sum t_i (c+_{i,s} c_{i+1,s} + h.c.) + D sum (-1)^i tau^z_{ss'} c+_{i,s} c_{i,s'} + V sum (-1)^i c+_{i,s} c_{i,s}
+# electrons hopping on a dimerized chain (t_i = t + (-1)^i dt) through antiparallel local moments (s-d exchange D),
+# plus a staggered scalar potential V.  Each spin species is a Rice-Mele chain with staggered potential +-(D + V) or
+# -+(D - V).  V = 0: no charge dipole, but a spin dipole; V != 0: a charge dipole appears, without spin-orbit coupling.
+# Orbitals: A up, A down, B up, B down (A and B the two moments of the cell, a distance zeta a apart).
+
+[model]
+name = "AFM Rice-Mele chain"
+hamiltonian = "quadratic"
+statistics = "fermi"
+mu = 0.0                            # two electrons per cell: the lower Rice-Mele band of each spin is filled
+
+[lattice]                           # chain along x; zeta = 1/3, moments at -zeta/2 and +zeta/2 (origin: cell centre)
+a1 = [1.0, 0.0]
+a2 = [0.0, 1.0]
+sites = [[-0.1666666667, 0.0], [-0.1666666667, 0.0], [0.1666666667, 0.0], [0.1666666667, 0.0]]
+
+[[onsite]]                          # A: +D tau^z + V,  D = 0.5, V = 0.2
+site = 0
+eps = 0.7
+[[onsite]]
+site = 1
+eps = -0.3
+[[onsite]]                          # B: -D tau^z - V
+site = 2
+eps = -0.7
+[[onsite]]
+site = 3
+eps = 0.3
+
+[[hopping]]                         # intracell t + dt = 1.3, intercell t - dt = 0.7, spin conserving
+bonds = [[0, 2, 0, 0, -1.3], [1, 3, 0, 0, -1.3], [2, 0, 1, 0, -0.7], [3, 1, 1, 0, -0.7]]
+
+[charges]
+charge = [1, 1, 1, 1]
+sz = [0.5, -0.5, 0.5, -0.5]         # electron spin along the moments (units of hbar)

@@ -260,17 +260,21 @@ def wilson_loop(g, bands, direction=0):
     gamma_n are Berry phases, gamma = oint i<u|d_k u> dk).  The group must be separated by a gap from the other bands.
     Returns dict(k_perp: fractional coordinate along the other reciprocal vector, centres: (N_perp, n) sorted in [0, 1)).
     (Wilczek and Zee, PRL 52, 2111 (1984); Yu, Qi, Bernevig, Fang and Dai, PRB 84, 075119 (2011).)"""
-    bands = list(bands)
-    u = _unit_columns(g, bands)
+    return _wilson(g, _unit_columns(g, list(bands)), direction)
+
+
+def _wilson(g, u, direction):
+    """Hybrid Wannier centres of the subspace spanned by the columns of u (..., d, n), metric-normalized."""
+    nb = u.shape[-1]
     if direction == 1:
         u = np.swapaxes(u, 0, 1)
     Na, Np = u.shape[0], u.shape[1]
     b = g.b1 if direction == 0 else g.b2
     D = np.exp(-1j * (g.rhat @ b) / Na)                           # e^{-i dk.r}, dk = b / N
     eta = np.diag(g.eta) * D
-    centres = np.zeros((Np, len(bands)))
+    centres = np.zeros((Np, nb))
     for p in range(Np):
-        W = np.eye(len(bands), dtype=complex)
+        W = np.eye(nb, dtype=complex)
         for j in range(Na):
             M = np.einsum("in,i,im->nm", np.conj(u[j, p]), eta, u[(j + 1) % Na, p])
             Uu, _, Vh = np.linalg.svd(M)                             # unitary part: removes the finite-step norm loss
@@ -279,6 +283,56 @@ def wilson_loop(g, bands, direction=0):
         centres[p] = np.sort(np.mod(gam / (2 * np.pi), 1.0))
     shift = g.shift if (g.N2 if direction == 0 else g.N1) > 1 else 0.0
     return dict(k_perp=(np.arange(Np) + shift) / Np, centres=centres)
+
+
+def polarization_by_charge(g, charge, bands=None, direction=0, per_sector=None):
+    """
+    Polarization of the filled bands resolved by a conserved charge of the model (e.g. S^z), the spin-resolved Berry
+    phases P_up, P_down of Saez, Castro, Allende and Nunez, PRL 131, 226801 (2023), Eq. (3):  the filled subspace is
+    projected on each eigenvalue s of the (diagonal) charge, P_s is its polarization (mod 1), and
+        P_charge = sum_s P_s,   P_charge-weighted = sum_s s P_s  (e.g. the spin dipole, units of the charge).
+    Needs the charge to commute with H (sectors that do not mix); bands default to the filled ones (fermions).
+    per_sector = n: instead, the n lowest bands of every sector (H diagonalized block by block), e.g. the lowest band
+    of each spin when the two spin species overlap in energy (no common gap).
+    Returns dict(sectors: {s: P_s}, total: sum_s P_s, weighted: sum_s s P_s, filled: {s: number of filled bands})."""
+    Cm = np.asarray(g.model.species.charges[charge])
+    if np.max(np.abs(Cm - np.diag(np.diag(Cm)))) > 1e-12:
+        raise ValueError(f"polarization_by_charge: {charge!r} must be diagonal in the orbital basis")
+    Cq = np.real(np.diag(Cm))
+    if per_sector is None:
+        u = _unit_columns(g, occupied_bands(g) if bands is None else list(bands))
+    out = dict(sectors={}, filled={})
+    for s in np.unique(np.round(Cq, 12)):
+        Pr = np.abs(Cq - s) < 1e-9
+        if per_sector is not None:
+            if not g.herm:
+                raise ValueError("polarization_by_charge: per_sector needs a Hermitian (fermion) model")
+            Hs = g.K[..., Pr, :][..., :, Pr]
+            if np.any(~Pr) and np.max(np.abs(g.K[..., Pr, :][..., :, ~Pr])) > 1e-9:
+                raise ValueError(f"polarization_by_charge: {charge!r} is not conserved")
+            n = int(per_sector)
+            Uu = np.zeros(g.K.shape[:-1] + (n,), complex)
+            E, V = np.linalg.eigh(Hs)
+            if n < E.shape[-1] and np.min(E[..., n] - E[..., n - 1]) < 1e-6:
+                raise ValueError(f"polarization_by_charge: the {n} lowest bands of sector {s:g} touch the next one")
+            Uu[..., Pr, :] = V[..., :n]
+        else:
+            us = np.where(Pr[:, None], u, 0.0)
+            Uu, sv, _ = np.linalg.svd(us, full_matrices=False)
+            nk = np.rint(np.sum(sv ** 2, -1)).astype(int)      # filled bands in the sector, at every k
+            if np.any(nk != nk.flat[0]) or np.max(np.abs(sv ** 2 - np.rint(sv ** 2))) > 1e-6:
+                raise ValueError(f"polarization_by_charge: {charge!r} does not split the filled bands (not conserved)")
+            n = int(nk.flat[0])
+        if n == 0:
+            out["sectors"][float(s)], out["filled"][float(s)] = 0.0, 0
+            continue
+        c = _wilson(g, Uu[..., :n], direction)["centres"]
+        tot = np.mod(np.sum(c, axis=1), 1.0)
+        P = float(np.mod(np.mean(np.unwrap(2 * np.pi * tot)) / (2 * np.pi), 1.0))
+        out["sectors"][float(s)], out["filled"][float(s)] = (P if P <= 0.5 else P - 1.0), n
+    out["total"] = float(sum(out["sectors"].values()))
+    out["weighted"] = float(sum(s * P for s, P in out["sectors"].items()))
+    return out
 
 
 def zak_phase(g, bands, direction=0):

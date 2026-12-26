@@ -1,0 +1,69 @@
+# Tutorial 24: a two-dimensional topological multiferroic.  The 2D antiferromagnetic Rice-Mele model of
+# P. Vergara, G. Saez, M. A. Castro, S. Allende and A. S. Nunez, "Emerging Topological Multiferroics from the 2D
+# Rice-Mele Model", Research Square preprint (2024), doi:10.21203/rs.3.rs-3971057/v1, Eq. (2):
+# the 2D SSH lattice of Liu and Wakabayashi (intracell w, intercell u; tutorial 20) with electrons coupled to
+# antiferromagnetic local moments (s-d exchange Delta, checkerboard), a checkerboard potential V_s and a potential
+# V_d^y alternating between rows, which breaks inversion.  Each spin is a 2D Rice-Mele model with staggered
+# potential V_s +- Delta.  V_d = 0: the lowest band of each spin has P = (1/2, 1/2) for |u| > |w| (Fig. 5c), so
+# P_e = P_up + P_down = 0 and P_s = 0 mod 1; V_d != 0: P_e and P_s take nonzero, unquantized values (Fig. 3).
+#
+# Cell: sites 1 (top left), 2 (top right), 3 (bottom left), 4 (bottom right), each with spin up and down:
+# orbital 2 (site - 1) + (0 up, 1 down).  Parameters: u = 4, w = 2, Delta = 2, V_s = 1, V_d^y = 2.5.
+
+[model]
+name = "2D AFM Rice-Mele model"
+hamiltonian = "quadratic"
+statistics = "fermi"
+mu = 0.0                            # half filling: two bands of each spin
+
+[lattice]
+a1 = [1.0, 0.0]
+a2 = [0.0, 1.0]
+sites = [[-0.25, 0.25], [-0.25, 0.25], [0.25, 0.25], [0.25, 0.25],
+         [-0.25, -0.25], [-0.25, -0.25], [0.25, -0.25], [0.25, -0.25]]
+
+# onsite energies: V_s z + Delta s z + V_d^y (row sign), z = +1 on sites 1, 4 and -1 on 2, 3
+[[onsite]]                          # site 1 up
+site = 0
+eps = 5.5
+[[onsite]]                          # site 1 down
+site = 1
+eps = 1.5
+[[onsite]]                          # site 2 up
+site = 2
+eps = -0.5
+[[onsite]]                          # site 2 down
+site = 3
+eps = 3.5
+[[onsite]]                          # site 3 up
+site = 4
+eps = -5.5
+[[onsite]]                          # site 3 down
+site = 5
+eps = -1.5
+[[onsite]]                          # site 4 up
+site = 6
+eps = 0.5
+[[onsite]]                          # site 4 down
+site = 7
+eps = -3.5
+
+[[hopping]]                         # intracell w = 2 (both spins)
+bonds = [[0, 2, 0, 0, 2.0], [4, 6, 0, 0, 2.0], [0, 4, 0, 0, 2.0], [2, 6, 0, 0, 2.0],
+         [1, 3, 0, 0, 2.0], [5, 7, 0, 0, 2.0], [1, 5, 0, 0, 2.0], [3, 7, 0, 0, 2.0]]
+
+[[hopping]]                         # intercell u = 4
+bonds = [[2, 0, 1, 0, 4.0], [6, 4, 1, 0, 4.0], [4, 0, 0, -1, 4.0], [6, 2, 0, -1, 4.0],
+         [3, 1, 1, 0, 4.0], [7, 5, 1, 0, 4.0], [5, 1, 0, -1, 4.0], [7, 3, 0, -1, 4.0]]
+
+[charges]
+charge = [1, 1, 1, 1, 1, 1, 1, 1]
+sz = [0.5, -0.5, 0.5, -0.5, 0.5, -0.5, 0.5, -0.5]
+
+[polarization]                      # P_up, P_down of the lowest band of each spin (the spin bands overlap in energy)
+charge = "sz"
+bands_per_sector = 1
+N = 60
+
+[output]
+folder = "results/tutorial_24"
