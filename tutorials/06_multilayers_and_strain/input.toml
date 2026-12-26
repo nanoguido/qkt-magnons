@@ -1,0 +1,52 @@
+# Tutorial 06: multilayers (and, in the README, sliding and strain).
+# AB (Bernal) stacked bilayer of honeycomb ferromagnets with next-nearest-neighbour DMI, the "D model" of
+# D. Ghader, New J. Phys. 23, 053022 (2021): J = 1, D = 0.1 J, interlayer J_perp = 0.3 J (ferromagnetic),
+# easy axis A = 0.25 J, S = 1, no layer potential (U = 0).
+# Package conventions: +J S_i.S_j per pair, so the ferromagnetic J and J_perp enter with a minus sign; the
+# package's DMI orientation is opposite to the paper's (D = -0.1), see benchmarks/ghader2021_bilayers/README.md.
+
+[model]
+name = "Ghader AB bilayer, D model"
+S = 1.0
+quantum_anisotropy = false          # the classical anisotropy gap 2 A S of the paper
+
+[lattice]
+a1 = [1.0, 0.0]                     # the paper's frame: lattice constant 1, nearest neighbour 1/sqrt3
+a2 = [0.5, 0.8660254037844386]
+sites = [[0.0, 0.0], [0.0, 0.5773502691896258]]
+names = ["A", "B"]
+spins = [1, 1]
+
+[layers]
+number = 2
+stacking = "AB"                     # layer 2 shifted by r_B - r_A: A2 sits above B1
+interlayer_distance = 1.0
+spins = [[1, 1], [1, 1]]            # both layers up (for antiparallel layers: [[1, 1], [-1, -1]])
+
+[[interaction]]                     # intralayer exchange (acts in every layer)
+type = "heisenberg"
+J = -1.0
+shell = 1
+
+[[interaction]]                     # intralayer DMI
+type = "dmi"
+D = -0.1
+shell = 2
+
+[[interaction]]                     # interlayer exchange: only the vertical B1-A2 bond lies within the cutoff
+type = "heisenberg"
+layers = [0, 1]
+cutoff = 1.05                       # the next interlayer pair is at 1.155
+J = -0.3
+
+[anisotropy]
+K = -0.25                           # easy axis A = 0.25 J
+
+[calculation]
+temperatures = [0.5, 1.0, 2.0]      # units of J
+
+[bulk]
+N = 120
+observables = ["heat"]
+drives = ["gradient"]
+orders = [1, 2]

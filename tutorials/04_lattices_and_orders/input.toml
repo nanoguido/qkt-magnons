@@ -1,0 +1,44 @@
+# Tutorial 04: crystal structures and magnetic orders.
+# Kagome ferromagnet of A. Mook, J. Henk and I. Mertig, PRB 89, 134409 (2014), Fig. 11: J_N = 4 meV,
+# J_NN = J_N/2 = 2 meV, D = J_N/4 = 1 meV, spin s = 1. The three bands have Chern numbers (1, -2, 1) and
+# kappa_xy changes sign with temperature (T_s = 113 K in the paper).
+# Package convention: +J S_i.S_j per pair (ferromagnetic J < 0); its DMI orientation is opposite to the paper's
+# counterclockwise rule, so D enters as -1 (see benchmarks/mook2014_kagome_fm/README.md).
+
+[model]
+name = "Mook kagome ferromagnet"
+S = 1.0
+
+[units]
+energy_meV = 1.0                   # energies below are in meV
+
+[lattice]
+type = "kagome"                    # preset: a1 = (2, 0), a2 = (1, sqrt3), sites A (0,0), B (1,0), C (1/2, sqrt3/2)
+spins = [1, 1, 1]                  # all up: a ferromagnet
+
+[[interaction]]                    # J_N, nearest neighbours
+type = "heisenberg"
+J = "-4 meV"
+shell = 1
+
+[[interaction]]                    # J_NN, next-nearest neighbours (the sqrt3 shell)
+type = "heisenberg"
+J = "-2 meV"
+shell = 2
+
+[[interaction]]                    # DMI on the nearest-neighbour bonds
+type = "dmi"
+D = "-1 meV"
+shell = 1
+
+[field]
+Bz = "0.05 meV"                    # a small Zeeman gap (the paper has no field: Goldstone mode at Gamma)
+
+[calculation]
+temperatures = ["40 K", "60 K", "80 K", "100 K", "120 K", "150 K", "200 K", "300 K"]
+
+[bulk]
+N = 90
+observables = ["heat"]
+drives = ["gradient"]
+orders = [1]

@@ -1,0 +1,34 @@
+# Tutorial 03: magnon spin Nernst effect of a collinear antiferromagnet.
+# Honeycomb Neel antiferromagnet with next-nearest-neighbour DMI, the model of V. A. Zyuzin and A. A. Kovalev,
+# PRL 117, 217203 (2016), Eq. (10): J = 1 (antiferromagnetic), D = 0.1 J, S = 1, no anisotropy, no field.
+# Energies and temperatures in units of JS.
+
+[model]
+name = "Zyuzin-Kovalev honeycomb antiferromagnet"
+S = 1.0
+
+[lattice]
+a1 = [1.7320508075688772, 0.0]      # primitive vectors (nearest-neighbour distance 1)
+a2 = [0.8660254037844386, 1.5]
+sites = [[0.0, 0.0], [0.0, -1.0]]   # sublattices A and B
+names = ["A", "B"]
+spins = [1, -1]                     # A up, B down: the Neel order
+
+[[interaction]]                     # nearest neighbours, antiferromagnetic (J > 0)
+type = "heisenberg"
+J = 1.0
+shell = 1
+
+[[interaction]]                     # DMI on the next-nearest-neighbour bonds (same sublattice)
+type = "dmi"
+D = 0.1
+shell = 2
+
+[calculation]
+temperatures = [0.2, 0.5, 1.0, 2.0]   # units of JS (k_B = 1)
+
+[bulk]
+N = 150                             # k grid 150 x 150
+observables = ["spin"]              # the S^z current
+drives = ["gradient"]
+orders = [1]

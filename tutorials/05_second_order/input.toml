@@ -1,0 +1,47 @@
+# Tutorial 05: second-order (nonlinear) responses.
+# Honeycomb Neel antiferromagnet without DMI, with one bond direction stronger than the other two ("strain"),
+# the model of H. Kondo and Y. Akagi, Phys. Rev. Research 4, 013186 (2022), Eq. (11) and Fig. 3:
+# J2 S = 1 on the vertical bonds, J1 S = 0.1 on the two oblique ones, easy axis kappa S = 0.01, S = 1.
+# No linear spin Nernst effect here; a spin current quadratic in the temperature gradient appears at order tau^1.
+
+[model]
+name = "Kondo-Akagi strained honeycomb antiferromagnet"
+S = 1.0
+quantum_anisotropy = false          # the large-S anisotropy gap of the paper, d = 2 J1 S + J2 S + 2 kappa S
+
+[lattice]
+a1 = [1.7320508075688772, 0.0]      # nearest-neighbour distance 1, vertical bond along y
+a2 = [0.8660254037844386, 1.5]
+sites = [[0.0, 0.0], [0.0, -1.0]]
+names = ["A", "B"]
+spins = [-1, 1]                     # up spins at the lower end of the vertical bond, as in the paper
+
+[[interaction]]                     # J1: the two oblique bond directions (selected with direction = ...)
+type = "heisenberg"
+J = 0.1
+shell = 1
+direction = [0.8660254037844386, 0.5]
+
+[[interaction]]
+type = "heisenberg"
+J = 0.1
+shell = 1
+direction = [-0.8660254037844386, 0.5]
+
+[[interaction]]                     # J2: the vertical bonds
+type = "heisenberg"
+J = 1.0
+shell = 1
+direction = [0.0, 1.0]
+
+[anisotropy]
+K = -0.01                           # easy axis: K (S^z)^2 with K = -kappa
+
+[calculation]
+temperatures = [0.1, 0.2, 0.3]      # T0 of the paper (units of J2 S)
+
+[bulk]
+N = 150
+observables = ["spin"]
+drives = ["gradient"]
+orders = [1, 2]                     # linear and second order in the temperature gradient
