@@ -1,0 +1,129 @@
+{
+ "qktmag_version": "0.5.0",
+ "git_commit": "405220cad5554a153127bc8947fcd50810019341",
+ "git_dirty": true,
+ "python": "3.9.6",
+ "numpy": "2.0.2",
+ "scipy": "1.13.1",
+ "host": "MacBook-Pro-de-guido-4.local",
+ "slurm": null,
+ "date": "2026-12-25T19:11:37",
+ "inputs": {
+  "model": {
+   "model": {
+    "name": "Go-Kim-Lee magnon polarons",
+    "S": 1.5,
+    "quantum_anisotropy": false
+   },
+   "lattice": {
+    "a1": [
+     1.0,
+     0.0
+    ],
+    "a2": [
+     0.0,
+     1.0
+    ],
+    "sites": [
+     [
+      0.0,
+      0.0
+     ]
+    ],
+    "spins": [
+     1
+    ]
+   },
+   "interaction": [
+    {
+     "type": "heisenberg",
+     "J": -3.5,
+     "shell": 1
+    }
+   ],
+   "field": {
+    "Bz": 5.5
+   },
+   "phonons": {
+    "masses": [
+     1.0
+    ],
+    "directions": "z"
+   },
+   "force": [
+    {
+     "shell": 1,
+     "out_of_plane": 100.0
+    }
+   ],
+   "magnetoelastic": [
+    {
+     "bonds": [
+      [
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1.0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       -1,
+       0,
+       0,
+       0,
+       1.0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       0,
+       0,
+       -1.0,
+       0,
+       0,
+       0
+      ],
+      [
+       0,
+       0,
+       0,
+       -1,
+       0,
+       0,
+       0,
+       0,
+       0,
+       1.0,
+       0,
+       0,
+       0
+      ]
+     ]
+    }
+   ]
+  },
+  "kappa": 0.6,
+  "N": 90
+ }
+}

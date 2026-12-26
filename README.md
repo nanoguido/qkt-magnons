@@ -603,7 +603,8 @@ agreement and the differences found, `registry.toml` lists the cases and `refere
 | light | Ishizuka & Sato 2019; Fujiwara, Kitamura & Morimoto 2023; Wang, Zhu & Su 2023 |
 | virtual experiments | Hirata et al. 2025 (2-omega lock-in); Zhang & Cheng 2021 (edge accumulation); Cornelissen et al. 2016 (nonlocal, LSSE); Anderson 1952, Mourigal et al. 2013 (neutrons); Chatterjee et al. 2019, Du et al. 2017 (NV); Vaidya et al. 2020 (Pt detector) |
 
-The quick checks of every case run in the test suite (`tests/test_benchmarks.py`).
+The quick checks of every case run in the test suite (`tests/test_benchmarks.py`). **All result figures are in
+[`docs/gallery.md`](docs/gallery.md).**
 
 ## Virtual experiments
 

@@ -156,3 +156,10 @@ reference = "Vaidya2020"
 observable = "Pt detector chain vs Eq. 4 and the measured voltage (MnF2/Pt, 240 GHz)"
 engine = "experiments.photocurrent_detection (detector)"
 status = "agrees (needs lead distance L ~ 0.1 mm, not printed)"
+
+[[case]]
+id = "go2019_magnon_polarons"
+reference = "arXiv:1907.02224"
+observable = "Chern numbers of magnon-polaron bands over (H_eff, J) (their Fig. 1b)"
+engine = "magnon-phonon hybrid (models/magnetoelastic.py)"
+status = "differs: the C = 2/0 boundary follows their two-band index (4JS + H = 2 hbar w0), not their plotted curve"

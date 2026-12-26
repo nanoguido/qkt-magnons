@@ -1,0 +1,40 @@
+# Go, Kim and Lee, PRL 123, 107201 (2019), arXiv:1907.02224: square-lattice ferromagnet (S = 3/2) coupled to its
+# flexural phonons by Kittel's magnetoelastic term, H_mp = kappa sum_i sum_e (S_i . e)(u^z_i - u^z_{i+e}).
+#   magnons  w_m(k) = 2JS(2 - cos kx - cos ky) + H_eff        (H_eff = Kz S + B, here the field Bz)
+#   phonons  w_p(k) = w0 sqrt(4 - 2 cos kx - 2 cos ky),  hbar w0 = 10 meV  (nearest-neighbour spring M w0^2)
+# Energies in meV; mass 1 and spring w0^2 = 100 (only w0 = sqrt(spring/mass) enters the spectrum).
+# Coupling: the on-site terms cancel over the four neighbours, leaving Lambda[e, z] = -kappa on the bond to i + e.
+# J, Bz and kappa are set by run.py.
+
+[model]
+name = "Go-Kim-Lee magnon polarons"
+S = 1.5
+quantum_anisotropy = false
+
+[lattice]
+a1 = [1.0, 0.0]
+a2 = [0.0, 1.0]
+sites = [[0.0, 0.0]]
+spins = [1]
+
+[[interaction]]
+type = "heisenberg"
+J = -3.5
+shell = 1
+
+[field]
+Bz = 5.5
+
+[phonons]
+masses = [1.0]
+directions = "z"
+
+[[force]]
+shell = 1
+out_of_plane = 100.0
+
+[[magnetoelastic]]
+bonds = [[0, 0,  1,  0,   0, 0, -1.0,   0, 0, 0,     0, 0, 0],
+         [0, 0, -1,  0,   0, 0,  1.0,   0, 0, 0,     0, 0, 0],
+         [0, 0,  0,  1,   0, 0, 0,      0, 0, -1.0,  0, 0, 0],
+         [0, 0,  0, -1,   0, 0, 0,      0, 0,  1.0,  0, 0, 0]]
