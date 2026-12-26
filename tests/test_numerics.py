@@ -29,3 +29,16 @@ def test_spin_observable_of_phonons_raises():
     R.linear(g, 0.5, "heat")                            # heat is fine
     with pytest.raises(ValueError, match="no spin charge"):
         R.linear(g, 0.5, "spin")
+
+
+def test_light_vertices_follow_the_model(afm_cfg):
+    """Changing the light coupling after the grid is built must not reuse the old (cached) vertices."""
+    from qinetic import responses as R
+    from qinetic.engines import optics as O
+    m = afm_model(afm_cfg, Bz=0.05)
+    g = QKTGrid(m, N=16)
+    R.light(g, 1.5, [1.0, 0.0], 0.5, gamma=0.1)                     # caches the minimal-coupling vertices
+    O.set_zeeman_light(m, [1.0, 0.5])
+    late = R.light(g, 1.5, [1.0, 0.0], 0.5, gamma=0.1)["current"]
+    fresh = R.light(QKTGrid(m, N=16), 1.5, [1.0, 0.0], 0.5, gamma=0.1)["current"]
+    assert np.allclose(late, fresh)
