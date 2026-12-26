@@ -5,6 +5,13 @@
 * Renamed to **Qinetic** (distribution `qinetic`, import `qinetic`, commands `qinetic` and `qkt`). `import qktmag`
   still works through a deprecation alias that returns the very same modules. New logo (`docs/logo/`).
 
+* Input schema (`inputs/schema.py`): every table and key with its type, default, unit and meaning; values are
+  checked before any calculation; the reference `docs/input_reference.md` is generated from it (`qkt schema`).
+* Units in the input file: `"2.5 meV"`, `"10 K"`, `"1.2 THz"`, `"10 ps"`, `"2 T"`; in experiments `"0.03 mm"`,
+  `tau = "200 fs"` (one name for the relaxation time). One module for constants and conversions (`qinetic.units`).
+  Outputs gain a `T_K` column when the energy unit is known and `meta.json` explains every CSV column.
+* Renamed keys (old names still work, with a note): `force_relaxation` (was `relaxation`), `relax_order` (was
+  `[flake]/[heater] relaxed`), `heater_harmonics` (was `[bulk] heater`).
 * Input checks and messages: unknown tables and keys are reported with a suggestion (`[field] bz` -> "did you mean
   'Bz'?"; they used to be ignored silently); errors are one line instead of a traceback (`--debug` for the full one);
   `[units] temperature` must be "K" (with `energy_meV`) or "code"; `qkt --version`; `qkt check` no longer creates the

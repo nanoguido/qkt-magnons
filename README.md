@@ -448,6 +448,12 @@ component symmetry forbids vanishes in the computed tensors. In Python: `symmetr
 
 * `hbar = k_B = 1`. Energies and temperatures are in the unit of the couplings (e.g. J1, or meV); lengths in the unit
   of the lattice vectors.
+* Quantities may be written with a unit instead: `J = "2.5 meV"`, `temperatures = ["10 K", "20 K"]`,
+  `tau = ["10 ps"]`, `Bz = "2 T"` (Zeeman energy `g mu_B B`, `[units] g`, default 2), `omega = "1.2 THz"`. They are
+  converted with `[units] energy_meV`; plain numbers keep their meaning. In `[[experiment]]` tables the plain numbers
+  are in the unit of the key name (`width_um`), and `tau = "200 fs"` works for every set-up.
+* The full list of tables and keys, with types, defaults and units: [`docs/input_reference.md`](docs/input_reference.md)
+  (also `qkt schema`).
 * Coefficients are **per unit cell** (densities times the cell area).
 * Heat current `j = -kappa grad T` (linear) and `j_c = -sum_n tau^n kappa^(n)_{c;ab} d_aT d_bT` (second order); the
   spin current is the same with `alpha`. Spin is counted in units of `-hbar z`: the spin each magnon removes from the
