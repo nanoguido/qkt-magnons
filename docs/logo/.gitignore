@@ -1,0 +1,6 @@
+# exploration sheets and their scripts (depend on temporary font files); only the final logo is versioned
+*.png
+!final/*.png
+*.py
+!final.py
+__pycache__/
