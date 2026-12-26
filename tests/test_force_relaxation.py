@@ -17,6 +17,7 @@ def grid(afm_cfg):
     return QKTGrid(afm_model(afm_cfg), N=150)
 
 
+@pytest.mark.slow                  # > 15 s
 def test_force_same_rate(grid):
     grad = R.second_order(grid, T, "heat", "gradient")
     same = R.second_order(grid, T, "heat", "force", relaxation="same")
@@ -29,6 +30,7 @@ def test_force_same_rate(grid):
     assert abs(adia[0][0, 1, 1] - (-0.0692)) < 5e-5
 
 
+@pytest.mark.slow                  # > 15 s
 def test_force_spin_transport(afm_cfg):
     # spin current under the force with a field (B_z = 0.2 J1): state (+0.00298) plus its own correction dZ
     # (-0.00115) = +0.00183; a ribbon driven by psi(y) (N_y = 160, tau = 1, 2, 3) gives +0.0018 at its centre.

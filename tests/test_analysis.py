@@ -94,6 +94,7 @@ def test_torus_no_net_current_and_local_coefficient(afm_cfg, grid):
     assert abs((loc[160] + (loc[160] - loc[80]) / 3) / (so[2][0, 1, 1] + so[0][0, 1, 1]) - 1) < 1e-2
 
 
+@pytest.mark.slow                  # > 15 s
 def test_current_across_armchair_ribbon():
     # armchair ribbon (examples/afm_armchair_ribbon.toml): local current across the ribbon at the centre equals the
     # bulk kappa_{y;yy}: j^W exactly at tau = 0, the Drude term from tau = 1, 2

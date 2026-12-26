@@ -108,6 +108,7 @@ def test_not_stationary_is_rejected():
     assert all(abs(d[i] @ d[(i + 1) % 3] + 0.5) < 1e-8 for i in range(3))   # 120 degrees between neighbours
 
 
+@pytest.mark.slow                  # > 15 s
 def test_jarosite_umbrella_canting_and_hall():
     """In-plane DMI cants the 120-degree order into an umbrella, tan 2 eta = 2 Dp / (sqrt3 J + Dz) (Elhajal et al.),
     gaps the Goldstone mode and gives a thermal Hall effect odd in Dp; the lattice keeps inversion, so the
@@ -142,6 +143,7 @@ def test_finite_geometries_collinear_limit_is_exact(afm_cfg):
         assert np.max(np.abs(np.asarray(s1[k]) - np.asarray(s2[k]))) < 1e-12, k
 
 
+@pytest.mark.slow                  # > 15 s
 def test_noncollinear_ribbon_and_flake():
     """Jarosite kagome: the cut leaves the edge spins off their classical stationary point (warning); energy is
     conserved exactly in the flake, the spin outputs are nan (S^z not conserved); in the ribbon the second-order
@@ -170,6 +172,7 @@ def breathing_afm(d1=0.9, J2=0.7, Dp=0.05):
     return C.model_from_config({"model": {"S": 2.5}, "lattice": lat, "interaction": ints})
 
 
+@pytest.mark.slow                  # > 15 s
 def test_breathing_afm_equal_couplings_same_spectrum():
     """With J1 = J2 the spin Hamiltonian is that of the regular kagome lattice: same magnon energies (the breathing
     only moves the sites, which enters the current operators)."""
@@ -180,6 +183,7 @@ def test_breathing_afm_equal_couplings_same_spectrum():
     assert np.allclose(ev(m1), ev(m0), atol=1e-9)
 
 
+@pytest.mark.slow                  # > 15 s
 def test_breathing_afm_nonreciprocal_finite_tau():
     """J1 != J2: nonreciprocal magnons and a second-order heat current.  The finite-tau response converges in N
     (the tau^0 series coefficient does not, because of tiny avoided crossings), has the trigonal pattern and is odd
@@ -234,6 +238,7 @@ def test_circular_light_c3_no_dc_current(afm_cfg):
     assert np.max(np.abs(p)) < 1e-12
 
 
+@pytest.mark.slow                  # > 15 s
 def test_light_noncollinear():
     """Jarosite kagome (inversion): no one-magnon coupling and no DC photocurrent.  Breathing kagome: one-magnon
     (electromagnon) coupling reported, trigonal DC heat photocurrent J(x-pol) = -J(y-pol), isotropic absorption."""

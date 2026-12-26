@@ -71,6 +71,8 @@ def test_transport_hall_low_temperature(case, obs):
 
 
 QUICK = sorted(d for d in os.listdir(BENCH) if os.path.isfile(os.path.join(BENCH, d, "quick_test.py")))
+_SLOW_QUICK = {"hirata2025_lockin_2omega", "fujiwara2023_magnon_spin_shift_current"}       # > 15 s each
+QUICK = [pytest.param(c, marks=pytest.mark.slow) if c in _SLOW_QUICK else c for c in QUICK]
 
 
 @pytest.mark.parametrize("case", QUICK)
