@@ -192,6 +192,15 @@ TABLES = {
         "profile": _K(kind="str", default="linear", choices=("linear", "plateau")),
         "fade": _K(kind="number", default=0.25), "magnetization_centre": _K(kind="any"),
     }),
+    "pump": Table("Thouless pump: parameters varied over one adiabatic cycle, pumped charge.", {
+        "vary": _K(kind="list", doc="[{path = \"onsite.0.eps\", offset, cos, sin}]: x(phi) = offset + cos cos phi + "
+                                    "sin sin phi; path: dotted keys and list indices of the input"),
+        "steps": _K(kind="int", default=48, doc="phases per cycle"),
+        "N": _K(kind="any", default=[60, 1], doc="k grid [N1, N2]"),
+        "direction": _K(kind="int", default=0, doc="0: along a1, 1: along a2"),
+        "bands": _K(kind="list", doc="band group (default: the filled bands, fermions)"),
+        "shift": _K(kind="number", default=0.0, doc="k-grid offset"),
+    }),
     "torus": Table("Ribbon closed along y with a sinusoidal temperature.", {
         "Ny": _K(kind="int", default=120), "Nkx": _K(kind="int", default=80),
         "tau": _K(kind="list", default=[0.0, 1.0], unit=TIME), "observables": _K(kind="list", default=["heat"]),

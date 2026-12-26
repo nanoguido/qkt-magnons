@@ -1,0 +1,37 @@
+# Tutorial 22: Thouless pump.  The Rice-Mele chain (Rice and Mele, PRL 49, 1455 (1982)) with its parameters moved
+# slowly around a closed loop: every cycle transports exactly one electron per filled band across each cell
+# (Thouless, PRB 27, 6083 (1983)), whatever the details of the loop, as long as it encircles the gapless point
+# (v = w, Delta = 0).  Realized with cold atoms by Lohse et al., Nat. Phys. 12, 350 (2016) and Nakajima et al.,
+# Nat. Phys. 12, 296 (2016).
+
+[model]
+name = "Rice-Mele chain"
+hamiltonian = "quadratic"
+statistics = "fermi"
+mu = 0.0                            # half filling: the lower band is filled
+
+[lattice]                           # a chain along x (the k grid is N x 1); a2 only completes the 2D lattice
+a1 = [1.0, 0.0]
+a2 = [0.0, 1.0]
+sites = [[0.0, 0.0], [0.5, 0.0]]    # A, B
+
+[[onsite]]                          # staggered potential +Delta on A, -Delta on B (values set by [pump])
+site = 0
+eps = 0.0
+[[onsite]]
+site = 1
+eps = 0.0
+
+[[hopping]]                         # intracell v (A -> B) and intercell w (B -> A of the next cell): the phi = 0
+bonds = [[0, 1, 0, 0, -1.5], [1, 0, 1, 0, -0.5]]   # point of the cycle (qkt check and qkt bands use these values)
+
+[pump]                              # v = 1 + 0.5 cos phi, w = 1 - 0.5 cos phi, Delta = 0.5 sin phi
+steps = 48
+N = [60, 1]
+vary = [{ path = "hopping.0.bonds.0.4", offset = -1.0, cos = -0.5 },
+        { path = "hopping.0.bonds.1.4", offset = -1.0, cos = 0.5 },
+        { path = "onsite.0.eps", sin = 0.5 },
+        { path = "onsite.1.eps", sin = -0.5 }]
+
+[output]
+folder = "results/tutorial_22"

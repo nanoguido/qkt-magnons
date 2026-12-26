@@ -302,6 +302,26 @@ def polarization(g, bands, direction=0):
     return dict(P=float(P if P <= 0.5 else P - 1.0), winding=winding, zak=gam)
 
 
+def thouless_pump(grids, bands=None, direction=0):
+    """
+    Adiabatic (Thouless) pump: charge transported along a_direction in one slow cycle of the Hamiltonian,
+        Q = P(end of the cycle) - P(start),   P(phi) followed continuously (Thouless, PRB 27, 6083 (1983)),
+    in units of the charge of the band group (times the number of k_perp lines averaged: P is per cell).  Q is the
+    Chern number of the group on the (phi, k) torus, an integer when the group stays gapped along the cycle.
+    grids : QKTGrid for each step phi_j = 2 pi j / M of the cycle (j = 0 .. M-1; the cycle closes on grids[0])
+    bands : band group (default: the filled bands of each grid, fermions)
+    Returns dict(P: (M + 1,) polarization unwrapped along the cycle, Q: float)."""
+    P = []
+    for g in grids:
+        b = occupied_bands(g) if bands is None else bands
+        P.append(polarization(g, b, direction)["P"])
+    P = np.asarray(P + [P[0]])
+    steps = np.diff(P)
+    steps = steps - np.round(steps)                     # P is defined mod 1: smallest step between neighbours
+    Pu = P[0] + np.r_[0.0, np.cumsum(steps)]
+    return dict(P=Pu, Q=float(Pu[-1] - Pu[0]))
+
+
 def phonon_angular_momentum(g, T=None):
     """
     Phonon angular momentum (Zhang and Niu, PRL 112, 085503 (2014)), units of hbar:

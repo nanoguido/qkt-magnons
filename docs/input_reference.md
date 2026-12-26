@@ -259,6 +259,19 @@ Strip with edges, a temperature profile across it.
 | `fade` | number | `0.25` |  |  |
 | `magnetization_centre` | any |  |  |  |
 
+## `[pump]`
+
+Thouless pump: parameters varied over one adiabatic cycle, pumped charge.
+
+| key | type | default | unit | meaning |
+|---|---|---|---|---|
+| `vary` | list |  |  | [{path = "onsite.0.eps", offset, cos, sin}]: x(phi) = offset + cos cos phi + sin sin phi; path: dotted keys and list indices of the input |
+| `steps` | int | `48` |  | phases per cycle |
+| `N` | any | `[60, 1]` |  | k grid [N1, N2] |
+| `direction` | int | `0` |  | 0: along a1, 1: along a2 |
+| `bands` | list |  |  | band group (default: the filled bands, fermions) |
+| `shift` | number | `0.0` |  | k-grid offset |
+
 ## `[torus]`
 
 Ribbon closed along y with a sinusoidal temperature.

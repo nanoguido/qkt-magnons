@@ -77,3 +77,30 @@ def test_metal_has_no_occupied_group():
     with pytest.raises(ValueError, match="metal"):
         AN.occupied_bands(QKTGrid(m, N=(40, 1)))
     assert AN.occupied_bands(g) == [0]
+
+
+def _rice_mele_cycle(sense=1, M=32, d=0.5, v0=1.0, w0=1.0):
+    phis = 2 * np.pi * np.arange(M) / M
+    return [QKTGrid(chain(d * np.sin(sense * p), v0 + 0.5 * np.cos(p), w0 - 0.5 * np.cos(p), xB=0.5), N=(40, 1))
+            for p in phis]
+
+
+def test_thouless_pump_is_quantized_and_follows_the_loop():
+    assert abs(AN.thouless_pump(_rice_mele_cycle(+1))["Q"] - 1) < 1e-9
+    assert abs(AN.thouless_pump(_rice_mele_cycle(-1))["Q"] + 1) < 1e-9
+    # a loop that does not encircle the gapless point v = w, Delta = 0 pumps nothing
+    assert abs(AN.thouless_pump(_rice_mele_cycle(+1, v0=1.6, w0=0.4))["Q"]) < 1e-9
+
+
+def test_pump_table(tmp_path):
+    from qinetic.cli.main import main
+    import json
+    inp = os.path.join(HERE, "..", "tutorials", "22_thouless_pump", "input.toml")
+    assert main(["run", inp, "-o", str(tmp_path)]) == 0
+    assert abs(json.load(open(tmp_path / "pump.json"))["Q"] - 1) < 1e-9
+
+
+def test_pump_rejects_unknown_paths():
+    from qinetic.cli.runners import _set_path
+    with pytest.raises(C.ConfigError, match="does not exist"):
+        _set_path({"onsite": [{"eps": 0.0}]}, "onsite.0.epsilon", 1.0)

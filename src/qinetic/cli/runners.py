@@ -387,3 +387,53 @@ def run_light(model, cfg, Ts, folder):
     if cfg.get("output", {}).get("plots", True) and len(omegas) > 1:
         _log(f"  figure -> {P.light_plot(out, folder)}")
     return out
+
+
+def _set_path(cfg, path, value):
+    """Set cfg[a][b]...[z] = value for a dotted path with integer list indices, e.g. 'hopping.0.bonds.1.4'."""
+    keys = [int(k) if k.lstrip("-").isdigit() else k for k in path.split(".")]
+    node = cfg
+    try:
+        for k in keys[:-1]:
+            node = node[k]
+        node[keys[-1]]                                       # the key must exist: no silent new parameters
+    except (KeyError, IndexError, TypeError):
+        raise C.ConfigError(f"[pump] vary: path {path!r} does not exist in the input")
+    node[keys[-1]] = value
+
+
+def run_pump(model, cfg, Ts, folder):
+    """Thouless pump: every parameter in [pump] vary follows x(phi) = offset + cos cos(phi) + sin sin(phi) over one
+    cycle; the polarization of the band group is followed along the cycle and the pumped charge is its change."""
+    import copy
+    p = cfg["pump"]
+    M, d = int(p.get("steps", 48)), int(p.get("direction", 0))
+    N = p.get("N", [60, 1])
+    vary = p.get("vary") or []
+    if not vary:
+        raise C.ConfigError("[pump] needs vary = [{path = ..., offset = ..., cos = ..., sin = ...}, ...]")
+    if model.species.statistics != "fermi" and "bands" not in p:
+        raise C.ConfigError("[pump] bosons: give the band group, bands = [...] (fermions: the filled bands)")
+    phis = 2 * np.pi * np.arange(M) / M
+    grids = []
+    for ph in phis:
+        c = copy.deepcopy(cfg)
+        for v in vary:
+            _set_path(c, v["path"], float(v.get("offset", 0.0)) + float(v.get("cos", 0.0)) * np.cos(ph)
+                      + float(v.get("sin", 0.0)) * np.sin(ph))
+        grids.append(QKTGrid(C.model_from_config(c), N=N, shift=float(p.get("shift", 0.0))))
+    bands = p.get("bands")
+    try:
+        res = AN.thouless_pump(grids, bands, direction=d)
+    except ValueError as e:
+        raise C.ConfigError(f"[pump] the band group must stay gapped along the cycle: {e}")
+    gap = [float(np.min(np.abs(g.L))) if g.stats.name == "fermi" else float("nan") for g in grids]
+    _log(f"[pump] {M} steps, direction a{d + 1}: pumped charge per cycle Q = {res['Q']:+.6f}"
+         + (f"  (smallest gap to mu along the cycle {min(gap):.3g})" if np.isfinite(gap[0]) else ""))
+    ph = np.r_[phis, 2 * np.pi]
+    np.savetxt(os.path.join(folder, "pump.csv"), np.column_stack([ph, res["P"], np.r_[gap, gap[0]]]),
+               delimiter=",", header="phase phi, polarization P (units of the charge times a, followed continuously), "
+                                     "smallest |E - mu| on the grid\nphi,P,gap")
+    T_.write_json(dict(Q=res["Q"], steps=M, direction=d, min_gap=min(gap)), os.path.join(folder, "pump.json"), indent=1)
+    _log(f"  -> {folder}/pump.csv, pump.json")
+    return res

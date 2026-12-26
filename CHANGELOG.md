@@ -11,6 +11,9 @@
   `Statistics` objects (Bose, Fermi) with analytic derivatives instead of finite differences; any charge of the model
   is an observable (`"number"`, `"charge"`, ...); explicit grid cache. A Hamiltonian override (`model["H"] = f`) now
   drives the velocities too (they came from the stale Bloch table).
+* Thouless pump: `[pump]` varies any number of the input over one adiabatic cycle (`vary`, dotted paths) and gives
+  the pumped charge from the polarization followed along the cycle (`analysis.thouless_pump`); tutorial 22 (Rice-Mele,
+  Q = 1) checked against the Chern number of the (k, phi) torus.
 * Topological phonons: Raman spin-phonon interaction (`[phonons] raman = h`, gauge form, exact sqrt(w^2+h^2) +- h),
   phonon Chern bands and phonon Hall effect; phonon angular momentum `analysis.phonon_angular_momentum` (Zhang-Niu),
   per band and in equilibrium. Tutorial 21 checks the Chern numbers against an independent equations-of-motion
