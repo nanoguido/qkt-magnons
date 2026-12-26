@@ -34,8 +34,9 @@ def metadata(inputs=None):
     return {
         "qktmag_version": __import__("qktmag").__version__,
         "git_commit": _git("rev-parse", "HEAD"),
-        # modified tracked files only (results written by the runs themselves are untracked)
-        "git_dirty": bool(_git("status", "--porcelain", "--untracked-files=no")) if _git("rev-parse", "HEAD") else None,
+        # modified tracked files, except the results that the runs themselves write (benchmarks/*/results)
+        "git_dirty": bool(_git("status", "--porcelain", "--untracked-files=no", "--", ":/",
+                               ":(exclude,glob)benchmarks/*/results/**")) if _git("rev-parse", "HEAD") else None,
         "python": platform.python_version(),
         "numpy": np.__version__,
         "scipy": scipy.__version__,
