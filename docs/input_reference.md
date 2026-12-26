@@ -168,6 +168,7 @@ Phonons: masses and displacement directions.
 | `masses` | list |  |  | one mass per site |
 | `directions` | str | `"xyz"` |  | displacement components kept |
 | `w0` | number | `1.0` |  | frequency unit of the (b, b^dag) basis |
+| `raman` | any |  | energy (`"meV"`, `"K"`, `"THz"`) | Raman spin-phonon coupling h (one value or one per site): breaks time reversal, phonon Chern bands and Hall effect |
 
 ## `[[force]]`
 

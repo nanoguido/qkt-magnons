@@ -302,6 +302,31 @@ def polarization(g, bands, direction=0):
     return dict(P=float(P if P <= 0.5 else P - 1.0), winding=winding, zak=gam)
 
 
+def phonon_angular_momentum(g, T=None):
+    """
+    Phonon angular momentum (Zhang and Niu, PRL 112, 085503 (2014)), units of hbar:
+        l_n(k) = eps_n^dag Lz eps_n,   Lz = sum_i (q_x pi_y - q_y pi_x)_i  (in-plane displacements of every site),
+    with eps_n the para-unitary eigenvector of band n (eps^dag eta eps = 1), i.e. the angular momentum carried by one
+    phonon of band n at k.  Time reversal gives l_n(-k) = -l_n(k).  With T: the equilibrium angular momentum per cell,
+        J = (1/N) sum_{k n} l_n(k) [n_B(w_n(k)) + 1/2] = J_thermal + J_zero_point,
+    nonzero only when time reversal is broken (e.g. the Raman term).
+    Returns dict(l: (..., n_bands), and with T: J, J_thermal, J_zero_point)."""
+    Lz = g.model.get("angular_momentum")
+    if Lz is None:
+        raise ValueError("phonon angular momentum: needs a phonon model with in-plane displacements ('xy' or 'xyz')")
+    npart = g.d // 2
+    u = _unit_columns(g, range(npart))
+    l = np.real(np.einsum("...in,ij,...jn->...n", np.conj(u), Lz, u))
+    out = dict(l=l)
+    if T is not None:
+        w = g.L[..., :npart]
+        nb = 1.0 / np.expm1(w / T)
+        out.update(J_thermal=float(np.mean(np.sum(l * nb, -1))),
+                   J_zero_point=float(np.mean(np.sum(l, -1)) * 0.5))
+        out["J"] = out["J_thermal"] + out["J_zero_point"]
+    return out
+
+
 def orbital_response(g, T, h=None):
     """
     Orbital angular momentum carried by the magnons (Boltzmann level: the occupations of each band, as the Drude

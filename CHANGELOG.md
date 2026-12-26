@@ -11,6 +11,10 @@
   `Statistics` objects (Bose, Fermi) with analytic derivatives instead of finite differences; any charge of the model
   is an observable (`"number"`, `"charge"`, ...); explicit grid cache. A Hamiltonian override (`model["H"] = f`) now
   drives the velocities too (they came from the stale Bloch table).
+* Topological phonons: Raman spin-phonon interaction (`[phonons] raman = h`, gauge form, exact sqrt(w^2+h^2) +- h),
+  phonon Chern bands and phonon Hall effect; phonon angular momentum `analysis.phonon_angular_momentum` (Zhang-Niu),
+  per band and in equilibrium. Tutorial 21 checks the Chern numbers against an independent equations-of-motion
+  calculation.
 * Berry phases of band groups (`analysis.wilson_loop`, `zak_phase`, `polarization`, `occupied_bands`): hybrid Wannier
   centres with the intracell positions included, for fermions and bosons (metric in the overlaps); `qkt check` and
   `topology.json` give the polarization of the filled bands of an insulator and the Chern number of every isolated

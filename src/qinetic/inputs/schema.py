@@ -137,6 +137,8 @@ TABLES = {
         "masses": _K(kind="list", doc="one mass per site"),
         "directions": _K(kind="str", default="xyz", doc="displacement components kept"),
         "w0": _K(kind="number", default=1.0, doc="frequency unit of the (b, b^dag) basis"),
+        "raman": _K(kind="any", unit=E, doc="Raman spin-phonon coupling h (one value or one per site): breaks time "
+                                           "reversal, phonon Chern bands and Hall effect"),
     }),
     "force": Table("Phonons: springs on a shell or listed bonds.", {
         "shell": _K(kind="int"), "bonds": _K(kind="list"), "direction": _K(kind="vector"), "sites": _K(kind="list"),

@@ -470,7 +470,11 @@ def _phonons_from_config(cfg, lat, name, latd=None, LY=None):
     if dirs not in ("xyz", "xy", "z"):
         raise ConfigError("[phonons] directions: 'xyz', 'xy' or 'z'")
     try:
-        return build_phonons(latd or lat, masses, blocks, directions=dirs, w0=float(ph.get("w0", 1.0)), name=name)
+        raman = ph.get("raman")
+        if raman is not None and LY is not None:
+            raman = LY.tile(np.broadcast_to(np.asarray(raman, float), (LY.n,)))
+        return build_phonons(latd or lat, masses, blocks, directions=dirs, w0=float(ph.get("w0", 1.0)), name=name,
+                             raman=raman)
     except ValueError as e:
         raise ConfigError(f"[phonons]: {e}")
 

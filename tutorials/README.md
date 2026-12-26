@@ -32,5 +32,6 @@ Every folder has `input.toml` (commented), `README.md` (goal, commands, what to 
 | [18](18_electrons_haldane) | electrons: quantum Hall effect, Wiedemann–Franz | Haldane, PRL 61, 2015 (1988); TKNN (1982) |
 | [19](19_nonlinear_hall) | electrons: nonlinear Hall effect | Sodemann & Fu, PRL 115, 216806 (2015) |
 | [20](20_polarization_wilson_loops) | Zak phase, Wilson loops, polarization | Liu & Wakabayashi, PRL 118, 076803 (2017) |
+| [21](21_phonon_hall_chirality) | phonons: Raman term, phonon Hall, angular momentum | Zhang et al., PRL 105, 225901 (2010); Zhang & Niu, PRL 112, 085503 (2014) |
 
 The full comparisons (more parameters, convergence, discrepancies with the papers) are in `benchmarks/`.

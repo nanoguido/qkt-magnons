@@ -1,0 +1,34 @@
+# Tutorial 21: topological phonons.  In-plane phonons of an hBN-like honeycomb lattice (two masses) with the Raman
+# spin-phonon interaction h L^z, which breaks time reversal (Zhang, Ren, Wang and Li, PRL 105, 225901 (2010)):
+# the phonon bands acquire Chern numbers and the phonon Hall effect appears.  The phonons carry angular momentum
+# (Zhang and Niu, PRL 112, 085503 (2014)), which no longer averages to zero.
+# Units: hbar = k_B = 1; frequencies sqrt(k/m) in the energy unit of the input.
+
+[model]
+name = "hBN-like phonons with a Raman term"
+hamiltonian = "phonons"
+
+[lattice]
+type = "honeycomb"
+
+[phonons]
+masses = [1.0, 1.3]
+directions = "xy"                 # the Raman term acts on the in-plane displacements
+raman = 0.1                       # h, same on both sites (frequency units); h -> -h reverses everything
+
+[[force]]
+shell = 1
+longitudinal = 1.0
+transverse = 0.3
+
+[calculation]
+temperatures = [0.2, 0.5, 1.0]
+
+[bulk]
+N = 96
+observables = ["heat"]
+drives = ["gradient"]
+orders = [1]
+
+[output]
+folder = "results/tutorial_21"
