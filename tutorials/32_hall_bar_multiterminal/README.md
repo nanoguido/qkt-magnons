@@ -48,6 +48,14 @@ A lead is `dict(edge="left"|"right"|"bottom"|"top", start=..., width=...)`. Side
 lattice works. For a sheared cell (honeycomb) the device is a parallelogram and the side leads are tilted. Side
 leads must stay one hopping range away from the corners and from each other.
 
+## Reference figure
+
+`check.py` writes this figure (also into your results folder), so you can compare it with your own run.
+
+![Left: six-terminal transmission of the QWZ Hall bar in the gap, one chiral channel from lead p to p+1. Right: Hofstadter Hall bar at flux 1/5, R_xy on the TKNN plateaus and R_xx = 0 in every gap.](../../docs/images/tutorial_32_hall_bar.png)
+
+Left: six-terminal transmission of the QWZ Hall bar in the gap, one chiral channel from lead p to p+1. Right: Hofstadter Hall bar at flux 1/5, R_xy on the TKNN plateaus and R_xx = 0 in every gap.
+
 ## Comparison (`check.py`)
 
 | quantity | Qinetic | expected |

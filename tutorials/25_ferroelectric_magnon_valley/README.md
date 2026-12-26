@@ -44,6 +44,14 @@ AN.valley_hall(g, T, K)                  # {'valley': kappa_v, 'total': kappa_xy
 AN.valley_hall(g, T, K, orbital=True)    # {'total': kappa_o, ...}  (orbital Hall)
 ```
 
+## Reference figure
+
+`check.py` writes this figure (also into your results folder), so you can compare it with your own run.
+
+![Valley and orbital Hall coefficients against temperature for both ferroelectric polarizations (Fig. 3c, f), and the strain-induced Berry-dipole Hall coefficient at k_BT = 0.75|J₁| (Fig. 4d).](../../docs/images/tutorial_25_valley_switching.png)
+
+Valley and orbital Hall coefficients against temperature for both ferroelectric polarizations (Fig. 3c, f), and the strain-induced Berry-dipole Hall coefficient at k_BT = 0.75|J₁| (Fig. 4d).
+
 ## Comparison (`check.py`)
 
 | quantity | Qinetic | check |

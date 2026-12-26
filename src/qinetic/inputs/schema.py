@@ -244,6 +244,20 @@ TABLES = {
         "barrier": _K(kind="number", default=0.0, doc="andreev: tunnel barrier on the last normal layer"),
         "lead_mu": _K(kind="number", doc="andreev: chemical potential of the normal lead (default: the model's)"),
     }),
+    "josephson": Table("Josephson junction S | N | S cut along a1 from a superconductor (geometries/josephson.py): "
+                       "Andreev levels E_n(phi) and current I(phi) at every temperature of [calculation].", {
+        "n_left": _K(kind="int", default=40, doc="cells of the left superconductor along a1 (>> coherence length)"),
+        "n_right": _K(kind="int", doc="cells of the right superconductor (default: n_left)"),
+        "n_normal": _K(kind="int", default=0, doc="cells of the normal region (no pairing); 0: direct S-S contact"),
+        "barrier": _K(kind="number", default=0.0, unit=E,
+                      doc="on-site potential U of the normal region (n_normal = 0: of the last left cell)"),
+        "Ny": _K(kind="int", default=1, doc="cells across (along a2); 1 for a wire"),
+        "phases": _K(kind="list", default=[0.0, 2.0, 81], doc="[phi_min, phi_max, points], phi in units of pi"),
+        "levels": _K(kind="int", default=4, doc="lowest non-negative BdG levels reported at every phi"),
+        "follow": _K(kind="bool", default=False,
+                     doc="follow one Andreev level adiabatically (fixed fermion parity; 4 pi periodic if "
+                         "topological); needs a small phase step"),
+    }),
     "finite": Table("Spectrum of a finite system (Hermitian models): edge and corner states.", {
         "geometry": _K(kind="str", default="flake", choices=("flake", "ribbon")),
         "Nx": _K(kind="int", default=10, doc="flake: cells along a1"),

@@ -26,7 +26,7 @@ from scipy.optimize import brentq
 from scipy.special import ellipkm1, zeta
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from checks import Report, results_folder, inputs  # noqa: E402
+from checks import Report, results_folder, inputs, save_figure, style  # noqa: E402
 
 out = results_folder("tutorial_31")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -111,11 +111,13 @@ r.true("lattice DOS: 2 Delta/T_c -> 3.528 as |U| -> 0 (|U| = 2, 1.5, 1.2, 1)",
        ", ".join(f"{x:.4f}" for x in ratios), source="weak coupling")
 
 prev = bcs0
+gaps = [(0.0, D0)]                                             # (T / T_c, Delta) of the self-consistent runs
 for tr in (0.5, 0.8, 0.9):
     res = MF.solve(kin, U_BCS, tr * Tc, "bcs", N=N_BCS, hartree=False, mixing=1.0, tol=1e-11, start=prev,
                    max_iter=5000)
     prev = res
     D = res.delta[0]
+    gaps.append((tr, D))
     r.close(f"Delta(T = {tr:g} T_c) [{res.iterations} it.]", D, dos_gap(U_BCS, tr * Tc, mu), rtol=1e-5,
             source="gap equation, lattice DOS")
     r.close(f"Delta / Delta(0) at T = {tr:g} T_c", D / D0, universal_gap(tr) / universal_gap(1e-3), rtol=0.01,
@@ -202,4 +204,26 @@ r.close(f"Neel U = {U_AF2:g}: T_N", TN, dos_tc(U_AF2, 0.0), rtol=1e-6, source="1
 afT = MF.solve(af_kin, U_AF2, 0.5 * TN, "neel", N=N_AF, filling=2.0, mixing=MIXING, tol=1e-11)
 r.close(f"Neel U = {U_AF2:g}: m(T_N / 2) [{afT.iterations} it.]", afT.m_staggered,
         2 * dos_gap(U_AF2, 0.5 * TN, 0.0) / U_AF2, rtol=1e-6, source="gap equation at T")
+
+# reference figure: (a) BCS gap vs T; (b) Stoner moment vs U; (c) Neel moment vs T
+plt, COLOR, INK, MUTED = style()
+fig, (a, b, c) = plt.subplots(1, 3, figsize=(9.6, 2.7))
+x = np.linspace(0.02, 0.995, 40)
+a.plot(x, [dos_gap(U_BCS, tr * Tc, mu) / D0_dos for tr in x], color=MUTED, ls="--", label="gap equation (DOS)")
+a.plot(x, [universal_gap(tr) / universal_gap(1e-3) for tr in x], color=MUTED, ls=":", label="universal BCS")
+a.plot(*np.array([(tr, D / D0) for tr, D in gaps]).T, "o", color=COLOR["spin"], label="Qinetic, self-consistent")
+a.set_xlabel(r"$T/T_c$"); a.set_ylabel(r"$\Delta(T)/\Delta(0)$"); a.set_title(f"BCS, U = {U_BCS:g}", fontsize=8)
+a.legend(fontsize=6.5)
+Us = np.r_[0.99, np.linspace(1.0, 1.5, 11)] * Uc            # first order: the ferromagnet survives just below U_c
+b.plot(Us / Uc, [dos_ferro(U, T_FM, FILL_FM) for U in Us], color=MUTED, ls="--", label="DOS")
+b.plot([1.1, 0.99], [fm.m_uniform, fmb.m_uniform], "o", color=COLOR["spin"], label="Qinetic")
+b.set_xlabel(r"$U/U_c$"); b.set_ylabel("magnetization $m$"); b.set_title(f"Stoner, n = {FILL_FM:g}", fontsize=8)
+b.legend(fontsize=7)
+y = np.linspace(0.02, 0.995, 30)
+c.plot(y, [2 * dos_gap(U_AF2, tr * TN, 0.0) / U_AF2 for tr in y], color=MUTED, ls="--", label="gap equation (DOS)")
+c.plot([0.5], [afT.m_staggered], "o", color=COLOR["spin"], label="Qinetic")
+c.set_xlabel(r"$T/T_N$"); c.set_ylabel(r"staggered $m$"); c.set_title(f"Neel, U = {U_AF2:g}", fontsize=8)
+c.legend(fontsize=7)
+fig.tight_layout()
+save_figure(fig, "tutorial_31_mean_field", out)
 r.finish()

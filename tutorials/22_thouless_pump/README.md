@@ -41,6 +41,14 @@ x(φ) = offset + cos·cos φ + sin·sin φ. The rest of the file stays fixed and
   encircle (v = w, Δ = 0), e.g. `cos = ±0.2` with offset −1.5 and −0.5, gives Q = 0.
 * Bosons (magnons, phonons): give `bands = [...]`. The same Wilson-loop machinery follows a bosonic band group.
 
+## Reference figure
+
+`check.py` writes this figure (also into your results folder), so you can compare it with your own run.
+
+![Polarization over one pump cycle (`pump.csv`): it advances by exactly one cell, Q = 1.](../../docs/images/tutorial_22_pumped_polarization.png)
+
+Polarization over one pump cycle (`pump.csv`): it advances by exactly one cell, Q = 1.
+
 ## Comparison (`check.py`)
 
 | quantity | Qinetic | independent |

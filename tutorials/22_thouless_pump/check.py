@@ -7,7 +7,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from checks import Report, results_folder, load  # noqa: E402
+from checks import Report, results_folder, load, save_figure, style  # noqa: E402
 
 out = results_folder("tutorial_22")
 pump = load(out, "pump.json")
@@ -34,4 +34,14 @@ r.close("pumped charge per cycle", pump["Q"], -round(C_kphi), atol=1e-6,
         source="Q = C_(phi k) = -C_(k phi) (Thouless)")
 r.close("Wannier centre at phi = 0", P[0, 1] % 1, 0.25, atol=1e-6, source="middle of the A-B bond (v > w)")
 r.true("the gap stays open", pump["min_gap"] > 0.1, f"min |E - mu| = {pump['min_gap']:.3f}", source="adiabatic")
+
+# reference figure: polarization (Wannier centre) over one cycle, from pump.csv (phi, P, gap)
+plt, COLOR, INK, MUTED = style()
+fig, ax = plt.subplots(figsize=(3.6, 2.7))
+ax.plot(P[:, 0], P[:, 1], color=COLOR["spin"], label="Qinetic (pump.csv)")
+ax.plot(P[:, 0], 0.25 + pump["Q"] * (P[:, 0] - P[0, 0]) / (P[-1, 0] - P[0, 0]), color=MUTED, ls="--", lw=1,
+        label=f"straight line, Q = {pump['Q']:+.3f} per cycle")
+ax.set_xlabel(r"pump phase $\varphi$"); ax.set_ylabel(r"polarization $P$ (charge $\times$ cells)")
+ax.legend(fontsize=7)
+save_figure(fig, "tutorial_22_pumped_polarization", out)
 r.finish()

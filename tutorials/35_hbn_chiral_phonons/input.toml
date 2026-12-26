@@ -1,0 +1,36 @@
+# Tutorial 35: chiral phonons of monolayer hexagonal boron nitride (Zhang and Niu, PRL 115, 115502 (2015)).
+# Honeycomb lattice (nearest-neighbour distance 1), site A = boron, site B = nitrogen; atomic masses in amu.
+# In-plane displacements only (as Zhang and Niu): the flexural modes decouple by the mirror z -> -z and carry no
+# angular momentum along z (check.py adds them with directions = "xyz" and out-of-plane springs).
+# Springs on the bonds, V = (1/2) sum_bonds [k_L (e.du)^2 + k_T (e_perp.du)^2]:
+# nearest neighbours (B-N) and next-nearest neighbours (B-B and N-N, same constants).
+# The force constants are illustrative, in units of the nearest-neighbour longitudinal spring k_L1 (the
+# nearest-neighbour ratio k_T / k_L = 0.25 is the one of Zhang and Niu's Fig. 1; the rest is not a fit to hBN).
+# Frequencies are in units of sqrt(k_L1 / amu); hbar = k_B = 1.  No Raman term: time reversal holds.
+
+[model]
+name = "hBN chiral phonons (B, N honeycomb)"
+hamiltonian = "phonons"
+
+[lattice]
+type = "honeycomb"                  # a1 = (sqrt3, 0), a2 = (sqrt3/2, 3/2); A (B atom) at (0, 0), B (N atom) at (0, -1)
+
+[phonons]
+masses = [10.811, 14.007]           # boron, nitrogen (amu): different masses break inversion
+directions = "xy"                   # in-plane modes: LA, TA, LO, TO
+
+[[force]]                           # nearest neighbours, B-N
+shell = 1
+longitudinal = 1.0
+transverse = 0.25
+
+[[force]]                           # next-nearest neighbours, B-B and N-N
+shell = 2
+longitudinal = 0.1
+transverse = 0.02
+
+[calculation]
+temperatures = [0.1, 0.3]           # equilibrium phonon angular momentum J(T) (check.py)
+
+[output]
+folder = "results/tutorial_35"

@@ -32,6 +32,14 @@ analysis.chern_numbers(g)                  # Chern number of every band
 `responses.second_order(g, T, "heat", "gradient")` gives the second-order tensors κ^(n), and
 `responses.light(g, omega, pol, T)` the DC photocurrents. The same functions are behind `qkt run`.
 
+## Reference figure
+
+`check.py` writes this figure to `docs/images/`; compare it with your own sweep.
+
+![κ_xy(D) from the Python loop of `api.py` (points) against Owerre's Eq. (12) (dashed).](../../docs/images/tutorial_17_kappa_vs_D.png)
+
+κ_xy(D) from the Python loop of `api.py` (points) against Owerre's Eq. (12) (dashed).
+
 ## Comparison with the publication (`check.py`)
 
 | D | 0.05 | 0.1 | 0.2 |

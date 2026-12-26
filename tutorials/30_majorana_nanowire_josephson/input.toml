@@ -48,5 +48,15 @@ Nx = 5
 barrier = 1.0
 energies = [-0.3, 0.3, 121]         # bias eV
 
+[josephson]                         # S | barrier | S from the topological wire: Andreev level and current vs phi
+n_left = 80                         # 80 sites per side (n_right = n_left), several coherence lengths
+barrier = 1.0                       # delta barrier at the contact
+phases = [0.05, 4.05, 41]           # phi / pi, step pi / 10; avoids the zero crossings at phi = pi, 3 pi exactly
+levels = 4
+follow = true                       # the junction level at fixed fermion parity: 4 pi periodic
+
+[calculation]
+temperatures = [0.0, 0.05]          # junction current at T = 0 and T = Delta / 4
+
 [output]
 folder = "results/tutorial_30"

@@ -69,7 +69,8 @@ def bulk_plots(res, folder):
         scale = max(np.abs(v).max() for _, ser in panels for _, _, v in ser) or 1.0
         fig, axs = plt.subplots(1, len(panels), figsize=(2.75 * len(panels), 2.6), squeeze=False)
         for ax, (title, ser) in zip(axs[0], panels):
-            zero = max(np.abs(v).max() for _, _, v in ser) < 1e-5 * scale
+            top = max(np.abs(v).max() for _, _, v in ser)
+            zero = top < 1e-5 * scale or top < 1e-10     # relative to the largest coefficient, or round-off in absolute terms
             for lab, ls, v in ser:
                 ax.plot(T, np.zeros_like(T) if zero else v, ls, color=COLOR.get(obs, INK), label=lab)
             ax.axhline(0, color=MUTED, lw=0.6)
@@ -77,7 +78,7 @@ def bulk_plots(res, folder):
             if zero:
                 # below 1e-5 of the largest coefficient: zero within the k-grid error (falls as N^-4); exact values in the CSV
                 ax.set_ylim(-1, 1); ax.set_yticks([0])
-                ax.text(0.5, 0.62, "zero within k-grid precision\n(< 1e-5 of the largest; see CSV)", transform=ax.transAxes,
+                ax.text(0.5, 0.62, "zero within numerical precision\n(< 1e-5 of the largest or < 1e-10; see CSV)", transform=ax.transAxes,
                         ha="center", va="center", fontsize=8, color=MUTED)
             if len(ser) > 1:
                 ax.legend(fontsize=7)
@@ -228,3 +229,25 @@ def andreev_plot(out, folder):
     ax.axhline(2, color=MUTED, lw=0.8, ls=":")
     ax.set_xlabel("bias eV"); ax.set_ylabel(r"$dI/dV$ ($e^2/h$)")
     return _save(fig, folder, "andreev")
+
+
+def josephson_plot(out, folder):
+    """Josephson junction: Andreev levels +-E_n(phi) (gray; black: the level followed at fixed fermion parity, signed)
+    and the current hbar I(phi) / e at every temperature (line style per temperature)."""
+    fig, (a, b) = plt.subplots(1, 2, figsize=(7, 3))
+    x = np.asarray(out["phi_over_pi"]); E = np.asarray(out["E"])
+    for n in range(E.shape[1]):
+        a.plot(x, E[:, n], color=MUTED, lw=1.0); a.plot(x, -E[:, n], color=MUTED, lw=1.0)
+    if "follow" in out:
+        a.plot(x, np.asarray(out["follow"]["E"]), color=INK, lw=1.4, label="fixed parity")
+        a.legend(fontsize=7, loc="upper center")
+    a.axhline(0, color=MUTED, lw=0.6)
+    a.set_xlabel(r"$\varphi/\pi$"); a.set_ylabel(r"BdG levels $\pm E_n$")
+    styles = ["-", "--", ":", "-."]
+    for j, (t, I) in enumerate(zip(out["T"], np.asarray(out["I"]))):
+        b.plot(x, I, styles[j % 4], color=COLOR["spin"], label=f"T = {t:g}")
+    b.axhline(0, color=MUTED, lw=0.6)
+    b.set_xlabel(r"$\varphi/\pi$"); b.set_ylabel(r"$\hbar I/e$")
+    b.legend(fontsize=7)
+    fig.tight_layout()
+    return _save(fig, folder, "josephson")

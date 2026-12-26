@@ -22,7 +22,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from checks import Report, results_folder, inputs  # noqa: E402
+from checks import Report, results_folder, inputs, save_figure, style  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 out = results_folder("tutorial_32")
@@ -188,4 +188,24 @@ hb = MT.hall_bar_resistances(MT.MultiTerminal(hal, 30, 20, MT.hall_bar_leads(30,
                              .transmission([0.0], eta=ETA)["T"][0])
 r.close("Haldane (C = %+d): R_xy (h/e^2)" % C_hal, hb["Rxy"], -1 / C_hal, atol=1e-5, source="-1/C")
 r.close("Haldane: R_xx (h/e^2)", hb["Rxx"], 0.0, atol=1e-5, source="Buttiker 1988")
+
+# reference figure: (a) QWZ six-terminal transmission matrix (chiral edge: lead p feeds p + s); (b) Hofstadter 1/5
+#   Hall bar: R_xy and R_xx in every gap against the TKNN plateaus -1/t_r, bands shaded
+plt, COLOR, INK, MUTED = style()
+fig, (a, b) = plt.subplots(1, 2, figsize=(7.4, 2.9), gridspec_kw=dict(width_ratios=[1, 1.6]))
+im = a.imshow(res["T"][0], cmap="Blues", vmin=0, vmax=max(1.0, np.max(res["T"][0])))
+a.set_xticks(range(6)); a.set_yticks(range(6)); a.grid(False)
+a.set_xlabel("from lead q"); a.set_ylabel("to lead p"); a.set_title(r"QWZ: $T_{pq}$ in the gap", fontsize=8)
+fig.colorbar(im, ax=a, fraction=0.046)
+for g_lo, g_hi in zip(lo, hi):
+    b.axvspan(g_lo, g_hi, color="#e4e2dc", lw=0)
+rxy = [MT.hall_bar_resistances(hres["T"][g - 1]) for g in range(1, q)]
+tr_ = [next(t for t in range(-(q // 2), q // 2 + 1) if (g - t) % q == 0) for g in range(1, q)]
+b.plot(gaps, [-1 / t for t in tr_], "_", ms=22, color=MUTED, label=r"TKNN $-1/t_r$")
+b.plot(gaps, [x["Rxy"] for x in rxy], "o", color=COLOR["spin"], label=r"$R_{xy}$ (Qinetic)")
+b.plot(gaps, [x["Rxx"] for x in rxy], "s", mfc="none", color=COLOR["heat"], label=r"$R_{xx}$")
+b.axhline(0, color=MUTED, lw=0.6); b.set_xlabel("Fermi energy (bands shaded)"); b.set_ylabel(r"$h/e^2$")
+b.set_title(r"Hofstadter, flux 1/5", fontsize=8); b.legend(fontsize=7)
+fig.tight_layout()
+save_figure(fig, "tutorial_32_hall_bar", out)
 r.finish()

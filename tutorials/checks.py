@@ -40,6 +40,28 @@ def load(folder, name):
         return json.load(f)
 
 
+def save_figure(fig, name, folder=None):
+    """The tutorial's reference figure: docs/images/<name>.png (embedded in the README) and, when given, a copy in
+    the results folder so users can put theirs next to it."""
+    import matplotlib.pyplot as plt
+    paths = [os.path.join(ROOT, "docs", "images", name + ".png")]
+    if folder and os.path.isdir(folder):
+        paths.append(os.path.join(folder, name + ".png"))
+    for p in paths:
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        fig.savefig(p, dpi=200, bbox_inches="tight")
+    plt.close(fig)
+
+
+def style():
+    """matplotlib with the Qinetic figure style; returns (plt, COLOR, INK, MUTED)."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from qinetic.exporters.figures import COLOR, INK, MUTED
+    return plt, COLOR, INK, MUTED
+
+
 class Report:
     """Rows of (quantity, Qinetic, publication, verdict); finish() prints them and exits with 0 or 1."""
 

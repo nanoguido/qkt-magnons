@@ -41,3 +41,13 @@ python tutorials/01_bands_and_topology/check.py
 * Set `D = 0.0`: the bands touch at K and `qkt check` reports that the Chern numbers are not defined.
 * Change the sign of `D`: the Chern numbers flip.
 * Replace the lattice by `type = "kagome"` (three bands; tutorial 04).
+
+<!-- figures -->
+## Expected figures
+
+Your `results/` folder should contain the same figures (up to the colours of your matplotlib).
+
+**`bands.png`**: magnon / quasiparticle bands along the high-symmetry path
+
+![magnon / quasiparticle bands along the high-symmetry path](../../docs/images/tutorial_01_bands.png)
+<!-- /figures -->

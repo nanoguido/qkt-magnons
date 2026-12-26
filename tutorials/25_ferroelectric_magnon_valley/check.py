@@ -14,7 +14,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from checks import Report, results_folder, load, inputs  # noqa: E402
+from checks import Report, results_folder, load, inputs, save_figure, style  # noqa: E402
 
 out = results_folder("tutorial_25")
 cfg = inputs(out)
@@ -107,4 +107,25 @@ r.true("compressive vs tensile: opposite signs", chi[((J21, J22), -0.03)] * up3 
        f"{chi[((J21, J22), -0.03)]:+.4f}", source="Fig. 4(d)")
 r.close("linear in the strain: chi(3%) / chi(1.5%)", up3 / chi[((J21, J22), 0.015)], 2.0, rtol=0.05,
         source="Fig. 4(d)")
+
+# reference figure: (a) valley and orbital Hall vs T for both polarizations (Fig. 3c,f); (b) nonlinear Hall vs strain
+plt, COLOR, INK, MUTED = style()
+fig, (a, o, b) = plt.subplots(1, 3, figsize=(9.6, 2.7))
+Ts = np.linspace(3.0, 30.0, 10)
+for gg, ls, lab in ((up, "-", "FE-up"), (dn, "--", "FE-dn")):
+    a.plot(Ts / abs(J1), [AN.valley_hall(gg, t, Kv)["valley"] for t in Ts], ls, color=COLOR["heat"], label=lab)
+    o.plot(Ts / abs(J1), [AN.valley_hall(gg, t, Kv, orbital=True)["total"] for t in Ts], ls, color=COLOR["spin"],
+           label=lab)
+a.plot([15.0 / abs(J1)], [val_here], "o", mfc="none", color=MUTED, label="Eq. (2), Kubo here")
+a.set_title(r"valley Hall $\kappa_v$ (Fig. 3c)", fontsize=8); o.set_title("orbital Hall (Fig. 3f)", fontsize=8)
+for ax in (a, o):
+    ax.axhline(0, color=MUTED, lw=0.6); ax.set_xlabel(r"$k_BT/|J_1|$"); ax.legend(fontsize=7)
+a.set_ylabel("per cell")
+for s_, ls, lab in (((J21, J22), "o-", "FE-up"), ((J22, J21), "s--", "FE-dn")):
+    e = [-0.03, 0.0, 0.015, 0.03]
+    b.plot([100 * x for x in e], [chi.get((s_, x), 0.0) for x in e], ls, color=COLOR["heat"], label=lab)
+b.axhline(0, color=MUTED, lw=0.6); b.set_xlabel("uniaxial strain along y (%)")
+b.set_ylabel(r"$\kappa^{(1)}_{y;xx}$ (Berry dipole)"); b.set_title(r"$k_BT/J_1 = 0.75$", fontsize=8); b.legend(fontsize=7)
+fig.tight_layout()
+save_figure(fig, "tutorial_25_valley_switching", out)
 r.finish()

@@ -50,6 +50,14 @@ MF.critical_coupling(kin, 0.05, "ferro", 2.0, 20.0, N=200, filling=0.7)
 `order` = `"bcs" | "ferro" | "neel" | "para"` only seeds the symmetry breaking. All channels (⟨n↑⟩, ⟨n↓⟩ and
 ⟨c↓c↑⟩ per site) are iterated freely, with linear mixing x ← (1 − a) x + a x_out.
 
+## Reference figure
+
+`check.py` writes this figure (also into your results folder), so you can compare it with your own run.
+
+![Self-consistent mean field (points) against the gap equations from the lattice density of states (dashed): BCS gap Δ(T), Stoner magnetization m(U), Néel moment m(T).](../../docs/images/tutorial_31_mean_field.png)
+
+Self-consistent mean field (points) against the gap equations from the lattice density of states (dashed): BCS gap Δ(T), Stoner magnetization m(U), Néel moment m(T).
+
 ## Comparison (`check.py`)
 
 | quantity | Qinetic | expected |

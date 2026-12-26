@@ -11,6 +11,27 @@
   `Statistics` objects (Bose, Fermi) with analytic derivatives instead of finite differences; any charge of the model
   is an observable (`"number"`, `"charge"`, ...); explicit grid cache. A Hamiltonian override (`model["H"] = f`) now
   drives the velocities too (they came from the stale Bloch table).
+* Collisions between species (`engines.interspecies`, `models.vertices`): Fermi golden rule on k grids with on-shell
+  statistical factors and fixed or adaptive (Yates et al. 2007) Gaussian broadening; mode-resolved rates of both
+  species; the linearized two-species collision operator (symmetric, positive semidefinite, conserving number, spin and
+  crystal momentum); coupled Boltzmann response with drag (Onsager matrix, weak-coupling closed form). Vertices: s-d
+  exchange (electron-magnon) and exchange striction (magnon-phonon); tutorial 33.
+* Viscosity of 2D quasiparticle fluids (`engines.viscosity`): tau-basis algebra; allowed components from the magnetic
+  Neumann principle and Onsager-Casimir relations (magnetic or spin point groups); relaxation-time and intrinsic
+  (interband Kubo = Berry-curvature) tensors of any number-conserving band structure; Galerkin solution of the
+  linearized Uehling-Uhlenbeck equation of magnons with the universal amplitude M = 2g[1 + zeta x1.x2];
+  skew-scattering Hall viscosity; tutorial 36.
+* Magnon Bose-Einstein condensation and Josephson effects (`analysis.bec`): magnon gas at chemical potential mu
+  (density, energy, finite-grid critical density, condensate fraction, T_c), optional periodic stacking (3D); band
+  minima and mass tensors (degenerate minima as in YIG); parabolic closed forms and the exact LSWT Bessel series of the
+  square-lattice ferromagnet; two-mode Gross-Pitaevskii model (Smerzi et al. 1997: plasma frequency, self-trapping,
+  dc and ac Josephson effects) with parameters from a weak link cut from the lattice model, and the full lattice GP
+  equation; tutorial 34.
+* `[josephson]` table for `qkt run`: S | N | S junctions cut from a superconducting model; Andreev levels E_n(phi) with
+  their junction weight, the current I(phi) per temperature, the critical current, the normal-state transmission and
+  optionally a level followed at fixed fermion parity (4 pi periodicity); josephson.json, .csv and .png.
+* Tutorial 35: chiral phonons of hBN (Zhang-Niu 2015, Fig. 1: sublattice circular polarization and pseudo angular
+  momentum at K/K', rotation-centre dependence; valley contrast, J = 0 in equilibrium, J odd in a Raman term).
 * Josephson junctions (`geometries.josephson`): S | N | S or S-I-S junctions cut from any superconducting quadratic
   model with a phase phi on the right pairing: BdG spectrum vs phi, Andreev levels, the current I = (2e/hbar) dF/dphi
   at temperature T, levels followed at fixed fermion parity (4 pi-periodic topological junctions), normal-state

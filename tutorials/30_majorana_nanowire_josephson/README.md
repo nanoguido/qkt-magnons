@@ -46,6 +46,16 @@ bonds = [[0, 0, 1, 0, -1.0], [1, 1, 1, 0, -1.0], [0, 1, 1, 0, 0.4], [1, 0, 1, 0,
 
 [[pairing]]                 # Delta c^dag_up c^dag_dn + h.c.
 bonds = [[0, 1, 0, 0, 0.2]]
+
+[josephson]                 # S | barrier | S from the same wire -> josephson.json, .csv, .png
+n_left = 80                 # sites per side (n_right = n_left by default)
+barrier = 1.0
+phases = [0.05, 4.05, 41]   # phi / pi: [min, max, points]
+levels = 4                  # lowest non-negative BdG levels per phi
+follow = true               # one level at fixed fermion parity
+
+[calculation]
+temperatures = [0.0, 0.05]  # current I(phi) and critical current max|I| per temperature
 ```
 
 From Python:
@@ -57,6 +67,8 @@ J.spectrum(phis); J.andreev_levels(phis); J.current(phis, T); J.free_energy(phis
 J.follow(phis)                     # a level at fixed fermion parity (4 pi periodic if topological)
 J.normal_transmission(0.0)         # tau of the same junction in the normal state
 ```
+
+![Topological junction from the wire: BdG levels ±E_n(φ) (gray) with the level followed at fixed fermion parity (black, 4π periodic), and the current ħI/e at T = 0 and 0.05](../../docs/images/tutorial_30_josephson.png)
 
 ## Comparison (`check.py`)
 
@@ -77,3 +89,5 @@ J.normal_transmission(0.0)         # tau of the same junction in the normal stat
 | Kitaev junction E(0)/(Δ₀√τ) | 1.001 | 1 (Kwon, Sengupta, Yakovenko) |
 | topological level E(2π)/E(0), E(4π)/E(0) | −1, 1 (Kitaev chain and nanowire) | 4π periodic |
 | s-wave level, φ = π → 3π | stays ≥ 0.45Δ, returns | 2π periodic |
+| `qkt run` [josephson]: levels, current | identical to the API | `JosephsonJunction` |
+| `qkt run` [josephson]: followed level, max\|E(φ+2π) + E(φ)\|/E | 10⁻¹⁴ | 0 (4π periodic) |

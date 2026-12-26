@@ -1,0 +1,43 @@
+# Tutorial 36: viscosity tensor of the 2D magnon fluid.
+# Honeycomb ferromagnet with next-nearest-neighbour DMI (the lattice of tutorials 01-02) in the parameters of
+# Saez and Troncoso (in preparation), Fig. 3: S = 1, J = 1, kappa_z = 0.02 J (easy axis), D = 0.1 J.
+# The viscosity itself is computed in Python (check.py, qinetic.engines.viscosity); this file holds the model.
+# Conventions: the package writes H = sum J S_i.S_j (J < 0 ferromagnetic), K (S^z)^2 (K < 0 easy axis) and the
+# DMI with Kane-Mele signs nu_ij; the manuscript writes -J S.S, -kappa_z (S^z)^2 and the Haldane signs of its SM,
+# so J_ms = -J, kappa_z = -K and D_ms = -D (the lowest band has Chern number sgn D_ms = -1 here).
+
+[model]
+name = "honeycomb ferromagnet, NNN DMI (magnon viscosity)"
+S = 1.0
+
+[lattice]
+a1 = [1.7320508075688772, 0.0]      # nearest-neighbour distance a = 1
+a2 = [-0.8660254037844386, 1.5]
+sites = [[0.0, 0.0], [0.0, -1.0]]
+names = ["A", "B"]
+spins = [1, 1]                      # ferromagnet, M along +z
+
+[[interaction]]
+type = "heisenberg"
+J = -1.0
+shell = 1
+
+[[interaction]]                     # DMI on the next-nearest-neighbour bonds (magnon Haldane model)
+type = "dmi"
+D = 0.1
+shell = 2
+
+[anisotropy]
+K = -0.02                           # kappa_z = 0.02 J, easy axis
+
+[field]
+Bz = 0.0                            # Zeeman gap B (energy units); the gap is B + (2S - 1) kappa_z
+
+[calculation]
+temperatures = [0.01, 0.02, 0.035, 0.05]    # units of J (k_B = 1): t = k_B T / JS << 1
+
+[bulk]
+N = 360                             # k grid of the lattice integrals (RTA, intrinsic Hall viscosity) in check.py
+observables = ["heat"]              # `qkt run` gives the linear thermal Hall effect of the same magnons (tutorial 02)
+drives = ["gradient"]
+orders = [1]

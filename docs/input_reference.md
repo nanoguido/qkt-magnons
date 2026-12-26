@@ -333,6 +333,21 @@ Two-terminal Landauer-Buttiker transport along a1 (Hermitian models).
 | `barrier` | number | `0.0` |  | andreev: tunnel barrier on the last normal layer |
 | `lead_mu` | number |  |  | andreev: chemical potential of the normal lead (default: the model's) |
 
+## `[josephson]`
+
+Josephson junction S | N | S cut along a1 from a superconductor (geometries/josephson.py): Andreev levels E_n(phi) and current I(phi) at every temperature of [calculation].
+
+| key | type | default | unit | meaning |
+|---|---|---|---|---|
+| `n_left` | int | `40` |  | cells of the left superconductor along a1 (>> coherence length) |
+| `n_right` | int |  |  | cells of the right superconductor (default: n_left) |
+| `n_normal` | int | `0` |  | cells of the normal region (no pairing); 0: direct S-S contact |
+| `barrier` | number | `0.0` | energy (`"meV"`, `"K"`, `"THz"`) | on-site potential U of the normal region (n_normal = 0: of the last left cell) |
+| `Ny` | int | `1` |  | cells across (along a2); 1 for a wire |
+| `phases` | list | `[0.0, 2.0, 81]` |  | [phi_min, phi_max, points], phi in units of pi |
+| `levels` | int | `4` |  | lowest non-negative BdG levels reported at every phi |
+| `follow` | bool | `false` |  | follow one Andreev level adiabatically (fixed fermion parity; 4 pi periodic if topological); needs a small phase step |
+
 ## `[finite]`
 
 Spectrum of a finite system (Hermitian models): edge and corner states.

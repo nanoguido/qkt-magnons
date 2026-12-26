@@ -1,0 +1,26 @@
+# Tutorial 33: collisions between species.  The magnet: a square-lattice ferromagnet, S = 1, with a small field gap,
+#     w(q) = 2|J|S (2 - cos qx - cos qy) + Bz  ~  Bz + D q^2,   D = |J| S = 0.2,   gap Bz = 0.02.
+# check.py (Python API) adds the two partners and the couplings, which are not TOML tables yet:
+#   * electrons: square-lattice tight binding t = 1, mu = -3, spin split by the mean-field exchange J_sd S, coupled
+#     to the magnons by the s-d exchange -J_sd S.s (J_sd = 0.05): electron-magnon spin-flip scattering;
+#   * phonons: in-plane springs k_L = 0.04, k_T = 0.01 (sound velocities 0.2, 0.1), coupled by the exchange
+#     striction dJ/dr = 0.5: magnon-phonon (Cherenkov) scattering.
+# Energies in units of t; hbar = k_B = 1.
+
+[model]
+name = "square ferromagnet (tutorial 33)"
+S = 1.0
+
+[lattice]
+a1 = [1.0, 0.0]
+a2 = [0.0, 1.0]
+sites = [[0.0, 0.0]]
+spins = [1]                         # ferromagnet along +z
+
+[[interaction]]                     # ferromagnetic J = 0.2 (package convention +J S_i.S_j): D = |J| S = 0.2
+type = "heisenberg"
+J = -0.2
+shell = 1
+
+[field]
+Bz = 0.02                           # magnon gap at Gamma

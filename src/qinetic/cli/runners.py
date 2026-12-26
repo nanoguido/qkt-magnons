@@ -610,3 +610,88 @@ def run_meanfield(model, cfg, Ts, folder):
          f"Delta = {mf['delta']}, m = {mf['m']}, Omega = {mf['omega']:.8g}, mu = {mf['mu']:.6g}")
     T_.write_json(mf, os.path.join(folder, "meanfield.json"))
     return mf
+
+
+def run_josephson(model, cfg, Ts, folder):
+    """
+    [josephson]: S | N | S junction cut along a1 from a superconducting model (qinetic.geometries.josephson).  On a
+    grid of phase differences phi (input in units of pi) it writes
+      * the `levels` lowest non-negative BdG eigenvalues E_n(phi) and their weight near the junction (Andreev bound
+        states have most of it there; continuum and outer end states very little),
+      * the current hbar I(phi) / e = -(1/2) Tr[tanh(H_BdG / 2T) dH_BdG/dphi] = 2 dF/dphi at every temperature
+        (Beenakker, PRL 67, 3836 (1991); T = 0: tanh -> sign), and the critical current max_phi |I| on the grid,
+      * with follow = true, one level followed adiabatically at fixed fermion parity (signed: 4 pi periodic for a
+        topological junction, Kitaev 2001; Kwon, Sengupta and Yakovenko 2004),
+      * the normal-state transmission tau_N(E = 0) of the same junction (Caroli; both spins counted).
+    One diagonalization per phi serves the levels and every current (the same formulas as JosephsonJunction.spectrum
+    and .current)."""
+    from ..geometries import josephson as JJ
+    p = cfg["josephson"]
+    nL = int(p.get("n_left", 40))
+    nR = int(p.get("n_right", nL))
+    nN, U, Ny = int(p.get("n_normal", 0)), float(p.get("barrier", 0.0)), int(p.get("Ny", 1))
+    ph = p.get("phases", [0.0, 2.0, 81])
+    if len(ph) != 3 or int(ph[2]) < 1:
+        raise C.ConfigError("[josephson] phases = [phi_min, phi_max, number of points], phi in units of pi")
+    phis = np.pi * np.linspace(float(ph[0]), float(ph[1]), int(ph[2]))
+    k = int(p.get("levels", 4))
+    try:
+        jj = JJ.junction(model, nL, nR, n_normal=nN, barrier=U, Ny=Ny)
+    except (NotImplementedError, ValueError) as e:
+        raise C.ConfigError(f"[josephson] {e}")
+    _log(f"[josephson] S ({nL}) | " + (f"N ({nN}, U = {U:g})" if nN else f"barrier U = {U:g}") + f" | S ({nR}) "
+         f"cells along a1, {Ny} across; {jj.M} BdG components, {len(phis)} phases "
+         f"{ph[0]:g} pi .. {ph[1]:g} pi, T = {', '.join(tstr(t) for t in Ts)}")
+    k = min(k, jj.M // 2)
+    w = (0.5 * nN + 3) * model.lattice.a1[0]                        # junction window, as JosephsonJunction.spectrum
+    near = (np.abs(jj.x - jj.x_junction) <= w + 1e-9).astype(float)
+    E = np.zeros((len(phis), k)); Wj = np.zeros_like(E); I = np.zeros((len(Ts), len(phis)))
+    for i, phi in enumerate(phis):
+        e, V = np.linalg.eigh(jj.H(phi))                            # ascending, pairs +-E: upper half >= 0
+        up = np.arange(jj.M // 2, jj.M // 2 + k)
+        E[i], Wj[i] = e[up], near @ (np.abs(V[:, up]) ** 2)
+        dE = np.real(np.sum(V.conj() * (jj.dH(phi) @ V), axis=0))   # Hellmann-Feynman dE_n/dphi
+        for a, t in enumerate(Ts):
+            f = np.tanh(e / (2 * t)) if t > 0 else np.sign(e)
+            I[a, i] = -0.5 * np.sum(f * dE)                         # hbar I / e
+    Ic = np.max(np.abs(I), axis=1)
+    phic = phis[np.argmax(np.abs(I), axis=1)]
+    try:
+        tauN = float(jj.normal_transmission(0.0)[0])
+    except (NotImplementedError, ValueError, np.linalg.LinAlgError):
+        tauN = None
+    out = dict(phi=phis, phi_over_pi=phis / np.pi, E=E, junction=Wj, T=list(Ts), I=I, Ic=Ic, phi_c=phic,
+               n_left=nL, n_right=nR, n_normal=nN, barrier=U, Ny=Ny, levels=k, normal_transmission=tauN,
+               current_units="hbar I / e (an energy): divide by Delta for I in units of e Delta / hbar")
+    # the Andreev level: at every phi the reported level with the largest weight near the junction (the lowest one
+    # may be a pair of outer end states, e.g. the Majoranas at the far ends of a topological wire)
+    na = np.argmax(Wj, axis=1)
+    Ea = E[np.arange(len(phis)), na]
+    out["andreev_index"], out["E_andreev"] = na, Ea
+    i0, i1 = int(np.argmin(Ea)), int(np.argmax(Ea))
+    _log(f"  Andreev level (largest weight near the junction): E = {Ea[i0]:.6g} at phi = {phis[i0] / np.pi:.4g} pi "
+         f"to {Ea[i1]:.6g} at {phis[i1] / np.pi:.4g} pi; lowest level E_0 = {E[:, 0].min():.3g} .. {E[:, 0].max():.3g}"
+         + (f"; normal-state transmission T_N(0) = {tauN:.6g} (both spins)" if tauN is not None else ""))
+    for a, t in enumerate(Ts):
+        _log(f"  T = {tstr(t)}: critical current hbar I_c / e = max |I| = {Ic[a]:.6g} at phi = {phic[a] / np.pi:.4g} pi")
+    cols = [phis / np.pi] + [E[:, n] for n in range(k)] + [Wj[:, n] for n in range(k)] + [Ea] + list(I)
+    head = (["phi_over_pi"] + [f"E_{n}" for n in range(k)] + [f"junction_weight_{n}" for n in range(k)]
+            + ["E_andreev"] + [f"I_T={t:g}" for t in Ts])
+    if p.get("follow", False):
+        if len(phis) > 1 and np.max(np.abs(np.diff(phis))) > np.pi / 10 + 1e-12:
+            _log("  warning: follow needs a small phase step (<= pi/10); the level may jump to another state")
+        br = jj.follow(phis)
+        out["follow"] = dict(E=br["E"], junction=br["junction"])
+        sc = np.nonzero(np.diff(np.sign(br["E"])))[0]
+        _log(f"  level followed at fixed fermion parity: E({phis[0] / np.pi:g} pi) = {br['E'][0]:+.6g}, "
+             f"E({phis[-1] / np.pi:g} pi) = {br['E'][-1]:+.6g}; sign changes between "
+             + (", ".join(f"{phis[j] / np.pi:.4g} pi and {phis[j + 1] / np.pi:.4g} pi" for j in sc) or "none")
+             + " (a topological junction: 4 pi periodic)")
+        cols += [br["E"], br["junction"]]; head += ["E_follow", "junction_weight_follow"]
+    np.savetxt(os.path.join(folder, "josephson.csv"), np.column_stack(cols), delimiter=",",
+               header="Josephson junction: lowest non-negative BdG levels E_n(phi), their weight near the junction, "
+                      "current hbar I / e per temperature\n" + ",".join(head))
+    T_.write_json(out, os.path.join(folder, "josephson.json"))
+    if cfg.get("output", {}).get("plots", True):
+        _log(f"  figure -> {P.josephson_plot(out, folder)}")
+    return out

@@ -11,7 +11,9 @@
       (Ambegaokar-Baratoff), with tau the normal-state transmission of the same junction;
   * topological junction (Kitaev chain; the nanowire): E = +-Delta_0 sqrt(tau) cos(phi/2) (Kwon, Sengupta and
     Yakovenko 2004), crossing zero at phi = pi; followed at fixed fermion parity the level is 4 pi periodic, whereas
-    the s-wave level is 2 pi periodic and never reaches zero behind a barrier."""
+    the s-wave level is 2 pi periodic and never reaches zero behind a barrier;
+  * qkt run [josephson] (the nanowire junction of the input file): levels and currents as the Python API, the
+    followed level changes sign under phi -> phi + 2 pi."""
 import copy
 import os
 import sys
@@ -23,7 +25,7 @@ from checks import Report, results_folder, load, inputs  # noqa: E402
 
 out = results_folder("tutorial_30")
 cfg = inputs(out)
-fin, nsj = load(out, "finite.json"), load(out, "andreev.json")
+fin, nsj, jos = load(out, "finite.json"), load(out, "andreev.json"), load(out, "josephson.json")
 
 from qinetic import analysis as AN                                    # noqa: E402
 from qinetic.geometries import finite as FN, transport as TR           # noqa: E402
@@ -183,4 +185,19 @@ bs = sj(0.2, 1.0).follow(ps)
 r.true("s-wave junction (U = 1): level followed from pi to 3 pi stays > 0 and returns",
        bs["E"].min() > 0 and abs(bs["E"][-1] - bs["E"][0]) < 1e-12,
        f"min E / Delta = {bs['E'].min() / 0.2:.4f}", source="2 pi periodic, gap Delta sqrt(1 - tau)")
+
+# ------------------------------------------------------------------ 4. qkt run [josephson] vs the Python API
+pj = cfg["josephson"]
+jr = JJ.junction(m, pj["n_left"], pj["n_left"], barrier=pj["barrier"])
+idx = [0, 10, 25]                                                      # phi = 0.05, 1.05, 2.55 pi
+ph_run = np.asarray(jos["phi"])[idx]
+lv_api = jr.andreev_levels(ph_run, pj["levels"])
+r.close("[josephson] levels E_n(phi) vs JosephsonJunction.andreev_levels, max deviation",
+        np.max(np.abs(np.asarray(jos["E"])[idx] - lv_api)), 0.0, atol=1e-12, source="same BdG matrix")
+dI = max(np.max(np.abs(np.asarray(jos["I"])[a][idx] - jr.current(ph_run, t))) for a, t in enumerate(jos["T"]))
+r.close("[josephson] current I(phi), T = 0 and 0.05, vs JosephsonJunction.current", dI, 0.0, atol=1e-12,
+        source="same formula")
+Ef = np.asarray(jos["follow"]["E"])                                    # grid step pi / 10: phi + 2 pi is 20 steps on
+r.close("[josephson] followed level: max |E(phi + 2 pi) + E(phi)| / E(0.05 pi)",
+        np.max(np.abs(Ef[20:] + Ef[:-20])) / Ef[0], 0.0, atol=1e-9, source="4 pi periodic (topological)")
 r.finish()

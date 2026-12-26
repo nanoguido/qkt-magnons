@@ -1,0 +1,50 @@
+# Tutorial 34: Bose-Einstein condensation of pumped magnons and magnon Josephson effects.
+# A ferromagnetic film of square-lattice layers, magnetized along +z by a field (a YIG-like quasi-equilibrium gas,
+# Demokritov et al., Nature 443, 430 (2006), in the simplest lattice form).  Package convention: +J S_i.S_j per pair,
+# so ferromagnetic exchange enters with a minus sign.  Energies in units of |J| S (S = 1, |J| = 1).
+#
+# The monolayer (this file without [layers] and the interlayer table) is the 2D gas; check.py builds it, and also a
+# periodic stacking with the same interlayer exchange (3D gas) and a weak link for the Josephson effects.
+
+[model]
+name = "square-lattice ferromagnetic film"
+S = 1.0
+
+[lattice]
+a1 = [1.0, 0.0]
+a2 = [0.0, 1.0]
+sites = [[0.0, 0.0]]
+spins = [1]                         # spins along +z
+
+[layers]
+number = 4                          # a film of 4 layers on top of each other (AAAA)
+interlayer_distance = 1.0
+
+[[interaction]]                     # intralayer exchange, ferromagnetic: |J| S = 1
+type = "heisenberg"
+J = -1.0
+shell = 1
+
+[[interaction]]                     # interlayer exchange, ferromagnetic: |J_z| S = 0.5
+type = "heisenberg"
+J = -0.5
+layers = [0, 1]
+cutoff = 1.05
+
+[[interaction]]
+type = "heisenberg"
+J = -0.5
+layers = [1, 2]
+cutoff = 1.05
+
+[[interaction]]
+type = "heisenberg"
+J = -0.5
+layers = [2, 3]
+cutoff = 1.05
+
+[anisotropy]
+K = 0.05                            # hard axis along z (K > 0): magnon-magnon repulsion U = 2K (Hartree term)
+
+[field]
+Bz = 0.2                            # Zeeman energy; magnon gap Bz - K (2S - 1) = 0.15
