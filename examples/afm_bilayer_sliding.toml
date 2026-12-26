@@ -1,6 +1,7 @@
 # Bernal (AB) bilayer of the Neel antiferromagnet of the paper, with the two Neel vectors antiparallel.
 # The net moment vanishes, yet PT is broken (inversion survives): a magnon thermal Hall effect at zero field,
-# whose sign follows the stacking and changes with interlayer sliding.  With parallel layers instead
+# whose sign follows the stacking: sliding the top layer by (0, y) gives kappa_xy = -0.032 at y = 0 (AB), 0 at y = 1
+# (AA), +0.032 at y = 2 (BA), back to AB at y = 3 (T = 1).  With parallel layers instead
 # ([layers] spins = [[1, -1], [1, -1]]) the second-order trefoil of the monolayer survives (twice as large) and the
 # Hall effect is forbidden.  `qkt symmetry` shows the group in each case.
 # Interlayer couplings join all pairs within `cutoff`, J(d) = J exp[-(d - d0)/decay_length], d0 = interlayer_distance.
@@ -19,7 +20,7 @@ spins = [1, -1]                   # monolayer order
 number = 2
 stacking = "AB"
 interlayer_distance = 2.0
-sliding = [0.0, 0.0]              # try [0.0, 0.3]
+sliding = [0.0, 0.0]              # try [0.0, 2.0] (BA: opposite Hall sign) or [0.0, 1.0] (AA: no Hall)
 spins = [[1, -1], [-1, 1]]        # antiparallel Neel vectors
 
 [[interaction]]
